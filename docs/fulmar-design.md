@@ -513,7 +513,7 @@ xvirt 1.0 把 fulmar 作为 VM 所属存储与文件盘存储（xvirt-architectu
 **快照、reflink、迁移**
 
 - 快照（xvirt-architecture.md §8.2.3）：盘级 backend `V2_FULMAR_REFLINK`，lictor 在 VM 已 stop（块层 drain）后调控制 API `reflink {src:"/<vm>/<d>.raw", dst:"/<vm>/<d>.raw.snap.<snap>"}`；回滚为 reflink 反向（先删 active 再 reflink）；删除为 `file-delete`。运行中可做（盘 IO 都经 fulmard，stop 后一致）。
-- 跨存储迁移、克隆：拷贝走 `qemu-img convert`（源经 FUSE 只读访问）或控制 API `reflink`（同一数据存储内）。
+- 跨存储迁移、克隆：拷贝走 `aegis-img convert`（aegis-sdk，替代 qemu-img convert）（源经 FUSE 只读访问）或控制 API `reflink`（同一数据存储内）。
 - 在线迁移：fulmar 集群模式数据存储两端都挂载时，盘不搬，依赖驱动的 inactivate / activate 交接所有权。
 
 **hyper-agent 数据存储后端 `support/datastore/fulmar.py`**

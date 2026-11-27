@@ -81,9 +81,9 @@
 
 | 盘所在存储 | 快速部署（`fast=true`） | 普通复制（`fast=false`） |
 |---|---|---|
-| fulmar（本地 / 集群） | fulmar 控制 API `reflink`，秒级；新盘独立（写时复制），模板可随后删除 | `qemu-img convert` 经 FUSE 整盘拷贝 |
-| xfs 本地（`reflink=1`） | `cp --reflink=always`，秒级，新盘独立 | `qemu-img convert` 整盘拷贝 |
-| NFS | **不支持**（NFS 没有 reflink） | `qemu-img convert` |
+| fulmar（本地 / 集群） | fulmar 控制 API `reflink`，秒级；新盘独立（写时复制），模板可随后删除 | `aegis-img convert` 经 FUSE 整盘拷贝 |
+| xfs 本地（`reflink=1`） | `cp --reflink=always`，秒级，新盘独立 | `aegis-img convert` 整盘拷贝 |
+| NFS | **不支持**（NFS 没有 reflink） | `aegis-img convert` |
 | Petrel | 瘦克隆 `petrel-ublk clone --mode thin`（基于模板基础快照，写时复制），见 §4.3 | `petrel-ublk clone --mode copy` 完整拷贝（沿用克隆 Petrel 盘的实现） |
 
 快速部署**按盘**生效（已拍板）：勾选后，每块盘单独判断能否 reflink，能的 reflink，不能的普通复制，整个部署不会因个别盘不支持而失败。一块盘能 reflink 的条件：
@@ -227,7 +227,7 @@ os.customize {
 | 仓 | 改动 | 估算 |
 |---|---|---|
 | ferrovirt | `is_template` / `template_uuid` 列与部署记录表；转换接口；开机 / 控制台入口拦截；部署编排（父子任务、命名 / 主机 / IP 展开、并发、重试）；`deploy-options` 校验；客户机定制编排（等 tools、下发、回读）；Petrel 基础快照与依赖（若 1.0 做） | 大（主要工作量） |
-| hyper-agent | `clone_img` 增加 `copy_mode: reflink|full`（xfs `cp --reflink=always`，fulmar reflink，普通 `qemu-img convert`）；cloud-init seed ISO 生成（若做） | 中 |
+| hyper-agent | `clone_img` 增加 `copy_mode: reflink|full`（xfs `cp --reflink=always`，fulmar reflink，普通 `aegis-img convert`）；cloud-init seed ISO 生成（若做） | 中 |
 | lictor | Petrel 瘦克隆 / flatten 动作（若 1.0 做）；`vm.guest.state` 上线事件已有，等待逻辑在控制面 | 小–中 |
 | xvirt-tools | 新 RPC `os.customize`（主机名、machine-id / SSH 主机密钥重新生成、多网卡网络、用户密码与公钥、脚本），Linux 与 Windows | 中 |
 | xvirt-client | 模板筛选 / 标记、转换入口、部署向导（含批量与定制）、批量进度 | 中–大 |
