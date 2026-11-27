@@ -34,9 +34,10 @@
 |---|---|---|---|
 | 整体架构基线与原则 | `ferrostack/docs/architecture/system-architecture.md` | 分层、所有权、通信、通用原则、变更检查单 | 本次创建 |
 | 架构审计计划（本文） | `ferrostack/docs/architecture/audit-plan.md` | 审计范围、维度、方法、阶段 | 本次创建 |
-| 组件架构文档 | 各子仓 `docs/ARCHITECTURE.md` | 该组件的结构、设计模式、必须遵循的规则、已知偏离 | 本次创建初稿 |
+| 组件架构文档 | 各子仓 `docs/ARCHITECTURE.md` | 该组件的结构、设计模式、必须遵循的规则、已知偏离 | 核心组件已完成（`ferrovirt`/`hyper-agent`/`xvirt-tools` 已升 v0.2 已核实版） |
+| 组件开发文档 | `ferrovirt`/`hyper-agent`/`xvirt-tools` 的 `docs/DEVELOPMENT.md` | 任务分发执行、异常处理、错误码机制、API 扩展实操、资源使用量 | 已创建（2026-11-28） |
 | 架构现状总览 | `ferrostack/xvirt-architecture.md` | 描述性：各功能链路怎么实现 | 已有，持续刷新 |
-| 审计报告 | `ferrostack/docs/architecture/audit-report-<批次>.md` | 每批次的发现、证据、整改建议 | 各阶段产出 |
+| 审计报告 | `ferrostack/docs/architecture/audit-report-<批次>.md` | 每批次的发现、证据、整改建议 | P1–P4 及核心演进专项（`audit-report-core-evolution.md`）已完成 |
 
 组件架构文档统一用下面的结构，便于横向对比：
 
