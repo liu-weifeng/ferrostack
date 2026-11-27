@@ -82,7 +82,8 @@ git@kairos.xve-vt.com:local/<repo>.git
 |---|---|---|---|---|
 | petrel | main | `dff698b` | 11-09 | Rust 分布式块存储：mon/osd/vhost/ublk/deploy/manager/agent/snapdiff/bench；副本/EC、按设备类分池、COW 快照/克隆/resize；Mon Raft 化进行中 |
 | fulmar | main | `f76e2fc` | — | Rust 用户态共享盘文件系统（替代 OCFS2）：本地模式 mkfs/fulmard/libfulmar/CLI/fsck 链路已写，设计见 `docs/fulmar-design.md` v1.1，**未编译未测试** |
-| aegis-sdk | main | `ac0c5f0` | 11-09 | C 类 VDDK 备份 SDK：`libaegisdisk.so`、`aegis-cbt`、CBT 读盘、本地模式 `Aegis_OpenLocal` |
+| aegis-sdk | main | `ac0c5f0` | 11-09 | C 类 VDDK 备份 SDK：`libaegisdisk.so`、`aegis-cbt`、CBT 读盘、本地模式 `Aegis_OpenLocal` / `Aegis_OpenLocalEx`（缓存模式可控 + 字节粒度 IO） |
+| aegis-tools | main | — | 11-27 新建 | 基于 aegis-sdk 的磁盘工具：`aegis-img convert/copy` 替代 qemu-img convert（缓存缺省 none、失败删半成品、限速），打成同名 deb；**未编译未测试** |
 | cdp | main | `1dc78e1` | 11-12 | 现行 CDP（由 cdp、cdp-worker、xbackup-tools 合并）：`recorder/`（`cdp-recorder`，v2 格式）、`cdplog/`（Rust 日志引擎：ublk 守护进程 `cdplog-ublkd`、搬运服务 `cdplog-shipd`、nbdkit 插件）、VMware 恢复工具；到 `6efead6` 的代码已在 10.8.1.195 编译测试通过，`1dc78e1` 只改文档；设计见 `docs/log-engine.md` |
 | cdp-agent | main | `498f026` | 11-09 | guest 内 CDP：Rust agent + Linux `dm-cdp` / Windows `cdpflt` 驱动 + cdp-sink（iolog/disk/replica） |
 | snapshot-helper | main | `d3aa196` | 11-09 | QEMU 内存快照 helper：迁移流改为稀疏页覆写文件；`--memtier=keep\|merge` 内存分层快照（已实现未真机验证） |
@@ -122,7 +123,7 @@ git@kairos.xve-vt.com:local/<repo>.git
 ### 6.2 存储 / 备份 / CDP
 
 - `petrel`、`fulmar`、`ocfs2`
-- `aegis-sdk`、`snapshot-helper`、`imgtools`
+- `aegis-sdk`、`aegis-tools`、`snapshot-helper`、`imgtools`
 - `xvirt-snapmig`、`xvirt-blockdiff`
 - `cdp`（recorder + cdplog + tools/xbackup）、`cdp-agent`
 
@@ -152,7 +153,7 @@ git@kairos.xve-vt.com:local/<repo>.git
 mkdir -p /root/work && cd /root/work
 git clone git@kairos.xve-vt.com:local/ferrostack.git
 cd ferrostack
-for r in aegis-sdk build-deb cdp cdp-agent concilium ferrovirt fledge fulmar \
+for r in aegis-sdk aegis-tools build-deb cdp cdp-agent concilium ferrovirt fledge fulmar \
          hyper-agent imgtools kestrel krait lictor lycan ocfs2 petrel qemu \
          snapshot-helper xdesk-client xvirt xvirt-autotest xvirt-blockdiff \
          xvirt-client xvirt-snapmig xvirt-tools
@@ -173,7 +174,7 @@ git clone https://github.com/spdk/spdk.git spdk-analysis
 
 ```bash
 cd /root/work/ferrostack
-for d in . aegis-sdk build-deb cdp cdp-agent concilium ferrovirt fledge hyper-agent \
+for d in . aegis-sdk aegis-tools build-deb cdp cdp-agent concilium ferrovirt fledge hyper-agent \
          imgtools lictor lycan ocfs2 petrel qemu snapshot-helper xdesk-client xvirt \
          xvirt-autotest xvirt-blockdiff xvirt-client xvirt-snapmig xvirt-tools
 do

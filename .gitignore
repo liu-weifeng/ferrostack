@@ -2,6 +2,7 @@
 # ssh://git@192.168.60.105:2222/liuwfng/<repo>.git). Kept out of the
 # ferrostack parent repo; develop/commit inside each one independently.
 /aegis-sdk/
+/aegis-tools/
 /build-deb/
 /cdp/
 /cdp-agent/
