@@ -402,12 +402,13 @@ GATED = ["file_over_limit", "func_over_limit", "layer_violation", "cross_compone
          "js_native_dialog", "js_fetch_outside_api", "js_set_interval", "sleep_sites"]
 
 
-def collect(only=None):
+def collect(only=None, root=None):
+    base_root = root or ROOT
     out = {}
     for comp, (lang, sub, pkg) in COMPONENTS.items():
         if only and comp not in only:
             continue
-        repo = os.path.join(ROOT, comp)
+        repo = os.path.join(base_root, comp)
         if not os.path.isdir(os.path.join(repo, ".git")):
             continue
         res = Result()
@@ -450,13 +451,14 @@ def check(data, baseline):
 def main():
     ap = argparse.ArgumentParser(description="架构审计指标采集")
     ap.add_argument("components", nargs="*", help="只采集这些组件（缺省全部）")
+    ap.add_argument("--root", metavar="DIR", help="组件仓库根目录（缺省自动取脚本上两级目录）")
     ap.add_argument("--json", metavar="FILE", help="写出完整结果")
     ap.add_argument("--check", metavar="BASELINE", help="与基线比较，变差则退出码 1")
     ap.add_argument("--write-baseline", metavar="FILE", help="把当前结果写成基线")
     ap.add_argument("--sites", metavar="KEY", help="打印某个指标的逐条位置")
     args = ap.parse_args()
 
-    data = collect(set(args.components) or None)
+    data = collect(set(args.components) or None, root=args.root)
     if args.json:
         with open(args.json, "w", encoding="utf-8") as f:
             json.dump(data, f, ensure_ascii=False, indent=1)
