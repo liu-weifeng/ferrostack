@@ -1,4 +1,94 @@
 {
+ "aegis-sdk": {
+  "counts": {
+   "c_unchecked_call": 6,
+   "files": 9,
+   "lines": 1673,
+   "sleep_sites": 2,
+   "subprocess_calls": 1
+  },
+  "lang": "c",
+  "sites": {
+   "c_unchecked_call": [
+    "src/local.c:148",
+    "src/local.c:231",
+    "src/local.c:244",
+    "src/local.c:277",
+    "src/qemubmp.c:82",
+    "src/qemubmp.c:248"
+   ],
+   "sleep_sites": [
+    "src/local.c:139",
+    "src/local.c:162"
+   ]
+  }
+ },
+ "aegis-tools": {
+  "counts": {
+   "c_unchecked_call": 4,
+   "files": 1,
+   "lines": 643,
+   "sleep_sites": 1,
+   "subprocess_calls": 1
+  },
+  "lang": "c",
+  "sites": {
+   "c_unchecked_call": [
+    "src/aegis-img.c:128",
+    "src/aegis-img.c:129",
+    "src/aegis-img.c:146",
+    "src/aegis-img.c:147"
+   ],
+   "sleep_sites": [
+    "src/aegis-img.c:268"
+   ]
+  }
+ },
+ "cdp": {
+  "counts": {
+   "files": 33,
+   "func_over_limit": 2,
+   "lines": 13145,
+   "rs_command_new": 1,
+   "rs_expect": 1,
+   "rs_fetch_all": 1,
+   "rs_let_underscore": 61,
+   "rs_unsafe": 79,
+   "rs_unwrap": 0,
+   "sleep_sites": 11,
+   "subprocess_calls": 1,
+   "unbounded_channel": 1
+  },
+  "lang": "rust",
+  "sites": {
+   "func_over_limit": [
+    "cdplog/libcdplog/src/chain.rs:437 open (165)",
+    "cdplog/libcdplog/src/compact.rs:523 merge_group (158)"
+   ],
+   "rs_command_new": [
+    "cdplog/shipd/src/peer.rs:73"
+   ],
+   "rs_expect": [
+    "cdplog/libcdplog/src/dio.rs:41"
+   ],
+   "sleep_sites": [
+    "cdplog/libcdplog/src/compact.rs:176",
+    "cdplog/libcdplog/src/compact.rs:388",
+    "cdplog/libcdplog/src/compact.rs:688",
+    "cdplog/shipd/src/main.rs:360",
+    "cdplog/shipd/src/main.rs:368",
+    "cdplog/ublkd/src/ctl.rs:57",
+    "cdplog/ublkd/src/ctl.rs:60",
+    "cdplog/ublkd/src/main.rs:99",
+    "cdplog/ublkd/src/main.rs:218",
+    "cdplog/ublkd/src/main.rs:231",
+    "cdplog/ublkd/src/main.rs:302"
+   ],
+   "unbounded_channel": [
+    "cdplog/ublkd/src/main.rs:365"
+   ]
+  }
+ },
  "concilium": {
   "counts": {
    "c_atoi": 8,

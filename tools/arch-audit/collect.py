@@ -463,8 +463,13 @@ def main():
         with open(args.json, "w", encoding="utf-8") as f:
             json.dump(data, f, ensure_ascii=False, indent=1)
     if args.write_baseline:
+        merged = {}
+        if os.path.isfile(args.write_baseline):
+            with open(args.write_baseline, encoding="utf-8") as f:
+                merged = json.load(f)
+        merged.update(data)
         with open(args.write_baseline, "w", encoding="utf-8") as f:
-            json.dump(data, f, ensure_ascii=False, indent=1, sort_keys=True)
+            json.dump(merged, f, ensure_ascii=False, indent=1, sort_keys=True)
     if args.sites:
         for comp, d in data.items():
             for s in d["sites"].get(args.sites, []):
