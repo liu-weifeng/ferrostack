@@ -7,6 +7,7 @@
 - 系统现状的详细描述（各链路、各功能怎么实现）在 [`xvirt-architecture.md`](../../xvirt-architecture.md)，本文不重复。
 - 各组件内部的代码架构在各子仓的 `docs/ARCHITECTURE.md`，索引见 §8。
 - 本文哪些地方现状还没做到，在 §7 单列，由[架构审计计划](audit-plan.md)跟踪。
+- L3 主机代理从 `hyper-agent` 替换为 Rust 实现 `legatus` 的目标与过渡安排，见临时过渡文档 [`system-architecture-legatus.md`](system-architecture-legatus.md)（待满足其 §8 条件后并入本文）。
 
 ## 1. 目标
 

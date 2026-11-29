@@ -58,6 +58,7 @@ git@kairos.xve-vt.com:local/<repo>.git
 | xvirt-client | main | `830f6dc` | 11-09 | React/Vite Web 控制台，center/standalone 双角色；主机详情有资源规划页（拓扑、内存、分层水位线、节点健康、自动放置） |
 | xvirt-dcui | main | `a74b576` | 11-26 | Rust (ratatui) ESXi 风格本地终端字符图形控制台（DCUI），纯计算节点与纯管理节点双模式，对接 `ferrovirt` REST API（`git@kairos.xve-vt.com:local/xvirt-dcui.git`） |
 | hyper-agent | main | `e80ec6d` | 11-09 | Python 宿主机 agent：存储/网络/硬件/文件/petrel；资源规划 apply 与放置控制器；memtier 总控与 NVMe 写入预算；VM 类 action 转 lictor 或 concilium |
+| legatus | main | `95f4b1b` | 11-29 | Rust 宿主机代理（拟逐步替换 `hyper-agent`）：`legatus-core` 执行框架 + `lictor` 集成 + 56 个转交 VM action + 阶段 1 `legacy` 兜底转发；已通过 `PIPE-FS-LEGATUS-CI` 离线编译、44/44 单测与阶段 1 E2E（实测空闲 6 线程 / ~8.7 MiB RSS，`git@kairos.xve-vt.com:local/legatus.git`） |
 | lictor | main | `317ee3d` | 11-09 | Python QMP owner：VM 生命周期、快照（含内存分层快照 keep/merge）、迁移、热插拔、xvirt-tools；systemd scope 与绑核 |
 | concilium | main | `4eeea1e` | 11-09 | C 集群资源管理：gossip :7700、选主、HA、self-fence + STONITH，驱动 `xvirt-vm` RA 到 lictor；迁移 RA 仍是桩 |
 | qemu | stable-11.1-dev（当前检出 memtier-heat） | kairos `7e96c87daa` | 11-20 | 自研 QEMU fork，基线 11.1.1。memtier 全套（含热度直方图、swap-cache）、CDP 采集（`cdp-*` QMP，旧 `io-redirection-*` 为 deprecated 别名）、CBT 位图导出/导入、热度 pre-copy 迁移、ram-layout、qcow2 在线缩盘、xdesk。分支见 §2.1 |
@@ -117,7 +118,7 @@ git@kairos.xve-vt.com:local/<repo>.git
 - `ferrovirt`、`xvirt-client`、`hyper-agent`、`lictor`
 - `qemu`（`stable-11.1-dev`）
 - `petrel`、`cdp`
-- `kestrel`、`fulmar`（新组件）
+- `kestrel`、`fulmar`、`legatus`（新组件）
 - `xvirt-autotest`
 
 ### 6.2 存储 / 备份 / CDP
