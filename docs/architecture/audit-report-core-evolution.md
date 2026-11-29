@@ -1,10 +1,10 @@
 # 核心控制面与通信演进专项审计报告（`ferrovirt` / `hyper-agent` / `xvirt-tools`）
 
-版本：v1.0（2026-11-28，基于仓库最新源码只读核验）
+版本：v1.1（2026-11-29 勘误修订，修正 `compute_client.rs` 引用状态及 `EVO-03`/`EVO-06`/`EVO-11` 与 `SYS-57`/`SYS-50`/`SYS-40` 的交叉重叠标注）
 
 范围：针对直接决定平台体验与持续高效演进的核心主干——**`ferrovirt`（L2 控制面）**、**`hyper-agent`（L3 主机代理）**、以及两者经 `lictor` 到 **`xvirt-tools`（L5 Guest 代理）** 的全链路交互——做深度演进能力审计。
 
-依据：[整体架构基线与原则](system-architecture.md)（总则）、[架构审计计划](audit-plan.md)，以及三个组件的 `docs/ARCHITECTURE.md`。本文与 P1（`SYS-*`）、P2（`CTL-*`）、P4（`OT-*`）报告互补：**已登记的存量问题直接引用原编号不重复建单，仅对本次深挖出的新缺陷赋予独立编号 `EVO-01` 至 `EVO-22`。**
+依据：[整体架构基线与原则](system-architecture.md)（总则）、[架构审计计划](audit-plan.md)，以及三个组件的 `docs/ARCHITECTURE.md`。本文与 P1（`SYS-*`）、P2（`CTL-*`）、P4（`OT-*`）报告互补：对本次演进专项梳理的问题赋予编号 `EVO-01` 至 `EVO-22`（其中 `EVO-03`、`EVO-06`、`EVO-11` 与已建单的 `SYS-57`、`SYS-50`、`SYS-40` 存在部分重叠，已在第 3 节逐条显式标注关联关系）。
 
 ---
 
@@ -15,7 +15,7 @@
 | **1. 代码结构是否清晰** | **差（`ferrovirt` / `hyper-agent`） / 良（`xvirt-tools`）** | `ferrovirt` 4 个巨石文件占全仓 29% 代码、8 条 service 循环依赖、94% SQL 散落业务层、`repository.rs` 几乎架空；`hyper-agent` 有 >8,000 行（~22%）从 `lictor` 拆分残留的死代码、69.3% 模块与 `lictor` 重名重复、`setup.cfg` 漏包漏入口。`xvirt-tools` 分层清晰零第三方依赖，但 `handlers/sys` 有 `runtime.GOOS` 分支违背 T-1 |
 | **2. 是否有标准的 API 扩展规范** | **部分有形、缺乏约束** | `ferrovirt` 缺少强类型 DTO（49 个 entity 别名 `serde_json::Value`）、响应信封 4 种形态并存、44 处手工 `TaskManager::new`；`hyper-agent` 无入参 Schema 校验、178 个 `@action` 存在 **8 种返回形态**（其中 3 类把失败误报成 `code=0` 成功）；`xvirt-tools` 注册模式简洁，但 Windows 端无条件注册并广播 6 个未实现 RPC |
 | **3. 任务管理（进度 / 返回码 / 取消）是否统一完善** | **否（严重断层）** | **进度全链路断裂**（`hyper-agent` 推进度、`ferrovirt` 在 `zmq.rs:218` 静默丢弃，`TaskManager` 只有 `0 → 0 → 100`）；**错误码退化为 `0/1` 与 HTTP `400`**（全链路无统一错误码表，`GET /api/cis/tasks` 甚至丢掉 `code` 字段）；**任务取消完全不可用且存在误报成功隐患**（`ferrovirt` 无取消 API，`hyper-agent` 仅能取消微秒级 `PENDING` 却无条件回 `ack`，`ferrovirt` 又把 `ack` 解析的 `canceled` 当 `Ok()` 返回）；无重启恢复、无对象锁强制、94% 任务丢 `user_id` |
-| **4. 是否有冗余与不受控的代码流程** | **严重存在** | 死通道 `:5571` 永久空转、死模块 `compute_client.rs`、23 个 HTTP 501 桩路由、`hyper-agent` 47 个无调用方 action 与 >8,000 行死代码；`ferrovirt` 7 处无界 channel、18 处无追踪 `tokio::spawn`、219 处 `let _ =`（含 `FOREIGN_KEY_CHECKS=0` 泄漏与 `EditUndo` 长占连接池）；`hyper-agent` `ResourcePlanCollector._evict_stale()` 异常被吞导致已删 VM 永久内存泄漏、空闲 62 次 OS fork/分钟、107 处无超时子进程 |
+| **4. 是否有冗余与不受控的代码流程** | **严重存在** | 死通道 `:5571` 永久空转、仅剩 `host_sync.rs:21` 沿用的旧 HTTP 传输客户端 `compute_client.rs`、23 个 HTTP 501 桩路由、`hyper-agent` 47 个无调用方 action 与 >8,000 行死代码；`ferrovirt` 7 处无界 channel、18 处无追踪 `tokio::spawn`、219 处 `let _ =`（含 `FOREIGN_KEY_CHECKS=0` 泄漏与 `EditUndo` 长占连接池）；`hyper-agent` `ResourcePlanCollector._evict_stale()` 异常被吞导致已删 VM 永久内存泄漏、空闲 62 次 OS fork/分钟、107 处无超时子进程 |
 | **5. `ferrovirt` ↔ `hyper-agent` 交互是否健壮** | **否（高危缺陷集中）** | ZMQ 存在**空闲 5 秒发送卡顿**（`zmq.rs:247-288` 先阻塞收 5 秒再发，短超时调用未发先超时）、**按帧重置超时**（总时长无界）、缺 `LINGER/IMMEDIATE/HEARTBEAT`（重连回放过期破坏指令）、`type="error"` 挂死等待者、每台受管主机建 3 个 `zmq::Context` 耗 **~9 个 OS 线程**；`hyper-agent` 侧 `recv_multipart` 解包与非 dict JSON 在 `try` 外可直接打崩进程，且 `LictorClient` 遇 `lictor` 不可达挂死 30 分钟并重生成 `operation_id` 切断追踪链 |
 | **6. 与 `xvirt-tools` 通信是否健壮** | **否（存在启动 DoS 与数据面风险）** | `lictor` 启动时同步串行扫描全部 VM 通道（20 台未装工具 VM 卡启动 200 秒，**1 台畸形 guest 帧直接让 `lictor` 启动崩溃**）；`lictor` 读缓冲默认 64 KiB 而 guest 发 1 MiB；`DeadlineMS` 两端均为死代码；guest 26 处 `exec.Command` 0 处超时、`readLoop` 退出死锁、`metrics.tick` 每 5 秒跨 3 跳广播到全部前端浏览器且无流控可挤占 ZMQ `SNDHWM=1024`；CBT 快照异常绕过 `fs.thaw` 致 guest 永久冻结 |
 
@@ -103,7 +103,7 @@ ferrovirt TaskManager::create ──► DB task(status='queue', progress=0) + WS
 
 | 类别 | `ferrovirt` | `hyper-agent` | `xvirt-tools` / `lictor` |
 |---|---|---|---|
-| **死代码 / 死通道** | `:5571` PUB 线程全角色自启且 `std::mem::forget` 每 2s 空转（`main.rs:197-203`）；`NodeEventSubscriber`、`compute_client.rs`（187 行）、`HostRepo`/`SystemInfoRepo`、23 个 501 桩路由；HTTP `/api/internal/*` 与 ZMQ `:5570` 双轨并存 | >8,000 行死代码（10 个不可达模块 + `vm/guest.py` 1,418 行）；47 个无调用方 action；`api` 明文凭据文件 | `hyper-agent/xvirt_tools_client/` 整体冗余副本；`proto.Req.DeadlineMS`、`RespError.RetryAfterMS` 死字段 |
+| **死代码 / 双轨残留** | `:5571` PUB 线程全角色自启且 `std::mem::forget` 每 2s 空转（`main.rs:197-203`）；`NodeEventSubscriber`、`HostRepo`/`SystemInfoRepo`、23 个 501 桩路由；HTTP `/api/internal/*`（`compute_client.rs`，187 行，仍被 `service/host_sync.rs:21` 引用）与 ZMQ `:5570` 双轨并存 | >8,000 行死代码（10 个不可达模块 + `vm/guest.py` 1,418 行）；47 个无调用方 action；`api` 明文凭据文件 | `hyper-agent/xvirt_tools_client/` 整体冗余副本；`proto.Req.DeadlineMS`、`RespError.RetryAfterMS` 死字段 |
 | **无界增长 / 内存泄漏** | 7 处 `mpsc::unbounded_channel`；`AgentClient/NodeClient.waiters` 无 Drop guard；`aegis::tickets()` 无 TTL 清理；`state_reconcile` 两个 streak map 只增不减；`StompHub` 空 key 不清理且 `UNSUBSCRIBE` 头错用 `destination` 而非 `id`（`websocket.rs:340-344`） | `OperationScheduler.operations` 永不淘汰（每 60s 存一份完整 `get_host_info`）；**`ResourcePlanCollector._evict_stale()` 调 `dict(labels)` 抛 `ValueError` 被 `except: pass` 吞掉，已删 VM 永久泄漏并每 30s 推 kestrel**（`resource_plan.py:450-455`）；`Pusher._objs`、`placement.cooldown`、`_DEV_CACHE`、`nbd_export` 只增不减；`/var/log/lrm.log` 无轮转 DEBUG 记明文密码 | `lictor` `OperationScheduler.operations` 永不淘汰（`memtier` 每分钟新增 `24M` 条泄漏对象）；`xvirt-tools` 每请求无上限起 goroutine；`awaitHello` 超时可能泄漏读 goroutine |
 | **不受控并发 / 阻塞 / 资源锁死** | 18 处无追踪 `tokio::spawn`；`GET /guest/info` 无 singleflight 防击穿（`vm_guest_info.rs:178,197`）；**`EditUndo`/`RowUndo` 跨 ZMQ 占住 MySQL 连接最长 3600s，32 并发即打死全站连接池**（`vm_edit_undo.rs:50-105`）；**`FOREIGN_KEY_CHECKS=0` 遇 `?` 提前返回污染连接池**（`host_admin.rs:568-578`、`host_sync.rs:1594-1597`）；async 线程直接调阻塞 `Command::new("hostname")` 和 `std::fs` | `ThreadPoolExecutor(1024)` 只扩不缩；HTTP `:5557` 每连接一线程无上限；107 处无超时子进程、`utils/process.py` 默认 `shell=True, timeout=None`；`nbd_export.py:102-151` 泄漏 `stderr=PIPE` 且遗留 `<defunct>` 僵尸进程；`cbt_bitmap.py:429-480` 死 `_recv_json()` 后调无超时 `s.recv(65536)`；`placement-controller` 关闭自动放置时仍每 30s 扫全机 `numa_maps` 且与 `kestrel-sink` 无锁竞争 `health_sampler` | `xvirt-tools` 26 处 `exec.Command`、0 处 `CommandContext`；`metrics_linux.go:128-180` 对 NFS/FUSE 调 `Statfs` 可令采集线程永久 D 态挂死；`lictor` 启动及每 5s 串行扫通道（10s/无工具 VM） |
 
@@ -142,23 +142,23 @@ ferrovirt TaskManager::create ──► DB task(status='queue', progress=0) + WS
 
 ---
 
-## 3. 本次专项审计新增发现总表（`EVO-01` 至 `EVO-22`，已对 P1–P4 严格去重）
+## 3. 本次专项审计发现总表（`EVO-01` 至 `EVO-22`，含与 P1–P4 的交叉关联标注）
 
-> 注：与 P1（`SYS-*`）、P2（`CTL-*`）、P4（`OT-*`）完全重合的条目已在上文引用原编号；下表仅列本次深审**新发现**且尚未在 Cairn 建单的独立问题。
+> 注：与 P1（`SYS-*`）、P2（`CTL-*`）、P4（`OT-*`）完全重合的条目已在上文引用原编号；下表汇总 `EVO-01` 至 `EVO-22`，其中与既有 `SYS-*` 单存在范围重叠的条目（`EVO-03` ↔ `SYS-57`、`EVO-06` ↔ `SYS-50`、`EVO-11` ↔ `SYS-40`）已在发现说明中显式标注。
 
 | 编号 | 级别 | 组件 | 发现 | 违反 | 代码证据 |
 |---|---|---|---|---|---|
 | EVO-01 | **A0** | ferrovirt + hyper-agent | `cancel_operation` 双重致命陷阱：`hyper-agent` 对正在运行的操作也无条件回 `ack`；`ferrovirt` 把 `ack` 合成 `status="canceled", code=None`，而 `zmq.rs:201-202` 判定 `failed \|\| code!=0` 为假，**把已取消/未取消操作当 `Ok()` 成功返回** | R-C3、R-F5 | `ferrovirt/src/zmq.rs:201-202,320-329`；`hyper-agent/hyper_agent/operation_server.py:334-350` |
 | EVO-02 | **A1** | ferrovirt | ZMQ 工作线程空闲发送卡顿最多 **5 秒**（`NodeClient` 最多 **2 秒**）：循环仅 `try_recv` 一次即阻塞在 `RCVTIMEO=5000ms` 的 `recv_multipart` 上，导致 5s 短超时调用未发出就超时、交互延迟骤增 | R-C3、R-R1 | `ferrovirt/src/zmq.rs:98,247-288`；`ferrovirt/src/node_zmq.rs:413,429-455` |
-| EVO-03 | **A1** | ferrovirt | `AgentClient::execute` 把 `tokio::time::timeout` 放在接收 `loop` 内部，每次收到中间进度/状态帧就重置计时器，单次调用无总超时上界；同时丢弃全部非终态进度帧且 `OperationUpdate` 丢失 `objects` | R-C3、R-C1 | `ferrovirt/src/zmq.rs:33-54,159-187,218` |
+| EVO-03 | **A1** | ferrovirt | （与 `SYS-57` 部分重叠并扩展进度/取消侧）`AgentClient::execute` 把 `tokio::time::timeout` 放在接收 `loop` 内部，每次收到中间进度/状态帧就重置计时器，单次调用无总超时上界；同时丢弃全部非终态进度帧且 `OperationUpdate` 丢失 `objects` | R-C3、R-C1 | `ferrovirt/src/zmq.rs:33-54,159-187,218` |
 | EVO-04 | **A1** | ferrovirt | `EditUndo` / `RowUndo` 跨 ZMQ 远程调用长期独占 MySQL 连接池连接（最长 3600s 镜像导入），连接池上限 32，并发编辑即可打死全站 API 与 `TaskManager::mark` | R-R2、R-F3 | `ferrovirt/src/service/vm_edit_undo.rs:50-105`；`row_undo.rs:10-62`；`vm_update.rs:89-91,1837` |
 | EVO-05 | **A0** | ferrovirt | `SET FOREIGN_KEY_CHECKS = 0` 后若中间 SQL 遇 `?` 报错返回，跳过 `SET FOREIGN_KEY_CHECKS = 1`（且该恢复语句用 `let _ =` 忽略），将禁用外键检查的连接永久归还连接池 | F-6、F-7 | `ferrovirt/src/service/host_admin.rs:568-578`；`ferrovirt/src/service/host_sync.rs:1594-1597` |
-| EVO-06 | **A1** | ferrovirt | 每台受管主机独立建 3 个 `zmq::Context`（`AgentClient`/`AgentEventSubscriber`/`NodeClient`），耗 **~9 个 OS 线程/主机**（100 主机 ≈ 900 线程）；全角色另起 2 个隐藏 Tokio runtime 与死 `:5571` PUB 线程（`std::mem::forget` 每 2s 空转） | R-R2、F-9 | `ferrovirt/src/zmq.rs:95,242,453,482`；`node_zmq.rs:165,366,411`；`main.rs:197-203` |
+| EVO-06 | **A1** | ferrovirt | （与 `SYS-50` 部分重叠）每台受管主机独立建 3 个 `zmq::Context`（`AgentClient`/`AgentEventSubscriber`/`NodeClient`），耗 **~9 个 OS 线程/主机**（100 主机 ≈ 900 线程）；全角色另起 2 个隐藏 Tokio runtime 与死 `:5571` PUB 线程（`std::mem::forget` 每 2s 空转） | R-R2、F-9 | `ferrovirt/src/zmq.rs:95,242,453,482`；`node_zmq.rs:165,366,411`；`main.rs:197-203` |
 | EVO-07 | **A1** | ferrovirt | `hyper-agent` 返回 `type="error"`（不带 `operation_id`）时，`ferrovirt` 仅记 `warn` 不唤醒等待者，调用方必挂到全超时；`AgentClient` 缺 `LINGER=0` 删主机或退出可卡死 `zmq_ctx_term`；`waiters` 缺 Drop guard 遇异步取消永久泄漏 | R-C3、F-10 | `ferrovirt/src/zmq.rs:95-99,140,221,334-336`；`node_zmq.rs:530-555` |
 | EVO-08 | **A1** | ferrovirt | `STOMP UNSUBSCRIBE` 按 `"destination"` 而非 STOMP 1.2 `"id"` 查表，客户端取消订阅静默失效；`aegis::tickets()` 无过期清理、泄漏 `qemu-nbd`；`GET /guest/info` 超过 60s 无 singleflight 并发击穿 3 路 `xvt_exec` | F-10、R-R2 | `ferrovirt/src/websocket.rs:340-344`；`service/aegis.rs:43-46,477-506`；`service/vm_guest_info.rs:178,197` |
 | EVO-09 | **A1** | hyper-agent | `ResourcePlanCollector._evict_stale()` 对字符串元组 key 调 `dict(labels)` 必抛 `ValueError`，被 `except Exception: pass` 静默吞掉；**每台已停/已删 VM 的 ~16 个指标永久泄漏内存且每 30s 持续推送 kestrel** | A-9、A-11 | `hyper-agent/hyper_agent/metrics_exporter/collectors/resource_plan.py:338-339,443-455`；`registry.py:47` |
 | EVO-10 | **A1** | hyper-agent | 非 dict JSON（`[]`/`null`）经 `:5556` 在 `try` 外触发 `AttributeError` 远程打崩进程；转发到 `lictor` 时 `LictorClient` 重新生成 `uuid4()` 切断 `operation_id` 追踪与取消链；`operation_callback` 调 `future.result()` 无超时 | A-12、R-C3 | `hyper-agent/hyper_agent/operation_server.py:360-366`；`lictor_client.py:67`；`operation.py:238-242` |
-| EVO-11 | **A1** | hyper-agent | 生产代码明文凭据写日志（`/var/log/lrm.log` 为 DEBUG 级且打印完整 ZMQ 原始载荷，记录 `change_password` 口令与 iSCSI CHAP 密钥）；`nbd_export.py` 泄漏 `stderr=PIPE` FD 并遗留 `<defunct>` 僵尸 `qemu-nbd`；`cbt_bitmap.py` `_qsd_qmp` 调无超时 `s.recv(65536)` | 安全基线、A-9 | `hyper-agent/hyper_agent/support/logger.py:3-6`；`operation_server.py:358`；`nbd_export.py:102-151`；`cbt_bitmap.py:429-480` |
+| EVO-11 | **A1** | hyper-agent | （凭据打日志部分与 `SYS-40` 重叠，另含 `nbd_export`/`cbt_bitmap` 泄漏与阻塞）生产代码明文凭据写日志（`/var/log/lrm.log` 为 DEBUG 级且打印完整 ZMQ 原始载荷，记录 `change_password` 口令与 iSCSI CHAP 密钥）；`nbd_export.py` 泄漏 `stderr=PIPE` FD 并遗留 `<defunct>` 僵尸 `qemu-nbd`；`cbt_bitmap.py` `_qsd_qmp` 调无超时 `s.recv(65536)` | 安全基线、A-9 | `hyper-agent/hyper_agent/support/logger.py:3-6`；`operation_server.py:358`；`nbd_export.py:102-151`；`cbt_bitmap.py:429-480` |
 | EVO-12 | **A0** | lictor | `OperationServer.start()` 在开始接 ZMQ 请求前同步 `await scan_and_reconcile()`：20 台无工具 VM 卡启动 **200 秒**，**单台 guest 发畸形帧（非 UTF-8/非对象 JSON/>64KiB）直接导致 `lictor` 启动崩溃**，且运行期每 5 秒泄漏 1 个 FD | R-F3、OT-T02 | `lictor/lictor/operation_server.py:132,228-237`；`xvirt_tools_client/client.py:137-151,185-192`；`manager.py:206-223` |
 | EVO-13 | **A1** | lictor | `controller/xvirt_tools.py` 未捕获 `asyncio.TimeoutError`，落入 `except Exception` 返回 `"E_INTERNAL: "`（Python 3.11+ 空消息）而非 `E_TIMEOUT`；`KeyError` 返回带单引号裸串；`ferrovirt` 再将全部 `Operation` 错误压为 HTTP 400 | R-C5 | `lictor/lictor/controller/xvirt_tools.py:113-124`；`ferrovirt/src/error.rs:113-116` |
 | EVO-14 | **A0** | lictor | 静默快照中若 CBT 阶段（`_cbt_phase1_add_new` / `_cbt_phase2_export_remove`）抛 `SnapshotError`，代码调 QMP `cont` 后直接 `raise`，**绕过下游 `try...finally` 中的 `_quiesce_thaw()`**，导致 guest 文件系统保持冻结 | R-F1、T-4 | `lictor/lictor/vm/snapshot.py:1262-1294,1369` |
