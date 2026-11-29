@@ -37,7 +37,7 @@
 | 组件架构文档 | 各子仓 `docs/ARCHITECTURE.md` | 该组件的结构、设计模式、必须遵循的规则、已知偏离 | 核心组件已完成（`ferrovirt`/`hyper-agent`/`xvirt-tools` 已升 v0.2 已核实版） |
 | 组件开发文档 | `ferrovirt`/`hyper-agent`/`xvirt-tools` 的 `docs/DEVELOPMENT.md` | 任务分发执行、异常处理、错误码机制、API 扩展实操、资源使用量 | 已创建（2026-11-28） |
 | 架构现状总览 | `ferrostack/xvirt-architecture.md` | 描述性：各功能链路怎么实现 | 已有，持续刷新 |
-| 审计报告 | `ferrostack/docs/architecture/audit-report-<批次>.md` | 每批次的发现、证据、整改建议 | P1–P4 及核心演进专项（`audit-report-core-evolution.md`）已完成 |
+| 审计报告 | `ferrostack/docs/architecture/audit-report-<批次>.md` | 每批次的发现、证据、整改建议 | P1–P4 及核心演进专项（`audit-report-core-evolution.md`）已完成；修复复核见 `audit-fix-review.md` |
 
 组件架构文档统一用下面的结构，便于横向对比：
 
@@ -257,3 +257,5 @@ P0 阶段写组件文档时顺带记录的疑点，尚未逐条核实，作为 P
 | 2026-11-27 | 审计发现的跟踪方式（上面第 3 条） | 用 Cairn issue（`risk`），P1 至 P3 的发现已全部建单 |
 | 2026-11-27 | petrel 的定位 | 继续投入，目标是生产级（见数据面审计报告 §6.2） |
 | 2026-11-27 | fulmar 与 OCFS2 | 不再使用 OCFS2，修 fulmar 使其可用（见数据面审计报告 §6.2） |
+| 2026-11-29 | 战役 A、B、C 的验收 | 先不验收通过；56 条重新打开，另建 49 条（见 `audit-fix-review.md`） |
+| 2026-11-29 | 2 节点集群的仲裁模式（RV-13） | 以特殊模式为主，同时可支持强制配见证；concilium 底层两种都支持，上层是否开放配置后期再定（见 `audit-fix-review.md` §1.4） |
