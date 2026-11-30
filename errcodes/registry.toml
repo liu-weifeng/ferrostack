@@ -1,0 +1,1730 @@
+# Ferrostack Unified Error Code Registry (Single Source of Truth)
+# Spec: docs/error-code-design.md v0.3
+#
+# Code layout (8-digit decimal integer):
+#   MM SS K NNN
+#   - MM  : module     (10..99)
+#   - SS  : submodule  (00..99, 00 = module general)
+#   - K   : category   (1..9)
+#   - NNN : sequence   (001..999; 000 = auto-generated fallback per MM/SS/K)
+#
+# After editing this file, regenerate artifacts in all sub-repos:
+#   python3 errcodes/gen.py --write
+# And verify consistency:
+#   python3 errcodes/gen.py --check
+
+[languages]
+required = ["en", "zh", "ja", "ko"]
+optional = []
+fallback = "en"
+
+# ────────────────────────────── Categories (1..9) ──────────────────────────────
+
+[[category]]
+id = 1
+name = "bad_args"
+http_status = 400
+legacy_kind = "E_BAD_ARGS"
+legacy_code = 40001
+en = "{scope}: invalid parameters"
+zh = "{scope}：参数不合法"
+ja = "{scope}：パラメータが不正です"
+ko = "{scope}: 매개변수가 올바르지 않습니다"
+
+[[category]]
+id = 2
+name = "not_found"
+http_status = 404
+legacy_kind = "E_NOT_FOUND"
+legacy_code = 40401
+en = "{scope}: target resource not found"
+zh = "{scope}：目标对象不存在"
+ja = "{scope}：対象リソースが見つかりません"
+ko = "{scope}: 대상 리소스를 찾을 수 없습니다"
+
+[[category]]
+id = 3
+name = "conflict"
+http_status = 409
+legacy_kind = "E_CONFLICT"
+legacy_code = 40901
+en = "{scope}: operation conflicts with current state"
+zh = "{scope}：操作与当前状态冲突"
+ja = "{scope}：操作が現在の状態と競合しています"
+ko = "{scope}: 작업이 현재 상태와 충돌합니다"
+
+[[category]]
+id = 4
+name = "resource_exhausted"
+http_status = 409
+legacy_kind = "E_BUSY"
+legacy_code = 40901
+en = "{scope}: insufficient resources or system busy"
+zh = "{scope}：资源不足或系统繁忙"
+ja = "{scope}：リソース不足またはシステムがビジー状態です"
+ko = "{scope}: 리소스가 부족하거나 시스템이 사용 중입니다"
+
+[[category]]
+id = 5
+name = "timeout"
+http_status = 504
+legacy_kind = "E_TIMEOUT"
+legacy_code = 50401
+en = "{scope}: operation timed out"
+zh = "{scope}：操作超时"
+ja = "{scope}：操作がタイムアウトしました"
+ko = "{scope}: 작업 시간이 초과되었습니다"
+
+[[category]]
+id = 6
+name = "canceled"
+http_status = 409
+legacy_kind = "E_CANCELED"
+legacy_code = 49901
+en = "{scope}: operation was canceled"
+zh = "{scope}：操作已取消"
+ja = "{scope}：操作がキャンセルされました"
+ko = "{scope}: 작업이 취소되었습니다"
+
+[[category]]
+id = 7
+name = "external"
+http_status = 502
+legacy_kind = "E_EXTERNAL"
+legacy_code = 50201
+en = "{scope}: downstream operation failed"
+zh = "{scope}：下层组件操作失败"
+ja = "{scope}：下位コンポーネントの操作に失敗しました"
+ko = "{scope}: 하위 구성 요소 작업에 실패했습니다"
+
+[[category]]
+id = 8
+name = "internal"
+http_status = 500
+legacy_kind = "E_INTERNAL"
+legacy_code = 50001
+en = "{scope}: internal error"
+zh = "{scope}：内部错误"
+ja = "{scope}：内部エラーが発生しました"
+ko = "{scope}: 내부 오류가 발생했습니다"
+
+[[category]]
+id = 9
+name = "unsupported"
+http_status = 501
+legacy_kind = "E_UNSUPPORTED"
+legacy_code = 50101
+en = "{scope}: operation not supported"
+zh = "{scope}：当前环境或版本不支持此操作"
+ja = "{scope}：この操作はサポートされていません"
+ko = "{scope}: 이 작업은 지원되지 않습니다"
+
+# ────────────────────────────── Modules & Submodules ──────────────────────────────
+
+[[module]]
+id = 10
+name = "common"
+en = "Common"
+zh = "通用"
+ja = "共通"
+ko = "공통"
+owners = ["ferrovirt", "legatus", "lictor"]
+
+[[submodule]]
+module = 10
+id = 0
+name = "general"
+en = "General"
+zh = "通用"
+ja = "一般"
+ko = "일반"
+
+[[submodule]]
+module = 10
+id = 1
+name = "request"
+en = "Request & parameters"
+zh = "参数与请求"
+ja = "リクエスト・パラメータ"
+ko = "요청 및 매개변수"
+
+[[submodule]]
+module = 10
+id = 2
+name = "database"
+en = "Database"
+zh = "数据库"
+ja = "データベース"
+ko = "데이터베이스"
+
+[[submodule]]
+module = 10
+id = 3
+name = "rpc"
+en = "Internal communication"
+zh = "内部通信"
+ja = "内部通信"
+ko = "내부 통신"
+
+# --- Module 11: Task & Scheduling ---
+
+[[module]]
+id = 11
+name = "task"
+en = "Task & scheduling"
+zh = "任务与调度"
+ja = "タスク・スケジューリング"
+ko = "작업 및 스케줄링"
+owners = ["ferrovirt", "legatus"]
+
+[[submodule]]
+module = 11
+id = 0
+name = "general"
+en = "General"
+zh = "通用"
+ja = "一般"
+ko = "일반"
+
+[[submodule]]
+module = 11
+id = 1
+name = "queue"
+en = "Queue & admission"
+zh = "排队与准入"
+ja = "キュー・アドミッション"
+ko = "대기열 및 승인"
+
+[[submodule]]
+module = 11
+id = 2
+name = "cancel"
+en = "Cancellation"
+zh = "取消"
+ja = "キャンセル"
+ko = "취소"
+
+[[submodule]]
+module = 11
+id = 3
+name = "quota"
+en = "Quota"
+zh = "配额"
+ja = "クォータ"
+ko = "할당량"
+
+[[submodule]]
+module = 11
+id = 4
+name = "ratelimit"
+en = "Rate limiting"
+zh = "限速"
+ja = "レート制限"
+ko = "속도 제한"
+
+# --- Module 12: Auth & Permissions ---
+
+[[module]]
+id = 12
+name = "auth"
+en = "Authentication & permissions"
+zh = "认证与权限"
+ja = "認証・権限"
+ko = "인증 및 권한"
+owners = ["ferrovirt"]
+
+[[submodule]]
+module = 12
+id = 0
+name = "general"
+en = "General"
+zh = "通用"
+ja = "一般"
+ko = "일반"
+
+[[submodule]]
+module = 12
+id = 1
+name = "login"
+en = "Login & token"
+zh = "登录与令牌"
+ja = "ログイン・トークン"
+ko = "로그인 및 토큰"
+
+[[submodule]]
+module = 12
+id = 2
+name = "permission"
+en = "Permissions"
+zh = "权限"
+ja = "権限"
+ko = "권한"
+
+# --- Module 13: Cluster & Host ---
+
+[[module]]
+id = 13
+name = "host"
+en = "Cluster & host"
+zh = "集群与主机"
+ja = "クラスター・ホスト"
+ko = "클러스터 및 호스트"
+owners = ["ferrovirt", "legatus"]
+
+[[submodule]]
+module = 13
+id = 0
+name = "general"
+en = "General"
+zh = "通用"
+ja = "一般"
+ko = "일반"
+
+[[submodule]]
+module = 13
+id = 1
+name = "enrollment"
+en = "Host enrollment"
+zh = "主机纳管"
+ja = "ホスト登録"
+ko = "호스트 등록"
+
+[[submodule]]
+module = 13
+id = 2
+name = "agent"
+en = "Host agent"
+zh = "主机代理"
+ja = "ホストエージェント"
+ko = "호스트 에이전트"
+
+[[submodule]]
+module = 13
+id = 3
+name = "cluster"
+en = "Cluster"
+zh = "集群"
+ja = "クラスター"
+ko = "클러스터"
+
+[[submodule]]
+module = 13
+id = 4
+name = "resource_plan"
+en = "Resource planning"
+zh = "资源规划"
+ja = "リソース計画"
+ko = "리소스 계획"
+
+[[submodule]]
+module = 13
+id = 5
+name = "nic_bond"
+en = "Host NIC & bond"
+zh = "主机网卡与 Bond"
+ja = "ホスト NIC・ボンド"
+ko = "호스트 NIC 및 본딩"
+
+# --- Module 20: Compute ---
+
+[[module]]
+id = 20
+name = "compute"
+en = "Compute"
+zh = "计算"
+ja = "コンピュート"
+ko = "컴퓨트"
+owners = ["ferrovirt", "legatus", "lictor"]
+
+[[submodule]]
+module = 20
+id = 0
+name = "general"
+en = "General"
+zh = "通用"
+ja = "一般"
+ko = "일반"
+
+[[submodule]]
+module = 20
+id = 1
+name = "lifecycle"
+en = "VM lifecycle"
+zh = "生命周期"
+ja = "VM ライフサイクル"
+ko = "VM 수명 주기"
+
+[[submodule]]
+module = 20
+id = 2
+name = "config"
+en = "VM configuration"
+zh = "配置修改"
+ja = "VM 構成変更"
+ko = "VM 구성 변경"
+
+[[submodule]]
+module = 20
+id = 3
+name = "migration"
+en = "Live migration"
+zh = "迁移"
+ja = "マイグレーション"
+ko = "마이그레이션"
+
+[[submodule]]
+module = 20
+id = 4
+name = "snapshot"
+en = "Snapshot"
+zh = "快照"
+ja = "スナップショット"
+ko = "스냅샷"
+
+[[submodule]]
+module = 20
+id = 5
+name = "template"
+en = "Template & clone"
+zh = "模板与克隆"
+ja = "テンプレート・クローン"
+ko = "템플릿 및 복제"
+
+[[submodule]]
+module = 20
+id = 6
+name = "device"
+en = "Devices & passthrough"
+zh = "设备与直通"
+ja = "デバイス・パススルー"
+ko = "장치 및 패스스루"
+
+[[submodule]]
+module = 20
+id = 7
+name = "console"
+en = "Console"
+zh = "控制台"
+ja = "コンソール"
+ko = "콘솔"
+
+[[submodule]]
+module = 20
+id = 8
+name = "guest_tools"
+en = "Guest tools"
+zh = "客户机工具"
+ja = "ゲストツール"
+ko = "게스트 도구"
+
+[[submodule]]
+module = 20
+id = 9
+name = "memtier"
+en = "Memory tiering"
+zh = "内存分层"
+ja = "メモリ階層化"
+ko = "메모리 계층화"
+
+# --- Module 30: Storage ---
+
+[[module]]
+id = 30
+name = "storage"
+en = "Storage"
+zh = "存储"
+ja = "ストレージ"
+ko = "스토리지"
+owners = ["ferrovirt", "legatus", "lictor"]
+
+[[submodule]]
+module = 30
+id = 0
+name = "general"
+en = "General"
+zh = "通用"
+ja = "一般"
+ko = "일반"
+
+[[submodule]]
+module = 30
+id = 1
+name = "datastore"
+en = "Datastore"
+zh = "存储池"
+ja = "データストア"
+ko = "데이터스토어"
+
+[[submodule]]
+module = 30
+id = 2
+name = "disk"
+en = "Disk & volume"
+zh = "磁盘与卷"
+ja = "ディスク・ボリューム"
+ko = "디스크 및 볼륨"
+
+[[submodule]]
+module = 30
+id = 3
+name = "migration"
+en = "Storage migration"
+zh = "存储迁移"
+ja = "ストレージ移行"
+ko = "스토리지 마이그레이션"
+
+[[submodule]]
+module = 30
+id = 4
+name = "petrel"
+en = "Petrel"
+zh = "Petrel"
+ja = "Petrel"
+ko = "Petrel"
+
+[[submodule]]
+module = 30
+id = 5
+name = "fulmar"
+en = "Fulmar"
+zh = "Fulmar"
+ja = "Fulmar"
+ko = "Fulmar"
+
+[[submodule]]
+module = 30
+id = 6
+name = "nfs"
+en = "NFS"
+zh = "NFS"
+ja = "NFS"
+ko = "NFS"
+
+[[submodule]]
+module = 30
+id = 7
+name = "image_transfer"
+en = "Image import & export"
+zh = "镜像导入导出"
+ja = "イメージのインポート・エクスポート"
+ko = "이미지 가져오기 및 내보내기"
+
+[[submodule]]
+module = 30
+id = 8
+name = "tools"
+en = "Disk tools"
+zh = "磁盘格式与工具"
+ja = "ディスクツール"
+ko = "디스크 도구"
+
+# --- Module 40: Network ---
+
+[[module]]
+id = 40
+name = "network"
+en = "Network"
+zh = "网络"
+ja = "ネットワーク"
+ko = "네트워크"
+owners = ["ferrovirt", "legatus"]
+
+[[submodule]]
+module = 40
+id = 0
+name = "general"
+en = "General"
+zh = "通用"
+ja = "一般"
+ko = "일반"
+
+[[submodule]]
+module = 40
+id = 1
+name = "vswitch"
+en = "Virtual switch"
+zh = "虚拟交换机"
+ja = "仮想スイッチ"
+ko = "가상 스위치"
+
+[[submodule]]
+module = 40
+id = 2
+name = "dvs"
+en = "Distributed switch"
+zh = "分布式交换机"
+ja = "分散スイッチ"
+ko = "분산 스위치"
+
+[[submodule]]
+module = 40
+id = 3
+name = "portgroup"
+en = "Port group & VLAN"
+zh = "端口组与 VLAN"
+ja = "ポートグループ・VLAN"
+ko = "포트 그룹 및 VLAN"
+
+[[submodule]]
+module = 40
+id = 4
+name = "sriov"
+en = "SR-IOV physical NIC"
+zh = "SR-IOV 物理网卡"
+ja = "SR-IOV 物理 NIC"
+ko = "SR-IOV 물리 NIC"
+
+[[submodule]]
+module = 40
+id = 5
+name = "mig_net"
+en = "Migration network"
+zh = "迁移网络"
+ja = "マイグレーションネットワーク"
+ko = "마이그레이션 네트워크"
+
+# --- Module 50: High Availability ---
+
+[[module]]
+id = 50
+name = "ha"
+en = "High availability"
+zh = "高可用"
+ja = "高可用性"
+ko = "고가용성"
+owners = ["ferrovirt", "legatus", "concilium"]
+
+[[submodule]]
+module = 50
+id = 0
+name = "general"
+en = "General"
+zh = "通用"
+ja = "一般"
+ko = "일반"
+
+[[submodule]]
+module = 50
+id = 1
+name = "concilium"
+en = "Quorum & witness"
+zh = "见证与仲裁"
+ja = "クォーラム・ウィットネス"
+ko = "쿼럼 및 감시"
+
+[[submodule]]
+module = 50
+id = 2
+name = "failover"
+en = "HA failover"
+zh = "HA 重启"
+ja = "HA フェイルオーバー"
+ko = "HA 페일오버"
+
+# --- Module 60: Data Protection ---
+
+[[module]]
+id = 60
+name = "dataprotect"
+en = "Data protection"
+zh = "数据保护"
+ja = "データ保護"
+ko = "데이터 보호"
+owners = ["ferrovirt", "legatus", "lictor", "aegis"]
+
+[[submodule]]
+module = 60
+id = 0
+name = "general"
+en = "General"
+zh = "通用"
+ja = "一般"
+ko = "일반"
+
+[[submodule]]
+module = 60
+id = 1
+name = "backup"
+en = "Backup"
+zh = "备份"
+ja = "バックアップ"
+ko = "백업"
+
+[[submodule]]
+module = 60
+id = 2
+name = "cdp"
+en = "CDP"
+zh = "CDP"
+ja = "CDP"
+ko = "CDP"
+
+[[submodule]]
+module = 60
+id = 3
+name = "cbt"
+en = "Changed block tracking"
+zh = "变更块跟踪"
+ja = "変更ブロック追跡 (CBT)"
+ko = "변경 블록 추적 (CBT)"
+
+# --- Module 70: Monitoring & Alerts ---
+
+[[module]]
+id = 70
+name = "monitoring"
+en = "Monitoring & alerts"
+zh = "监控与告警"
+ja = "監視・アラート"
+ko = "모니터링 및 알림"
+owners = ["ferrovirt", "legatus", "kestrel"]
+
+[[submodule]]
+module = 70
+id = 0
+name = "general"
+en = "General"
+zh = "通用"
+ja = "一般"
+ko = "일반"
+
+[[submodule]]
+module = 70
+id = 1
+name = "metrics"
+en = "Metrics"
+zh = "指标"
+ja = "メトリクス"
+ko = "메트릭"
+
+[[submodule]]
+module = 70
+id = 2
+name = "alert_rule"
+en = "Alert rules"
+zh = "告警规则"
+ja = "アラートルール"
+ko = "알림 규칙"
+
+# --- Module 80: System & Upgrade ---
+
+[[module]]
+id = 80
+name = "system"
+en = "System & upgrade"
+zh = "系统与升级"
+ja = "システム・アップグレード"
+ko = "시스템 및 업그레이드"
+owners = ["ferrovirt", "legatus"]
+
+[[submodule]]
+module = 80
+id = 0
+name = "general"
+en = "General"
+zh = "通用"
+ja = "一般"
+ko = "일반"
+
+[[submodule]]
+module = 80
+id = 1
+name = "deploy"
+en = "Deployment"
+zh = "安装部署"
+ja = "デプロイ"
+ko = "배포"
+
+[[submodule]]
+module = 80
+id = 2
+name = "upgrade"
+en = "Upgrade"
+zh = "升级"
+ja = "アップグレード"
+ko = "업그레이드"
+
+[[submodule]]
+module = 80
+id = 3
+name = "license"
+en = "License"
+zh = "许可"
+ja = "ライセンス"
+ko = "라이선스"
+
+# --- Module 90: External Components ---
+
+[[module]]
+id = 90
+name = "external"
+en = "External component"
+zh = "外部组件"
+ja = "外部コンポーネント"
+ko = "외부 구성 요소"
+owners = ["legatus", "lictor"]
+
+[[submodule]]
+module = 90
+id = 0
+name = "general"
+en = "General"
+zh = "通用"
+ja = "一般"
+ko = "일반"
+
+[[submodule]]
+module = 90
+id = 1
+name = "qemu"
+en = "QEMU"
+zh = "QEMU"
+ja = "QEMU"
+ko = "QEMU"
+
+[[submodule]]
+module = 90
+id = 2
+name = "command"
+en = "System command"
+zh = "系统命令"
+ja = "システムコマンド"
+ko = "시스템 명령"
+
+[[submodule]]
+module = 90
+id = 3
+name = "kernel"
+en = "Kernel & device"
+zh = "内核与设备"
+ja = "カーネル・デバイス"
+ko = "커널 및 장치"
+
+# ────────────────────────────── Concrete Codes ──────────────────────────────
+
+# === Reserved & Common (10) ===
+
+[[code]]
+code = 10005001
+name = "COMMON_TIMEOUT"
+params = ["seconds"]
+en = "Operation timed out after {seconds}s"
+zh = "操作在 {seconds} 秒后超时"
+ja = "操作は {seconds} 秒後にタイムアウトしました"
+ko = "작업이 {seconds}초 후 시간 초과되었습니다"
+
+[[code]]
+code = 10006001
+name = "COMMON_CANCELED"
+params = []
+en = "Operation was canceled"
+zh = "操作已取消"
+ja = "操作はキャンセルされました"
+ko = "작업이 취소되었습니다"
+
+[[code]]
+code = 10011001
+name = "COMMON_MISSING_FIELD"
+params = ["field"]
+en = "Required parameter {field} is missing or empty"
+zh = "缺少必填参数 {field}"
+ja = "必須パラメータ {field} が未指定または空です"
+ko = "필수 매개변수 {field}이(가) 누락되었거나 비어 있습니다"
+
+[[code]]
+code = 10011002
+name = "COMMON_INVALID_FIELD"
+params = ["field"]
+en = "Parameter {field} has an invalid value"
+zh = "参数 {field} 取值不合法"
+ja = "パラメータ {field} の値が不正です"
+ko = "매개변수 {field}의 값이 올바르지 않습니다"
+
+[[code]]
+code = 10037001
+name = "COMMON_PEER_UNREACHABLE"
+params = ["peer"]
+en = "Failed to communicate with internal service {peer}"
+zh = "无法与内部服务 {peer} 通信"
+ja = "内部サービス {peer} と通信できませんでした"
+ko = "내부 서비스 {peer}와(과) 통신하지 못했습니다"
+
+# === Task & Scheduling (11) ===
+
+[[code]]
+code = 11014001
+name = "TASK_QUEUE_FULL"
+params = []
+en = "Task queue is full; please retry later"
+zh = "任务队列已满，请稍后重试"
+ja = "タスクキューがいっぱいです。しばらくしてから再試行してください"
+ko = "작업 대기열이 가득 찼습니다. 잠시 후 다시 시도하십시오"
+
+[[code]]
+code = 11016001
+name = "TASK_CANCELED_WHILE_QUEUED"
+params = []
+en = "Task was canceled while waiting in queue"
+zh = "任务在排队期间已被取消"
+ja = "タスクは待機中にキャンセルされました"
+ko = "작업이 대기열에서 대기 중 취소되었습니다"
+
+[[code]]
+code = 11018001
+name = "TASK_INTERRUPTED_ON_RESTART"
+params = []
+en = "Control plane restarted before the queued task executed; please resubmit"
+zh = "控制面重启，排队中的任务未执行，请重新提交"
+ja = "待機中のタスクが実行される前に管理サービスが再起動しました。再実行してください"
+ko = "대기 중인 작업이 실행되기 전에 제어면이 재시작되었습니다. 다시 제출하십시오"
+
+[[code]]
+code = 11022001
+name = "TASK_NOT_FOUND"
+params = ["task"]
+en = "Task {task} not found"
+zh = "任务 {task} 不存在"
+ja = "タスク {task} が見つかりません"
+ko = "작업 {task}을(를) 찾을 수 없습니다"
+
+[[code]]
+code = 11023001
+name = "TASK_ALREADY_TERMINAL"
+params = ["task", "status"]
+en = "Task {task} is already in terminal state {status}"
+zh = "任务 {task} 已处于终态 {status}，无法取消"
+ja = "タスク {task} は既に終了状態 {status} のためキャンセルできません"
+ko = "작업 {task}이(가) 이미 종료 상태 {status}이므로 취소할 수 없습니다"
+
+# === Auth & Permissions (12) ===
+
+[[code]]
+code = 12011001
+name = "AUTH_UNAUTHORIZED"
+params = []
+en = "Authentication required or session expired"
+zh = "未登录或登录凭据已失效"
+ja = "認証が必要か、セッションの有効期限が切れています"
+ko = "인증이 필요하거나 세션이 만료되었습니다"
+
+[[code]]
+code = 12011002
+name = "AUTH_INVALID_CREDENTIALS"
+params = []
+en = "Invalid username or password"
+zh = "用户名或密码错误"
+ja = "ユーザー名またはパスワードが正しくありません"
+ko = "사용자 이름 또는 비밀번호가 올바르지 않습니다"
+
+[[code]]
+code = 12023001
+name = "AUTH_PERMISSION_DENIED"
+params = []
+en = "Permission denied for this operation"
+zh = "无权执行此操作"
+ja = "この操作を実行する権限がありません"
+ko = "이 작업을 수행할 권한이 없습니다"
+
+# === Cluster & Host (13) ===
+
+[[code]]
+code = 13011001
+name = "HOST_TARGET_AMBIGUOUS"
+params = ["operation"]
+en = "Cannot resolve target host for {operation}; specify a host"
+zh = "无法为操作 {operation} 确定目标主机，请显式指定主机"
+ja = "操作 {operation} の対象ホストを特定できません。ホストを指定してください"
+ko = "작업 {operation}의 대상 호스트를 확인할 수 없습니다. 호스트를 지정하십시오"
+
+[[code]]
+code = 13012001
+name = "HOST_NOT_FOUND"
+params = ["host"]
+en = "Host {host} not found"
+zh = "主机 {host} 不存在"
+ja = "ホスト {host} が見つかりません"
+ko = "호스트 {host}을(를) 찾을 수 없습니다"
+
+[[code]]
+code = 13013001
+name = "HOST_HAS_RUNNING_VMS"
+params = ["host"]
+en = "Host {host} still has running VMs; migrate or power them off first"
+zh = "主机 {host} 上仍有运行中的虚拟机，请先迁移或关机"
+ja = "ホスト {host} には実行中の VM があります。先に移行または停止してください"
+ko = "호스트 {host}에 실행 중인 VM이 있습니다. 먼저 마이그레이션하거나 전원을 끄십시오"
+
+[[code]]
+code = 13027001
+name = "HOST_AGENT_UNREACHABLE"
+params = ["host", "port"]
+en = "Host agent at {host}:{port} is unreachable"
+zh = "主机代理 {host}:{port} 无法连接"
+ja = "ホストエージェント {host}:{port} に接続できません"
+ko = "호스트 에이전트 {host}:{port}에 연결할 수 없습니다"
+
+[[code]]
+code = 13032001
+name = "CLUSTER_NOT_FOUND"
+params = ["cluster"]
+en = "Cluster {cluster} not found"
+zh = "集群 {cluster} 不存在"
+ja = "クラスター {cluster} が見つかりません"
+ko = "클러스터 {cluster}을(를) 찾을 수 없습니다"
+
+[[code]]
+code = 13033001
+name = "CLUSTER_HA_REQUIRES_IPMI"
+params = ["hosts"]
+en = "Enabling cluster HA requires IPMI power management configured on all members ({hosts})"
+zh = "开启集群 HA 要求所有成员配置 IPMI 电源管理地址（未配置主机：{hosts}）"
+ja = "クラスター HA を有効にするには全メンバーに IPMI 設定が必要です（未設定：{hosts}）"
+ko = "클러스터 HA를 활성화하려면 모든 멤버에 IPMI가 구성되어야 합니다 (미구성: {hosts})"
+
+# === Compute: Lifecycle (20 01) ===
+
+[[code]]
+code = 20011001
+name = "VM_INVALID_CONFIG"
+params = ["field"]
+en = "Invalid VM configuration field: {field}"
+zh = "虚拟机配置项不合法：{field}"
+ja = "VM 構成項目が不正です：{field}"
+ko = "VM 구성 항목이 올바르지 않습니다: {field}"
+
+[[code]]
+code = 20012001
+name = "VM_NOT_FOUND"
+params = ["vm"]
+en = "Virtual machine {vm} not found"
+zh = "虚拟机 {vm} 不存在"
+ja = "仮想マシン {vm} が見つかりません"
+ko = "가상 머신 {vm}을(를) 찾을 수 없습니다"
+
+[[code]]
+code = 20013001
+name = "VM_ALREADY_RUNNING"
+params = ["vm"]
+en = "Virtual machine {vm} is already running"
+zh = "虚拟机 {vm} 已在运行中"
+ja = "仮想マシン {vm} は既に実行中です"
+ko = "가상 머신 {vm}이(가) 이미 실행 중입니다"
+
+[[code]]
+code = 20013002
+name = "VM_NOT_RUNNING"
+params = ["vm"]
+en = "Virtual machine {vm} is not running"
+zh = "虚拟机 {vm} 未处于运行状态"
+ja = "仮想マシン {vm} は実行中ではありません"
+ko = "가상 머신 {vm}이(가) 실행 중이 아닙니다"
+
+[[code]]
+code = 20013003
+name = "VM_NOT_STOPPED"
+params = ["vm"]
+en = "Virtual machine {vm} must be powered off before this operation"
+zh = "虚拟机 {vm} 必须先关机才能执行此操作"
+ja = "この操作を行うには仮想マシン {vm} を停止する必要があります"
+ko = "이 작업을 수행하려면 가상 머신 {vm}의 전원을 꺼야 합니다"
+
+[[code]]
+code = 20013004
+name = "VM_NAME_EXISTS"
+params = ["name"]
+en = "A virtual machine named {name} already exists"
+zh = "名为 {name} 的虚拟机已存在"
+ja = "仮想マシン名 {name} は既に使用されています"
+ko = "이름이 {name}인 가상 머신이 이미 존재합니다"
+
+[[code]]
+code = 20013005
+name = "VM_DELETE_RUNNING_FORBIDDEN"
+params = ["vm"]
+en = "Cannot delete running virtual machine {vm} without force"
+zh = "虚拟机 {vm} 正在运行，默认禁止删除（请先关机或强制删除）"
+ja = "実行中の仮想マシン {vm} は強制指定なしでは削除できません"
+ko = "실행 중인 가상 머신 {vm}은(는) 강제 옵션 없이 삭제할 수 없습니다"
+
+[[code]]
+code = 20017001
+name = "VM_CREATE_FAILED"
+params = ["vm"]
+en = "Failed to create virtual machine {vm}"
+zh = "创建虚拟机 {vm} 失败"
+ja = "仮想マシン {vm} の作成に失敗しました"
+ko = "가상 머신 {vm} 생성에 실패했습니다"
+
+[[code]]
+code = 20017002
+name = "VM_START_FAILED"
+params = ["vm"]
+en = "Failed to start virtual machine {vm}"
+zh = "启动虚拟机 {vm} 失败"
+ja = "仮想マシン {vm} の起動に失敗しました"
+ko = "가상 머신 {vm} 시작에 실패했습니다"
+
+[[code]]
+code = 20017003
+name = "VM_STOP_FAILED"
+params = ["vm"]
+en = "Failed to stop virtual machine {vm}"
+zh = "停止虚拟机 {vm} 失败"
+ja = "仮想マシン {vm} の停止に失敗しました"
+ko = "가상 머신 {vm} 중지에 실패했습니다"
+
+[[code]]
+code = 20017004
+name = "VM_DELETE_FAILED"
+params = ["vm"]
+en = "Failed to delete virtual machine {vm}"
+zh = "删除虚拟机 {vm} 失败"
+ja = "仮想マシン {vm} の削除に失敗しました"
+ko = "가상 머신 {vm} 삭제에 실패했습니다"
+
+[[code]]
+code = 20017005
+name = "VM_QMP_ATTACH_FAILED"
+params = ["vm"]
+en = "Virtual machine {vm} started but QMP control channel failed to attach"
+zh = "虚拟机 {vm} 进程已启动，但 QMP 控制通道连接失败"
+ja = "仮想マシン {vm} は起動しましたが QMP 制御チャネルに接続できませんでした"
+ko = "가상 머신 {vm}이(가) 시작되었지만 QMP 제어 채널 연결에 실패했습니다"
+
+# === Compute: Configuration Edit (20 02) ===
+
+[[code]]
+code = 20023001
+name = "VM_EDIT_RUNNING_BLOCKED"
+params = ["vm"]
+en = "Offline configuration edit blocked because virtual machine {vm} is running"
+zh = "虚拟机 {vm} 正在运行，禁止离线修改配置"
+ja = "仮想マシン {vm} は実行中のためオフライン構成変更を実行できません"
+ko = "가상 머신 {vm}이(가) 실행 중이므로 오프라인 구성 편집이 차단되었습니다"
+
+[[code]]
+code = 20023002
+name = "VM_HOTPLUG_BUS_UNSUPPORTED"
+params = ["bus"]
+en = "Hot-plugging or hot-unplugging on {bus} bus is not supported"
+zh = "{bus} 总线不支持在线热插拔"
+ja = "{bus} バスではホットプラグ／アンホットプラグはサポートされていません"
+ko = "{bus} 버스에서는 핫플러그/언플러그가 지원되지 않습니다"
+
+[[code]]
+code = 20027001
+name = "VM_CONFIG_WRITE_FAILED"
+params = ["vm"]
+en = "Failed to write configuration for virtual machine {vm}; changes rolled back"
+zh = "写入虚拟机 {vm} 配置失败，数据库修改已回滚"
+ja = "仮想マシン {vm} の構成書き込みに失敗し、変更をロールバックしました"
+ko = "가상 머신 {vm} 구성 쓰기에 실패하여 변경 사항이 롤백되었습니다"
+
+[[code]]
+code = 20027002
+name = "VM_HOTPLUG_FAILED"
+params = ["vm", "device"]
+en = "Failed to hot-plug device {device} on virtual machine {vm}"
+zh = "虚拟机 {vm} 热插拔设备 {device} 失败"
+ja = "仮想マシン {vm} でデバイス {device} のホットプラグに失敗しました"
+ko = "가상 머신 {vm}에서 장치 {device} 핫플러그에 실패했습니다"
+
+# === Compute: Live Migration (20 03) ===
+
+[[code]]
+code = 20031001
+name = "VM_MIG_SAME_HOST"
+params = ["vm", "host"]
+en = "Virtual machine {vm} is already on host {host}"
+zh = "虚拟机 {vm} 已位于目标主机 {host} 上"
+ja = "仮想マシン {vm} は既にホスト {host} 上にあります"
+ko = "가상 머신 {vm}이(가) 이미 호스트 {host}에 있습니다"
+
+[[code]]
+code = 20033001
+name = "VM_MIG_HOST_INCOMPATIBLE"
+params = ["vm", "host"]
+en = "Destination host {host} is not compatible for migrating virtual machine {vm}"
+zh = "目标主机 {host} 与虚拟机 {vm} 的迁移要求不兼容"
+ja = "移行先ホスト {host} は仮想マシン {vm} の移行要件を満たしていません"
+ko = "대상 호스트 {host}이(가) 가상 머신 {vm} 마이그레이션과 호환되지 않습니다"
+
+[[code]]
+code = 20033002
+name = "VM_MIG_PASSTHROUGH_BLOCKED"
+params = ["vm"]
+en = "Live migration is blocked because virtual machine {vm} has passthrough devices"
+zh = "虚拟机 {vm} 挂载了直通设备，不支持在线迁移"
+ja = "仮想マシン {vm} にパススルーデバイスがあるためライブマイグレーションできません"
+ko = "가상 머신 {vm}에 패스스루 장치가 연결되어 있어 라이브 마이그레이션이 차단되었습니다"
+
+[[code]]
+code = 20035001
+name = "VM_MIG_TIMEOUT"
+params = ["seconds"]
+en = "Live migration did not complete within {seconds}s"
+zh = "在线迁移在 {seconds} 秒内没有完成"
+ja = "ライブマイグレーションが {seconds} 秒以内に完了しませんでした"
+ko = "라이브 마이그레이션이 {seconds}초 내에 완료되지 않았습니다"
+
+[[code]]
+code = 20036001
+name = "VM_MIG_CANCELED"
+params = ["vm"]
+en = "Live migration of virtual machine {vm} was canceled"
+zh = "虚拟机 {vm} 的在线迁移已取消"
+ja = "仮想マシン {vm} のライブマイグレーションはキャンセルされました"
+ko = "가상 머신 {vm}의 라이브 마이그레이션이 취소되었습니다"
+
+[[code]]
+code = 20037001
+name = "VM_MIG_PREPARE_DEST_FAILED"
+params = ["vm", "host"]
+en = "Failed to prepare destination host {host} for migrating virtual machine {vm}"
+zh = "在目标主机 {host} 上准备迁移虚拟机 {vm} 失败"
+ja = "移行先ホスト {host} で仮想マシン {vm} の受け入れ準備に失敗しました"
+ko = "가상 머신 {vm} 마이그레이션을 위해 대상 호스트 {host}을(를) 준비하지 못했습니다"
+
+[[code]]
+code = 20037002
+name = "VM_MIG_TRANSFER_FAILED"
+params = ["vm", "host"]
+en = "Failed to transfer memory/state of virtual machine {vm} to host {host}"
+zh = "将虚拟机 {vm} 传输至目标主机 {host} 失败"
+ja = "仮想マシン {vm} のホスト {host} への転送に失敗しました"
+ko = "가상 머신 {vm}을(를) 호스트 {host}(으)로 전송하는 데 실패했습니다"
+
+[[code]]
+code = 20037003
+name = "VM_MIG_COMMIT_FAILED"
+params = ["vm", "host"]
+en = "Failed to finalize migration of virtual machine {vm} on host {host}"
+zh = "在目标主机 {host} 上提交虚拟机 {vm} 迁移失败"
+ja = "ホスト {host} 上で仮想マシン {vm} の移行確定に失敗しました"
+ko = "호스트 {host}에서 가상 머신 {vm} 마이그레이션 확정에 실패했습니다"
+
+# === Compute: Snapshot (20 04) ===
+
+[[code]]
+code = 20042001
+name = "SNAP_NOT_FOUND"
+params = ["snapshot"]
+en = "Snapshot {snapshot} not found"
+zh = "快照 {snapshot} 不存在"
+ja = "スナップショット {snapshot} が見つかりません"
+ko = "스냅샷 {snapshot}을(를) 찾을 수 없습니다"
+
+[[code]]
+code = 20043001
+name = "SNAP_NAME_EXISTS"
+params = ["name"]
+en = "A snapshot named {name} already exists"
+zh = "名为 {name} 的快照已存在"
+ja = "スナップショット名 {name} は既に存在します"
+ko = "이름이 {name}인 스냅샷이 이미 존재합니다"
+
+[[code]]
+code = 20043002
+name = "SNAP_REVERT_RUNNING_FORBIDDEN"
+params = ["vm"]
+en = "Virtual machine {vm} must be powered off before reverting a snapshot"
+zh = "虚拟机 {vm} 正在运行，请先关机再回滚快照"
+ja = "スナップショットを復元する前に仮想マシン {vm} を停止してください"
+ko = "스냅샷을 되돌리기 전에 가상 머신 {vm}의 전원을 끄십시오"
+
+[[code]]
+code = 20043003
+name = "SNAP_CORRUPT_REVERT_FORBIDDEN"
+params = ["snapshot"]
+en = "Cannot revert to failed or incomplete snapshot {snapshot}"
+zh = "快照 {snapshot} 处于损坏或失败状态，禁止回滚"
+ja = "失敗または破損したスナップショット {snapshot} には復元できません"
+ko = "실패하거나 손상된 스냅샷 {snapshot}(으)로 되돌릴 수 없습니다"
+
+[[code]]
+code = 20043004
+name = "SNAP_NFS_UNSUPPORTED"
+params = ["datastore"]
+en = "Snapshots are not supported for disks located on NFS datastore {datastore}"
+zh = "位于 NFS 存储 {datastore} 上的磁盘不支持创建快照"
+ja = "NFS データストア {datastore} 上のディスクはスナップショットに対応していません"
+ko = "NFS 데이터스토어 {datastore}에 있는 디스크는 스냅샷을 지원하지 않습니다"
+
+[[code]]
+code = 20046001
+name = "SNAP_CANCELED"
+params = ["snapshot"]
+en = "Snapshot operation for {snapshot} was canceled"
+zh = "快照 {snapshot} 操作已取消"
+ja = "スナップショット {snapshot} の操作はキャンセルされました"
+ko = "스냅샷 {snapshot} 작업이 취소되었습니다"
+
+[[code]]
+code = 20047001
+name = "SNAP_CREATE_FAILED"
+params = ["vm", "snapshot"]
+en = "Failed to create snapshot {snapshot} for virtual machine {vm}"
+zh = "为虚拟机 {vm} 创建快照 {snapshot} 失败"
+ja = "仮想マシン {vm} のスナップショット {snapshot} 作成に失敗しました"
+ko = "가상 머신 {vm}의 스냅샷 {snapshot} 생성에 실패했습니다"
+
+[[code]]
+code = 20047002
+name = "SNAP_REVERT_FAILED"
+params = ["vm", "snapshot"]
+en = "Failed to revert virtual machine {vm} to snapshot {snapshot}"
+zh = "将虚拟机 {vm} 回滚至快照 {snapshot} 失败"
+ja = "仮想マシン {vm} のスナップショット {snapshot} への復元に失敗しました"
+ko = "가상 머신 {vm}을(를) 스냅샷 {snapshot}(으)로 되돌리는 데 실패했습니다"
+
+[[code]]
+code = 20047003
+name = "SNAP_DELETE_FAILED"
+params = ["vm", "snapshot"]
+en = "Failed to delete snapshot {snapshot} of virtual machine {vm}"
+zh = "删除虚拟机 {vm} 的快照 {snapshot} 失败"
+ja = "仮想マシン {vm} のスナップショット {snapshot} 削除に失敗しました"
+ko = "가상 머신 {vm}의 스냅샷 {snapshot} 삭제에 실패했습니다"
+
+[[code]]
+code = 20047004
+name = "SNAP_MEMORY_SAVE_FAILED"
+params = ["vm"]
+en = "Failed to save memory state for virtual machine {vm}"
+zh = "保存虚拟机 {vm} 内存快照失败"
+ja = "仮想マシン {vm} のメモリ状態の保存に失敗しました"
+ko = "가상 머신 {vm}의 메모리 상태 저장에 실패했습니다"
+
+[[code]]
+code = 20047005
+name = "SNAP_QUIESCE_FAILED"
+params = ["vm"]
+en = "Failed to quiesce guest filesystems on virtual machine {vm}"
+zh = "冻结虚拟机 {vm} 客户机文件系统失败"
+ja = "仮想マシン {vm} のゲストファイルシステムの静止に失敗しました"
+ko = "가상 머신 {vm}의 게스트 파일 시스템 동결에 실패했습니다"
+
+# === Compute: Template & Clone (20 05) ===
+
+[[code]]
+code = 20053001
+name = "VM_IS_TEMPLATE"
+params = ["vm"]
+en = "Operation is not allowed because {vm} is a template"
+zh = "{vm} 是虚拟机模板，不允许执行此操作"
+ja = "{vm} はテンプレートのためこの操作は許可されていません"
+ko = "{vm}은(는) 템플릿이므로 이 작업을 수행할 수 없습니다"
+
+[[code]]
+code = 20053002
+name = "VM_NOT_TEMPLATE"
+params = ["vm"]
+en = "Virtual machine {vm} is not a template"
+zh = "虚拟机 {vm} 不是模板"
+ja = "仮想マシン {vm} はテンプレートではありません"
+ko = "가상 머신 {vm}은(는) 템플릿이 아닙니다"
+
+[[code]]
+code = 20057001
+name = "VM_CLONE_FAILED"
+params = ["vm"]
+en = "Failed to clone virtual machine {vm}"
+zh = "克隆虚拟机 {vm} 失败"
+ja = "仮想マシン {vm} のクローンに失敗しました"
+ko = "가상 머신 {vm} 복제에 실패했습니다"
+
+# === Compute: Guest Tools (20 08) ===
+
+[[code]]
+code = 20083001
+name = "GUEST_TOOLS_UP_TO_DATE"
+params = ["version"]
+en = "Guest tools are already at version {version}"
+zh = "客户机工具已是最新版本 {version}"
+ja = "ゲストツールは既に最新バージョン {version} です"
+ko = "게스트 도구가 이미 최신 버전 {version}입니다"
+
+[[code]]
+code = 20087001
+name = "GUEST_TOOLS_DISCONNECTED"
+params = ["vm"]
+en = "Guest tools on virtual machine {vm} are not connected"
+zh = "虚拟机 {vm} 的客户机工具未连接"
+ja = "仮想マシン {vm} のゲストツールが接続されていません"
+ko = "가상 머신 {vm}의 게스트 도구가 연결되어 있지 않습니다"
+
+[[code]]
+code = 20087002
+name = "GUEST_TOOLS_UPGRADE_FAILED"
+params = ["vm"]
+en = "Failed to upgrade guest tools on virtual machine {vm}"
+zh = "升级虚拟机 {vm} 的客户机工具失败"
+ja = "仮想マシン {vm} のゲストツールアップグレードに失敗しました"
+ko = "가상 머신 {vm}의 게스트 도구 업그레이드에 실패했습니다"
+
+# === Compute: Memtier (20 09) ===
+
+[[code]]
+code = 20093001
+name = "MEMTIER_PASSTHROUGH_CONFLICT"
+params = ["vm"]
+en = "Memory tiering cannot be combined with PCI/VFIO passthrough on virtual machine {vm}"
+zh = "虚拟机 {vm} 不可同时启用内存分层与 PCI/VFIO 设备直通"
+ja = "仮想マシン {vm} ではメモリ階層化と PCI/VFIO パススルーを併用できません"
+ko = "가상 머신 {vm}에서는 메모리 계층화와 PCI/VFIO 패스스루를 함께 사용할 수 없습니다"
+
+[[code]]
+code = 20093002
+name = "MEMTIER_SNAPSHOT_NO_BACKING"
+params = ["snapshot"]
+en = "Snapshot {snapshot} has no memory-tiering backing copy for the requested restore mode"
+zh = "快照 {snapshot} 未携带内存分层后端副本，无法按所选模式恢复"
+ja = "スナップショット {snapshot} には指定された復元モード用のメモリ階層化バックアップがありません"
+ko = "스냅샷 {snapshot}에 요청한 복원 모드용 메모리 계층화 백업이 없습니다"
+
+# === Storage: Datastore (30 01) ===
+
+[[code]]
+code = 30012001
+name = "STO_DS_NOT_FOUND"
+params = ["datastore"]
+en = "Datastore {datastore} not found"
+zh = "数据存储 {datastore} 不存在"
+ja = "データストア {datastore} が見つかりません"
+ko = "데이터스토어 {datastore}을(를) 찾을 수 없습니다"
+
+[[code]]
+code = 30013001
+name = "STO_DS_IN_USE"
+params = ["datastore"]
+en = "Datastore {datastore} is still in use and cannot be deleted"
+zh = "数据存储 {datastore} 正在被使用，无法删除"
+ja = "データストア {datastore} は使用中のため削除できません"
+ko = "데이터스토어 {datastore}이(가) 사용 중이므로 삭제할 수 없습니다"
+
+[[code]]
+code = 30013002
+name = "STO_DS_OWNER_UNSUPPORTED"
+params = ["datastore", "type"]
+en = "Datastore {datastore} (type {type}) cannot serve as VM owner datastore"
+zh = "数据存储 {datastore}（类型 {type}）不可作为虚拟机所属存储"
+ja = "データストア {datastore}（種類 {type}）は VM ホームデータストアとして使用できません"
+ko = "데이터스토어 {datastore}(유형 {type})은(는) VM 소유 데이터스토어로 사용할 수 없습니다"
+
+[[code]]
+code = 30014001
+name = "STO_DS_NO_SPACE"
+params = ["datastore"]
+en = "Insufficient free space on datastore {datastore}"
+zh = "目标存储池 {datastore} 空间不足"
+ja = "データストア {datastore} の空き容量が不足しています"
+ko = "데이터스토어 {datastore}의 여유 공간이 부족합니다"
+
+[[code]]
+code = 30017001
+name = "STO_DS_CREATE_FAILED"
+params = ["datastore"]
+en = "Failed to create datastore {datastore}"
+zh = "创建数据存储 {datastore} 失败"
+ja = "データストア {datastore} の作成に失敗しました"
+ko = "데이터스토어 {datastore} 생성에 실패했습니다"
+
+[[code]]
+code = 30017002
+name = "STO_DS_DELETE_FAILED"
+params = ["datastore"]
+en = "Failed to delete datastore {datastore}"
+zh = "删除数据存储 {datastore} 失败"
+ja = "データストア {datastore} の削除に失敗しました"
+ko = "데이터스토어 {datastore} 삭제에 실패했습니다"
+
+[[code]]
+code = 30019001
+name = "STO_DS_TYPE_UNSUPPORTED"
+params = ["type"]
+en = "Datastore type {type} is not supported"
+zh = "不支持的数据存储类型：{type}"
+ja = "データストア種類 {type} はサポートされていません"
+ko = "데이터스토어 유형 {type}은(는) 지원되지 않습니다"
+
+# === Storage: Disk & Volume (30 02) ===
+
+[[code]]
+code = 30022001
+name = "STO_DISK_NOT_FOUND"
+params = ["path"]
+en = "Disk or volume not found: {path}"
+zh = "磁盘或卷不存在：{path}"
+ja = "ディスクまたはボリュームが見つかりません：{path}"
+ko = "디스크 또는 볼륨을 찾을 수 없습니다: {path}"
+
+[[code]]
+code = 30023001
+name = "STO_DISK_ALREADY_EXISTS"
+params = ["path"]
+en = "Disk already exists at {path}; refusing to overwrite"
+zh = "目标磁盘 {path} 已存在，拒绝覆盖"
+ja = "ディスク {path} は既に存在するため上書きを拒否しました"
+ko = "디스크 {path}이(가) 이미 존재하여 덮어쓰기가 거부되었습니다"
+
+[[code]]
+code = 30023002
+name = "STO_DISK_IN_USE"
+params = ["path"]
+en = "Disk {path} is currently in use"
+zh = "磁盘 {path} 正在被占用"
+ja = "ディスク {path} は現在使用中です"
+ko = "디스크 {path}이(가) 현재 사용 중입니다"
+
+[[code]]
+code = 30023003
+name = "STO_DISK_SHRINK_FORBIDDEN"
+params = ["disk"]
+en = "Shrinking disk {disk} is not permitted"
+zh = "不允许缩小磁盘 {disk} 容量"
+ja = "ディスク {disk} の縮小は許可されていません"
+ko = "디스크 {disk} 축소는 허용되지 않습니다"
+
+[[code]]
+code = 30027001
+name = "STO_DISK_CREATE_FAILED"
+params = ["path"]
+en = "Failed to create disk {path}"
+zh = "创建磁盘 {path} 失败"
+ja = "ディスク {path} の作成に失敗しました"
+ko = "디스크 {path} 생성에 실패했습니다"
+
+[[code]]
+code = 30027002
+name = "STO_DISK_RESIZE_FAILED"
+params = ["disk"]
+en = "Failed to resize disk {disk}"
+zh = "扩容磁盘 {disk} 失败"
+ja = "ディスク {disk} のサイズ変更に失敗しました"
+ko = "디스크 {disk} 크기 조정에 실패했습니다"
+
+# === Storage: Storage Migration (30 03) ===
+
+[[code]]
+code = 30033001
+name = "STO_MIG_SNAP_TO_NFS_FORBIDDEN"
+params = ["datastore"]
+en = "Cannot migrate a VM with snapshots to NFS datastore {datastore}"
+zh = "带快照的虚拟机磁盘禁止迁移至 NFS 存储 {datastore}"
+ja = "スナップショットを持つ VM のディスクは NFS データストア {datastore} へ移行できません"
+ko = "스냅샷이 있는 VM 디스크는 NFS 데이터스토어 {datastore}(으)로 마이그레이션할 수 없습니다"
+
+[[code]]
+code = 30036001
+name = "STO_MIG_CANCELED"
+params = ["vm"]
+en = "Storage migration of virtual machine {vm} was canceled"
+zh = "虚拟机 {vm} 的存储迁移已取消"
+ja = "仮想マシン {vm} のストレージ移行はキャンセルされました"
+ko = "가상 머신 {vm}의 스토리지 마이그레이션이 취소되었습니다"
+
+[[code]]
+code = 30037001
+name = "STO_MIG_MIRROR_START_FAILED"
+params = ["disk", "datastore"]
+en = "Storage migration: failed to start mirroring disk {disk} on datastore {datastore}"
+zh = "存储迁移：盘 {disk} 在存储池 {datastore} 上起镜像失败"
+ja = "ストレージ移行：データストア {datastore} 上のディスク {disk} のミラーリングを開始できませんでした"
+ko = "스토리지 마이그레이션: 데이터스토어 {datastore}에서 디스크 {disk}의 미러링을 시작하지 못했습니다"
+
+[[code]]
+code = 30037002
+name = "STO_MIG_MIRROR_NOT_READY"
+params = ["job"]
+en = "Storage migration mirror job {job} failed before reaching ready state"
+zh = "存储迁移镜像作业 {job} 在就绪前失败"
+ja = "ストレージ移行のミラージョブ {job} が準備完了前に失敗しました"
+ko = "스토리지 마이그레이션 미러 작업 {job}이(가) 준비 상태에 도달하기 전에 실패했습니다"
+
+[[code]]
+code = 30037003
+name = "STO_MIG_MIRROR_SWITCH_FAILED"
+params = ["disk"]
+en = "Storage migration: failed to switch disk {disk} to target backend"
+zh = "存储迁移：盘 {disk} 切换至目标存储失败"
+ja = "ストレージ移行：ディスク {disk} の移行先への切り替えに失敗しました"
+ko = "스토리지 마이그레이션: 디스크 {disk}을(를) 대상 스토리지로 전환하지 못했습니다"
+
+[[code]]
+code = 30037004
+name = "STO_MIG_OFFLINE_TREE_FAILED"
+params = ["disk", "datastore"]
+en = "Storage migration: failed to rebuild snapshot tree for disk {disk} on datastore {datastore}"
+zh = "存储迁移：盘 {disk} 在存储池 {datastore} 上重建离线快照树失败"
+ja = "ストレージ移行：データストア {datastore} 上でディスク {disk} のスナップショットツリー再構築に失敗しました"
+ko = "스토리지 마이그레이션: 데이터스토어 {datastore}에서 디스크 {disk}의 스냅샷 트리 재구성에 실패했습니다"
+
+[[code]]
+code = 30037005
+name = "STO_MIG_BASELINE_FAILED"
+params = ["disk"]
+en = "Storage migration: failed to obtain consistent baseline for disk {disk}"
+zh = "存储迁移：获取盘 {disk} 一致基准失败"
+ja = "ストレージ移行：ディスク {disk} の整合ベースライン取得に失敗しました"
+ko = "스토리지 마이그레이션: 디스크 {disk}의 일관된 기준점을 가져오지 못했습니다"
+
+[[code]]
+code = 30037006
+name = "STO_MIG_OWNER_MOVE_FAILED"
+params = ["vm", "datastore"]
+en = "Failed to move home directory of virtual machine {vm} to datastore {datastore}"
+zh = "将虚拟机 {vm} 所属目录迁移至存储池 {datastore} 失败"
+ja = "仮想マシン {vm} のホームディレクトリをデータストア {datastore} へ移行できませんでした"
+ko = "가상 머신 {vm}의 홈 디렉터리를 데이터스토어 {datastore}(으)로 이동하지 못했습니다"
+
+# === Storage: Petrel / Fulmar / NFS / Tools ===
+
+[[code]]
+code = 30042001
+name = "STO_PETREL_POOL_NOT_FOUND"
+params = ["pool"]
+en = "Petrel pool {pool} not found"
+zh = "Petrel 存储池 {pool} 不存在"
+ja = "Petrel プール {pool} が見つかりません"
+ko = "Petrel 풀 {pool}을(를) 찾을 수 없습니다"
+
+[[code]]
+code = 30047001
+name = "STO_PETREL_CMD_FAILED"
+params = ["cmd"]
+en = "Petrel command {cmd} failed"
+zh = "Petrel 命令 {cmd} 执行失败"
+ja = "Petrel コマンド {cmd} の実行に失敗しました"
+ko = "Petrel 명령 {cmd} 실행에 실패했습니다"
+
+[[code]]
+code = 30057001
+name = "STO_FULMAR_CMD_FAILED"
+params = ["cmd"]
+en = "Fulmar storage command {cmd} failed"
+zh = "Fulmar 存储命令 {cmd} 执行失败"
+ja = "Fulmar ストレージコマンド {cmd} の実行に失敗しました"
+ko = "Fulmar 스토리지 명령 {cmd} 실행에 실패했습니다"
+
+[[code]]
+code = 30067001
+name = "STO_NFS_MOUNT_FAILED"
+params = ["export"]
+en = "Failed to mount NFS export {export}"
+zh = "挂载 NFS 导出 {export} 失败"
+ja = "NFS エクスポート {export} のマウントに失敗しました"
+ko = "NFS 내보내기 {export} 마운트에 실패했습니다"
+
+[[code]]
+code = 30087001
+name = "STO_TOOL_EXEC_FAILED"
+params = ["tool"]
+en = "Storage tool {tool} reported an error"
+zh = "存储工具 {tool} 执行报错"
+ja = "ストレージツール {tool} でエラーが発生しました"
+ko = "스토리지 도구 {tool}에서 오류가 발생했습니다"
+
+# === Network (40) ===
+
+[[code]]
+code = 40012001
+name = "NET_SWITCH_NOT_FOUND"
+params = ["network"]
+en = "Virtual switch {network} not found"
+zh = "虚拟交换机 {network} 不存在"
+ja = "仮想スイッチ {network} が見つかりません"
+ko = "가상 스위치 {network}을(를) 찾을 수 없습니다"
+
+[[code]]
+code = 40017001
+name = "NET_SWITCH_CREATE_FAILED"
+params = ["network"]
+en = "Failed to create virtual switch {network}"
+zh = "创建虚拟交换机 {network} 失败"
+ja = "仮想スイッチ {network} の作成に失敗しました"
+ko = "가상 스위치 {network} 생성에 실패했습니다"
+
+[[code]]
+code = 40027001
+name = "NET_DVS_BIND_FAILED"
+params = ["network", "cluster"]
+en = "Failed to bind distributed switch {network} to cluster {cluster}; binding reverted"
+zh = "分布式交换机 {network} 绑定集群 {cluster} 失败，已撤销绑定"
+ja = "分散スイッチ {network} のクラスター {cluster} へのバインドに失敗し、元に戻しました"
+ko = "분산 스위치 {network}을(를) 클러스터 {cluster}에 바인딩하지 못해 롤백되었습니다"
+
+[[code]]
+code = 40032001
+name = "NET_PORTGROUP_NOT_FOUND"
+params = ["portgroup"]
+en = "Port group {portgroup} not found"
+zh = "端口组 {portgroup} 不存在"
+ja = "ポートグループ {portgroup} が見つかりません"
+ko = "포트 그룹 {portgroup}을(를) 찾을 수 없습니다"
+
+# === High Availability (50) & Data Protection (60) ===
+
+[[code]]
+code = 50017001
+name = "HA_CONCILIUM_FAILED"
+params = ["host"]
+en = "Concilium cluster operation failed on host {host}"
+zh = "主机 {host} 上的 Concilium 集群操作失败"
+ja = "ホスト {host} 上の Concilium クラスター操作に失敗しました"
+ko = "호스트 {host}에서 Concilium 클러스터 작업에 실패했습니다"
+
+[[code]]
+code = 60032001
+name = "CBT_CHANGE_ID_GONE"
+params = ["disk"]
+en = "CBT change point for disk {disk} is invalidated or expired; full backup required"
+zh = "磁盘 {disk} 的 CBT 变更点已失效或过期，需要重新执行全量备份"
+ja = "ディスク {disk} の CBT 変更点は無効または期限切れです。フルバックアップが必要です"
+ko = "디스크 {disk}의 CBT 변경 지점이 무효화되었거나 만료되었습니다. 전체 백업이 필요합니다"
+
+[[code]]
+code = 60033001
+name = "CBT_NOT_ENABLED"
+params = ["vm"]
+en = "Changed block tracking (CBT) is not enabled on virtual machine {vm}"
+zh = "虚拟机 {vm} 未开启变更块跟踪（CBT）"
+ja = "仮想マシン {vm} で変更ブロック追跡 (CBT) が有効になっていません"
+ko = "가상 머신 {vm}에서 변경 블록 추적(CBT)이 활성화되지 않았습니다"
+
+# === External Components (90) ===
+
+[[code]]
+code = 90017001
+name = "EXT_QEMU_EXITED"
+params = ["vm"]
+en = "QEMU process for virtual machine {vm} exited unexpectedly"
+zh = "虚拟机 {vm} 的 QEMU 进程意外退出"
+ja = "仮想マシン {vm} の QEMU プロセスが予期せず終了しました"
+ko = "가상 머신 {vm}의 QEMU 프로세스가 예기치 않게 종료되었습니다"
+
+[[code]]
+code = 90017002
+name = "EXT_QMP_COMMAND_FAILED"
+params = ["command"]
+en = "QMP command {command} failed"
+zh = "QMP 命令 {command} 执行失败"
+ja = "QMP コマンド {command} の実行に失敗しました"
+ko = "QMP 명령 {command} 실행에 실패했습니다"
+
+[[code]]
+code = 90025001
+name = "EXT_COMMAND_TIMEOUT"
+params = ["command", "seconds"]
+en = "System command {command} timed out after {seconds}s"
+zh = "系统命令 {command} 在 {seconds} 秒后超时"
+ja = "システムコマンド {command} が {seconds} 秒後にタイムアウトしました"
+ko = "시스템 명령 {command}이(가) {seconds}초 후 시간 초과되었습니다"
+
+[[code]]
+code = 90027001
+name = "EXT_COMMAND_FAILED"
+params = ["command"]
+en = "System command {command} exited with failure"
+zh = "系统命令 {command} 执行失败"
+ja = "システムコマンド {command} がエラーで終了しました"
+ko = "시스템 명령 {command}이(가) 오류로 종료되었습니다"
