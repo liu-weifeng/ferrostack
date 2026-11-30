@@ -156,6 +156,7 @@ L5 guest       xvirt-tools、cdp-agent
 | L1 | xvirt-client | `xvirt-client/docs/ARCHITECTURE.md` |
 | L2 | ferrovirt | `ferrovirt/docs/ARCHITECTURE.md` |
 | L3 | hyper-agent | `hyper-agent/docs/ARCHITECTURE.md` |
+| L3 | legatus（已替代 hyper-agent 运行，待升级为正式组件） | `legatus/docs/ARCHITECTURE.md`，另见 [`system-architecture-legatus.md`](system-architecture-legatus.md) |
 | L3 | lictor | `lictor/docs/ARCHITECTURE.md` |
 | L3 | concilium | `concilium/docs/ARCHITECTURE.md` |
 | L4 | petrel | `petrel/docs/ARCHITECTURE.md` |
