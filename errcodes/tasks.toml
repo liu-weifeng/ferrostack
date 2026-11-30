@@ -1,0 +1,574 @@
+# 任务名称登记表（docs/task-name-design.md v0.2）
+#
+# 每个任务种类（kind）一条，带各语言的名字模板。语言列表与错误码共用：
+# 读 registry.toml 的 [languages]（required / optional / fallback），这里不再重复。
+#
+# 规则（gen_tasks.py 校验，违反则 CI 失败）：
+# - kind 小驼峰、全局唯一，发布后不改、不复用；不再产生的 kind 标 deprecated = true 保留；
+# - object 是主对象类型，与 TaskManager::create 的 object_type 一致；
+# - params 最多 3 个；每种语言模板里的 {参数} 必须正好是 params；
+# - 模板去掉 {参数} 后显示宽度不超过 32（ASCII 算 1，中日韩全角算 2，
+#   即英文 32 字符、中日韩 16 字）；
+# - 英文模板不能有中日韩文字。
+#
+# 参数值是对象名（不是 uuid）；主机用主机名，没有主机名时用 IP。
+# 修改后运行：python3 errcodes/gen_tasks.py --write
+
+# 未知 kind、旧任务没有种类时的通用名字
+[unknown]
+en = "Task"
+zh = "任务"
+ja = "タスク"
+ko = "작업"
+
+# ────────────────────────────── 虚拟机 ──────────────────────────────
+
+[[task]]
+kind   = "createVm"
+object = "vm"
+params = ["vm"]
+en = "Create VM {vm}"
+zh = "创建虚拟机 {vm}"
+ja = "仮想マシン {vm} を作成"
+ko = "가상 머신 {vm} 생성"
+
+[[task]]
+kind   = "cloneVm"
+object = "vm"
+params = ["src", "vm"]
+en = "Clone VM {src} as {vm}"
+zh = "克隆虚拟机 {src} 为 {vm}"
+ja = "仮想マシン {src} を {vm} にクローン"
+ko = "가상 머신 복제: {src} → {vm}"
+
+[[task]]
+kind   = "deployFromTemplate"
+object = "vm"
+params = ["template", "count"]
+en = "Deploy {count} VMs from {template}"
+zh = "从模板 {template} 部署 {count} 台虚拟机"
+ja = "テンプレート {template} から {count} 台をデプロイ"
+ko = "템플릿 {template}에서 {count}대 배포"
+
+[[task]]
+kind   = "updateVm"
+object = "vm"
+params = ["vm"]
+en = "Edit VM {vm}"
+zh = "编辑虚拟机 {vm}"
+ja = "仮想マシン {vm} を編集"
+ko = "가상 머신 {vm} 편집"
+
+[[task]]
+kind   = "upgradeVmTools"
+object = "vm"
+params = ["vm"]
+en = "Upgrade xvirt-tools on {vm}"
+zh = "升级 {vm} 的 xvirt-tools"
+ja = "{vm} の xvirt-tools を更新"
+ko = "{vm} xvirt-tools 업그레이드"
+
+[[task]]
+kind   = "deleteVm"
+object = "vm"
+params = ["vm"]
+en = "Delete VM {vm}"
+zh = "删除虚拟机 {vm}"
+ja = "仮想マシン {vm} を削除"
+ko = "가상 머신 {vm} 삭제"
+
+[[task]]
+kind   = "startVmv2"
+object = "vm"
+params = ["vm"]
+en = "Start VM {vm}"
+zh = "启动虚拟机 {vm}"
+ja = "仮想マシン {vm} を起動"
+ko = "가상 머신 {vm} 시작"
+
+[[task]]
+kind   = "stopVm"
+object = "vm"
+params = ["vm"]
+en = "Stop VM {vm}"
+zh = "停止虚拟机 {vm}"
+ja = "仮想マシン {vm} を停止"
+ko = "가상 머신 {vm} 중지"
+
+[[task]]
+kind   = "shutdownVm"
+object = "vm"
+params = ["vm"]
+en = "Shut down VM {vm}"
+zh = "关闭虚拟机 {vm}"
+ja = "仮想マシン {vm} をシャットダウン"
+ko = "가상 머신 {vm} 종료"
+
+[[task]]
+kind   = "poweroffVm"
+object = "vm"
+params = ["vm"]
+en = "Power off VM {vm}"
+zh = "强制关闭虚拟机 {vm}"
+ja = "仮想マシン {vm} を強制停止"
+ko = "가상 머신 {vm} 강제 종료"
+
+[[task]]
+kind   = "resetVm"
+object = "vm"
+params = ["vm"]
+en = "Reset VM {vm}"
+zh = "重置虚拟机 {vm}"
+ja = "仮想マシン {vm} をリセット"
+ko = "가상 머신 {vm} 리셋"
+
+[[task]]
+kind   = "suspendVm"
+object = "vm"
+params = ["vm"]
+en = "Suspend VM {vm}"
+zh = "挂起虚拟机 {vm}"
+ja = "仮想マシン {vm} を一時停止"
+ko = "가상 머신 {vm} 일시 중지"
+
+[[task]]
+kind   = "resumeVm"
+object = "vm"
+params = ["vm"]
+en = "Resume VM {vm}"
+zh = "恢复虚拟机 {vm}"
+ja = "仮想マシン {vm} を再開"
+ko = "가상 머신 {vm} 재개"
+
+[[task]]
+kind   = "guestShutdownVm"
+object = "vm"
+params = ["vm"]
+en = "Shut down guest OS of {vm}"
+zh = "关闭 {vm} 的客户机系统"
+ja = "{vm} のゲスト OS をシャットダウン"
+ko = "{vm} 게스트 OS 종료"
+
+[[task]]
+kind   = "guestRebootVm"
+object = "vm"
+params = ["vm"]
+en = "Restart guest OS of {vm}"
+zh = "重启 {vm} 的客户机系统"
+ja = "{vm} のゲスト OS を再起動"
+ko = "{vm} 게스트 OS 재시작"
+
+[[task]]
+kind   = "migrateVm"
+object = "vm"
+params = ["vm", "host"]
+en = "Migrate VM {vm} to {host}"
+zh = "迁移虚拟机 {vm} 到 {host}"
+ja = "仮想マシン {vm} を {host} に移行"
+ko = "가상 머신 {vm} → {host} 마이그레이션"
+
+[[task]]
+kind   = "migrateStorageOnline"
+object = "vm"
+params = ["vm", "datastore"]
+en = "Live-migrate storage of {vm} to {datastore}"
+zh = "在线迁移 {vm} 的存储到 {datastore}"
+ja = "{vm} のストレージを {datastore} にライブ移行"
+ko = "{vm} 스토리지 라이브 이동 → {datastore}"
+
+[[task]]
+kind   = "migrateStorageOffline"
+object = "vm"
+params = ["vm", "datastore"]
+en = "Migrate storage of {vm} to {datastore}"
+zh = "迁移 {vm} 的存储到 {datastore}"
+ja = "{vm} のストレージを {datastore} に移行"
+ko = "{vm} 스토리지 이동 → {datastore}"
+
+[[task]]
+kind   = "migrateStorageToPetrel"
+object = "vm"
+params = ["vm", "datastore"]
+en = "Migrate storage of {vm} to {datastore}"
+zh = "迁移 {vm} 的存储到 {datastore}"
+ja = "{vm} のストレージを {datastore} に移行"
+ko = "{vm} 스토리지 이동 → {datastore}"
+
+[[task]]
+kind   = "migrateStorageFromPetrel"
+object = "vm"
+params = ["vm", "datastore"]
+en = "Migrate storage of {vm} to {datastore}"
+zh = "迁移 {vm} 的存储到 {datastore}"
+ja = "{vm} のストレージを {datastore} に移行"
+ko = "{vm} 스토리지 이동 → {datastore}"
+
+# ────────────────────────────── 快照 ──────────────────────────────
+
+[[task]]
+kind   = "createSnapshot"
+object = "vm_snapshot"
+params = ["vm", "snapshot"]
+en = "Create snapshot {snapshot} of {vm}"
+zh = "为 {vm} 创建快照 {snapshot}"
+ja = "{vm} のスナップショット {snapshot} を作成"
+ko = "{vm} 스냅샷 {snapshot} 생성"
+
+[[task]]
+kind   = "revertSnapshot"
+object = "vm_snapshot"
+params = ["vm", "snapshot"]
+en = "Revert {vm} to snapshot {snapshot}"
+zh = "将 {vm} 恢复到快照 {snapshot}"
+ja = "{vm} をスナップショット {snapshot} に復元"
+ko = "{vm} 스냅샷 {snapshot}(으)로 복원"
+
+[[task]]
+kind   = "deleteSnapshot"
+object = "vm_snapshot"
+params = ["vm", "snapshot"]
+en = "Delete snapshot {snapshot} of {vm}"
+zh = "删除 {vm} 的快照 {snapshot}"
+ja = "{vm} のスナップショット {snapshot} を削除"
+ko = "{vm} 스냅샷 {snapshot} 삭제"
+
+# ────────────────────────────── 主机与集群 ──────────────────────────────
+
+[[task]]
+kind   = "createHost"
+object = "host"
+params = ["host"]
+en = "Add host {host}"
+zh = "添加主机 {host}"
+ja = "ホスト {host} を追加"
+ko = "호스트 {host} 추가"
+
+[[task]]
+kind   = "hostJoinCluster"
+object = "host"
+params = ["host", "cluster"]
+en = "Add host {host} to cluster {cluster}"
+zh = "主机 {host} 加入集群 {cluster}"
+ja = "ホスト {host} をクラスタ {cluster} に追加"
+ko = "호스트 {host} 클러스터 {cluster} 가입"
+
+[[task]]
+kind   = "hostLeaveCluster"
+object = "host"
+params = ["host", "cluster"]
+en = "Remove host {host} from cluster {cluster}"
+zh = "主机 {host} 退出集群 {cluster}"
+ja = "ホスト {host} をクラスタ {cluster} から削除"
+ko = "호스트 {host} 클러스터 {cluster} 탈퇴"
+
+[[task]]
+kind   = "clusterFormConcilium"
+object = "cluster"
+params = ["cluster"]
+en = "Reconcile cluster {cluster}"
+zh = "集群 {cluster} 对账"
+ja = "クラスタ {cluster} を整合"
+ko = "클러스터 {cluster} 정합성 맞춤"
+
+[[task]]
+kind   = "createBond"
+object = "host"
+params = ["host", "bond"]
+en = "Create bond {bond} on {host}"
+zh = "在 {host} 上创建 Bond {bond}"
+ja = "{host} に Bond {bond} を作成"
+ko = "{host}에 Bond {bond} 생성"
+
+[[task]]
+kind   = "deleteBond"
+object = "host"
+params = ["host", "bond"]
+en = "Delete bond {bond} on {host}"
+zh = "删除 {host} 上的 Bond {bond}"
+ja = "{host} の Bond {bond} を削除"
+ko = "{host}의 Bond {bond} 삭제"
+
+[[task]]
+kind   = "setSriovVfs"
+object = "host"
+params = ["host", "nic"]
+en = "Set SR-IOV VFs of {nic} on {host}"
+zh = "设置 {host} 上 {nic} 的 SR-IOV VF"
+ja = "{host} の {nic} の SR-IOV VF を設定"
+ko = "{host} {nic} SR-IOV VF 설정"
+
+[[task]]
+kind   = "applyResourcePlan"
+object = "host"
+params = ["host"]
+en = "Apply resource plan on {host}"
+zh = "应用主机 {host} 的资源规划"
+ja = "ホスト {host} のリソース計画を適用"
+ko = "호스트 {host} 리소스 계획 적용"
+
+[[task]]
+kind   = "rebalancePlacement"
+object = "host"
+params = ["host"]
+en = "Rebalance placement on {host}"
+zh = "重新平衡主机 {host} 的资源"
+ja = "ホスト {host} のリソースを再配置"
+ko = "호스트 {host} 리소스 재배치"
+
+# ────────────────────────────── 网络 ──────────────────────────────
+
+[[task]]
+kind   = "createVirtualSwitch"
+object = "network"
+params = ["switch"]
+en = "Create virtual switch {switch}"
+zh = "创建虚拟交换机 {switch}"
+ja = "仮想スイッチ {switch} を作成"
+ko = "가상 스위치 {switch} 생성"
+
+[[task]]
+kind   = "deleteVirtualSwitch"
+object = "network"
+params = ["switch"]
+en = "Delete virtual switch {switch}"
+zh = "删除虚拟交换机 {switch}"
+ja = "仮想スイッチ {switch} を削除"
+ko = "가상 스위치 {switch} 삭제"
+
+[[task]]
+kind   = "createDistributedSwitch"
+object = "network"
+params = ["switch"]
+en = "Create distributed switch {switch}"
+zh = "创建分布式交换机 {switch}"
+ja = "分散スイッチ {switch} を作成"
+ko = "분산 스위치 {switch} 생성"
+
+[[task]]
+kind   = "deleteDistributedSwitch"
+object = "network"
+params = ["switch"]
+en = "Delete distributed switch {switch}"
+zh = "删除分布式交换机 {switch}"
+ja = "分散スイッチ {switch} を削除"
+ko = "분산 스위치 {switch} 삭제"
+
+[[task]]
+kind   = "addDistributedSwitchMember"
+object = "network"
+params = ["switch", "host"]
+en = "Add {host} to switch {switch}"
+zh = "将 {host} 加入交换机 {switch}"
+ja = "{host} をスイッチ {switch} に追加"
+ko = "{host} 스위치 {switch}에 추가"
+
+[[task]]
+kind   = "removeDistributedSwitchMember"
+object = "network"
+params = ["switch", "host"]
+en = "Remove {host} from switch {switch}"
+zh = "将 {host} 移出交换机 {switch}"
+ja = "{host} をスイッチ {switch} から削除"
+ko = "{host} 스위치 {switch}에서 제거"
+
+[[task]]
+kind   = "reconcileDistributedSwitch"
+object = "network"
+params = ["switch"]
+en = "Reconcile distributed switch {switch}"
+zh = "分布式交换机 {switch} 对账"
+ja = "分散スイッチ {switch} を整合"
+ko = "분산 스위치 {switch} 정합성 맞춤"
+
+[[task]]
+kind   = "bindDistributedSwitchCluster"
+object = "network"
+params = ["switch"]
+en = "Set cluster of switch {switch}"
+zh = "设置交换机 {switch} 所属集群"
+ja = "スイッチ {switch} のクラスタを設定"
+ko = "스위치 {switch} 클러스터 설정"
+
+# ────────────────────────────── 数据存储 ──────────────────────────────
+
+[[task]]
+kind   = "createDatastore"
+object = "datastore"
+params = ["datastore"]
+en = "Create datastore {datastore}"
+zh = "创建数据存储 {datastore}"
+ja = "データストア {datastore} を作成"
+ko = "데이터스토어 {datastore} 생성"
+
+[[task]]
+kind   = "deleteDatastore"
+object = "datastore"
+params = ["datastore"]
+en = "Delete datastore {datastore}"
+zh = "删除数据存储 {datastore}"
+ja = "データストア {datastore} を削除"
+ko = "데이터스토어 {datastore} 삭제"
+
+# ────────────────────────────── 分布式存储（petrel） ──────────────────────────────
+
+[[task]]
+kind   = "petrelClusterCreate"
+object = "petrel"
+params = []
+en = "Create storage cluster"
+zh = "创建存储集群"
+ja = "ストレージクラスタを作成"
+ko = "스토리지 클러스터 생성"
+
+[[task]]
+kind   = "petrelDistributedCreate"
+object = "petrel"
+params = ["count"]
+en = "Create storage cluster on {count} hosts"
+zh = "在 {count} 台主机上创建存储集群"
+ja = "{count} 台でストレージクラスタを作成"
+ko = "{count}대로 스토리지 클러스터 생성"
+
+[[task]]
+kind   = "petrelClusterDestroy"
+object = "petrel"
+params = []
+en = "Destroy storage cluster"
+zh = "销毁存储集群"
+ja = "ストレージクラスタを破棄"
+ko = "스토리지 클러스터 삭제"
+
+[[task]]
+kind   = "petrelHostAdd"
+object = "petrel"
+params = ["host"]
+en = "Add {host} to storage cluster"
+zh = "将 {host} 加入存储集群"
+ja = "{host} をストレージクラスタに追加"
+ko = "{host} 스토리지 클러스터에 추가"
+
+[[task]]
+kind   = "petrelHostRemove"
+object = "petrel"
+params = ["host"]
+en = "Remove {host} from storage cluster"
+zh = "将 {host} 移出存储集群"
+ja = "{host} をストレージクラスタから削除"
+ko = "{host} 스토리지 클러스터에서 제거"
+
+[[task]]
+kind   = "petrelNodeAdd"
+object = "petrel"
+params = ["host"]
+en = "Add {host} to storage cluster"
+zh = "将 {host} 加入存储集群"
+ja = "{host} をストレージクラスタに追加"
+ko = "{host} 스토리지 클러스터에 추가"
+
+[[task]]
+kind   = "petrelNodeRemove"
+object = "petrel"
+params = ["host"]
+en = "Remove {host} from storage cluster"
+zh = "将 {host} 移出存储集群"
+ja = "{host} をストレージクラスタから削除"
+ko = "{host} 스토리지 클러스터에서 제거"
+
+[[task]]
+kind   = "petrelDisksAdd"
+object = "petrel"
+params = ["host", "count"]
+en = "Add {count} disks on {host}"
+zh = "在 {host} 上添加 {count} 块磁盘"
+ja = "{host} にディスク {count} 台を追加"
+ko = "{host}에 디스크 {count}개 추가"
+
+[[task]]
+kind   = "petrelMonPromote"
+object = "petrel"
+params = ["host"]
+en = "Promote monitor on {host}"
+zh = "在 {host} 上提升监视器"
+ja = "{host} のモニターを昇格"
+ko = "{host} 모니터 승격"
+
+[[task]]
+kind   = "petrelOsdAdd"
+object = "petrel"
+params = ["host", "dev"]
+en = "Add OSD {dev} on {host}"
+zh = "在 {host} 上添加 OSD {dev}"
+ja = "{host} に OSD {dev} を追加"
+ko = "{host}에 OSD {dev} 추가"
+
+[[task]]
+kind   = "petrelOsdOut"
+object = "petrel"
+params = ["osd"]
+en = "Mark OSD {osd} out"
+zh = "将 OSD {osd} 标记为 out"
+ja = "OSD {osd} を out に設定"
+ko = "OSD {osd} out 설정"
+
+[[task]]
+kind   = "petrelOsdIn"
+object = "petrel"
+params = ["osd"]
+en = "Mark OSD {osd} in"
+zh = "将 OSD {osd} 标记为 in"
+ja = "OSD {osd} を in に設定"
+ko = "OSD {osd} in 설정"
+
+[[task]]
+kind   = "petrelOsdRemove"
+object = "petrel"
+params = ["osd"]
+en = "Remove OSD {osd}"
+zh = "删除 OSD {osd}"
+ja = "OSD {osd} を削除"
+ko = "OSD {osd} 삭제"
+
+[[task]]
+kind   = "petrelOsdReplace"
+object = "petrel"
+params = ["osd", "dev"]
+en = "Replace OSD {osd} with {dev}"
+zh = "用 {dev} 替换 OSD {osd}"
+ja = "OSD {osd} を {dev} に交換"
+ko = "OSD {osd} → {dev} 교체"
+
+[[task]]
+kind   = "petrelPoolCreate"
+object = "petrel"
+params = ["pool"]
+en = "Create storage pool {pool}"
+zh = "创建存储池 {pool}"
+ja = "ストレージプール {pool} を作成"
+ko = "스토리지 풀 {pool} 생성"
+
+[[task]]
+kind   = "petrelVolumeCreate"
+object = "petrel"
+params = ["volume"]
+en = "Create volume {volume}"
+zh = "创建卷 {volume}"
+ja = "ボリューム {volume} を作成"
+ko = "볼륨 {volume} 생성"
+
+[[task]]
+kind   = "petrelVolumeDelete"
+object = "petrel"
+params = ["volume"]
+en = "Delete volume {volume}"
+zh = "删除卷 {volume}"
+ja = "ボリューム {volume} を削除"
+ko = "볼륨 {volume} 삭제"
+
+[[task]]
+kind   = "petrelVolumeMigrate"
+object = "petrel"
+params = ["volume", "tier"]
+en = "Move volume {volume} to {tier} tier"
+zh = "将卷 {volume} 迁到 {tier} 层"
+ja = "ボリューム {volume} を {tier} 層へ移動"
+ko = "볼륨 {volume} {tier} 계층으로 이동"

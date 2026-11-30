@@ -1,0 +1,50 @@
+{
+  "id": "PIPE-FS-ERRCODES-CI",
+  "name": "errcodes-ci · 任务名称登记表校验",
+  "description": "离线容器内校验 errcodes/tasks.toml（任务种类与英中日韩名字模板，docs/task-name-design.md），并与 ferrovirt 代码中的任务种类比对。只跑 Python 脚本，不编译。",
+  "capability_id": "CAP-FS-DEPLOY",
+  "components": [
+    "ferrovirt",
+    "xvirt-client"
+  ],
+  "enabled": true,
+  "spec": {
+    "runner_labels": [
+      "linux",
+      "amd64"
+    ],
+    "container": {
+      "image": "ferrostack-ci-builder:26.04.1",
+      "network": "none",
+      "caches": []
+    },
+    "sources": [
+      {
+        "alias": "ferrostack",
+        "url": "git@kairos.xve-vt.com:local/ferrostack.git",
+        "checkout_dir": "ferrostack",
+        "default_ref": "main",
+        "ref_param": "FERROSTACK_BRANCH"
+      },
+      {
+        "alias": "ferrovirt",
+        "url": "git@kairos.xve-vt.com:local/ferrovirt.git",
+        "checkout_dir": "ferrovirt",
+        "default_ref": "main",
+        "ref_param": "FERROVIRT_BRANCH"
+      }
+    ],
+    "steps": [
+      {
+        "name": "Task Name Registry Validation",
+        "run": "set -euo pipefail\ngit config --global --add safe.directory '*' || true\ncd /workspace/ferrostack\ngit log --oneline -1\n(cd /workspace/ferrovirt && git log --oneline -1)\npython3 --version\necho \">>> 校验 errcodes/tasks.toml，并找出 ferrovirt 中没用到的种类（仅警告）\"\npython3 errcodes/gen_tasks.py --scan /workspace/ferrovirt\n",
+        "timeout_minutes": 5
+      },
+      {
+        "name": "Task Name Generator Unit Tests",
+        "run": "set -euo pipefail\ncd /workspace/ferrostack/errcodes\nFERROVIRT_DIR=/workspace/ferrovirt python3 -m unittest test_gen_tasks -v\n",
+        "timeout_minutes": 5
+      }
+    ]
+  }
+}

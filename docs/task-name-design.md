@@ -23,7 +23,7 @@
 
 问题：
 
-1. **种类对不上。** ferrovirt 实际用到约 37 种 kind，其中 12 种前端没有模板（`deployFromTemplate`、`bindDistributedSwitchCluster`、`petrelNodeAdd`、`petrelDisksAdd`、`petrelMonPromote`、`petrelOsdReplace`、`petrelVolumeMigrate`，以及资源规划、存储迁移等用变量传入的 kind）；前端又有 20 多条后端已不再产生的 kind（如 `petrelHostAdd`，后端叫 `petrelNodeAdd`）。两边各写各的，没有检查。
+1. **种类对不上。** ferrovirt 实际产生 60 种 kind（不少是用变量传进 `create` 的，如电源操作、存储迁移、petrel 操作），其中 13 种前端没有模板：`deployFromTemplate`、`bindDistributedSwitchCluster`、`migrateStorageOnline/Offline/ToPetrel/FromPetrel`、`petrelNodeAdd`、`petrelNodeRemove`、`petrelDisksAdd`、`petrelMonPromote`、`petrelOsdReplace`、`petrelOsdIn`、`petrelVolumeMigrate`。两边各写各的，没有检查。
 2. **名字在显示时才拼。** 用的是**当前**的 `object.name`：对象改名后，历史任务的名字跟着变；对象删掉后（删除虚拟机、删除快照）名字里的对象名变空。
 3. **只有一个参数 `{name}`。** “迁移虚拟机 web-01 到 host-3”“克隆 tpl-a 为 web-02”这类名字拼不出来；建 Bond、设置 SR-IOV 等主机操作连主机名都没有。
 4. **只有中文、英文**，回退语言是中文。
@@ -67,7 +67,7 @@ ko     = "가상 머신 {vm}을(를) {host}(으)로 마이그레이션"
 名字显示在任务栏里，要短：
 
 - 模板写成“动词 + 对象类型 + 对象名”，只放**区分任务所必需**的参数（目的主机、新名字之类），细节（盘数、大小、选项）不放进名字，放在任务详情里；
-- 模板本身（不含参数）英文不超过 32 个字符，中日韩不超过 16 个字；CI 检查；
+- 模板本身（不含参数）显示宽度不超过 32：ASCII 字符算 1，中日韩全角字符算 2，即英文不超过 32 个字符、中日韩不超过 16 个字（混写时按宽度合计）；CI 检查；
 - 参数值由前端截断显示（单个参数超过 24 个字符时截断加省略号），完整名字放在鼠标悬停提示里；
 - 一个模板最多 3 个参数。
 
@@ -145,7 +145,7 @@ ko     = "가상 머신 {vm}을(를) {host}(으)로 마이그레이션"
 
 ### 5.1 登记表
 
-kind 和名字模板放在 `ferrostack/errcodes/` 目录下单独一个文件 `tasks.toml`，与错误码的 `registry.toml` 共用 `[languages]` 配置和生成脚本（错误码设计第 5 节）。字段：
+kind 和名字模板放在 `ferrostack/errcodes/` 目录下单独一个文件 `tasks.toml`，语言列表读错误码 `registry.toml` 的 `[languages]`，不重复配置。生成脚本是同目录的 `gen_tasks.py`（与错误码的 `gen.py` 分开，两边可以独立改）。`tasks.toml` 另有一个 `[unknown]` 表，给未知 kind 的通用名字（“任务”）。字段：
 
 | 字段 | 必填 | 说明 |
 |---|---|---|
@@ -157,9 +157,11 @@ kind 和名字模板放在 `ferrostack/errcodes/` 目录下单独一个文件 `t
 
 ### 5.2 生成
 
-- **Rust**：`enum TaskKind`（每个 kind 一个成员，带 `as_str()`、`object_type()`、参数名列表）和英文/各语言模板表。`TaskManager::create` 的 `action: &str` 改为 `kind: TaskKind`，并加参数 `name_params`；写不存在的 kind 编译不过。
-- **JS**：`src/i18n/tasks.<lang>.js`，由 `zh.js`、`en.js` 等引入，取代现在手写的 47 条 `task.*`。
+- **Rust**：`ferrovirt/src/task_kinds.rs`：`enum TaskKind`（每个 kind 一个成员，带 `as_str()`、`object_type()`、`params()`、`from_kind()`、`template(lang)`），以及 `render`、`render_kind`、`pick_lang`（解析 `Accept-Language`）、`unknown_name`。`TaskManager::create` 的 `action: &str` 改为 `kind: TaskKind`，并加参数 `name_params`；写不存在的 kind 编译不过。
+- **JS**：`xvirt-client/src/i18n/tasks.<lang>.js`（每种语言一份，含 `task.unknown`），由各语言包引入，取代现在手写的 47 条 `task.*`；`tasks.meta.js` 给出每个 kind 的对象类型、参数名和是否已废弃。
 - **Python**（lictor 不建任务，暂不生成）。
+
+用法：`python3 errcodes/gen_tasks.py` 只校验；`--write` 写入生成文件；`--check` 检查生成文件是否与登记表一致；`--scan ferrovirt` 列出登记了但代码里找不到的 kind（警告）。CI 流水线 `PIPE-FS-ERRCODES-CI`（`ci/cairn-pipeline-errcodes.json`）跑校验和 `test_gen_tasks.py`。
 
 ### 5.3 CI 检查
 
@@ -171,8 +173,8 @@ kind 和名字模板放在 `ferrostack/errcodes/` 目录下单独一个文件 `t
 
 ## 6. 迁移
 
-1. 按 ferrovirt 现有 `create` 调用整理出全部 kind（约 37 种，含变量传入的资源规划、存储迁移、petrel 等），与前端现有 47 条合并：后端在用的保留，前端独有的标 `deprecated`（旧任务还要显示）；
-2. 现有中英模板搬进登记表，补参数（如 `migrateVm` 加 `{host}`）、补日文和韩文；
+1. 按 ferrovirt 现有 `create` 调用整理出全部 kind（60 种，含变量传入的电源操作、资源规划、存储迁移、petrel 等），与前端现有 47 条合并（已完成，N1）；
+2. 现有中英模板搬进登记表，补参数（如 `migrateVm` 加 `{host}`）、补日文和韩文（已完成，N1）；
 3. 改 `TaskManager::create` 签名，各调用处传 `TaskKind` 和参数；存储迁移、资源规划等用变量传 kind 的地方改为枚举；
 4. 前端改用生成的模板表，回退语言改为英文，`TaskDock` 等调用处补传语言；
 5. 旧任务（无 `name_params`）按第 4.1 节兼容显示。
