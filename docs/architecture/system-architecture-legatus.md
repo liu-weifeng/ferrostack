@@ -178,12 +178,14 @@ lictor 运行时 import 了 hyper-agent 的代码（Cairn 上的 SYS-36）。这
 
 **条件 3 的细节。** 切换后的全量回归（Cairn TRUN-01M8MZEJP8FVRPK4T6YMQ0D3HJ）是 178/189，11 条失败。其中 7 条的原因是测试用例停的是 `xvirt-hyper-agent` 而不是正在运行的 `xvirt-legatus`，测试修正后（xvirt-autotest `507d0dc`）在后续两轮（TRUN #17、#18）里通过。剩下 4 条还没有通过记录：
 
-| 用例 | 最近一次的失败原因 | 初步判断 |
-|---|---|---|
-| `stage64.edit_rollback.offline_config_write_failure` | 任务确实失败了，但错误信息里没有“整单回滚”的字样（主机代理离线时 ferrovirt 在核验阶段就失败了） | 多半是用例的断言需要调整，要确认数据库确实没有被改 |
-| `stage36.alertrule.petrel_osd_down` | 停 osd.0 后 150 秒内没有离线告警 | 可能与 legatus 的指标推送有关（之后修过一处 petrel 输出解析，`43b3b3a`），需要重跑 |
-| `stage63.vm_bugfix.snapshot_failure_atomic_rollback` | 删除失败的快照停在 FAILED，没有恢复为 ACTIVE | 快照删除经 lictor 执行、状态由 ferrovirt 维护，与 legatus 关系不明，需要重跑并看是否切换前就失败 |
-| `stage62.vm_feat.guest_tools_live_e2e` | 客户机工具已是同版本，在线升级被拒（`E_DOWNGRADE`） | 测试环境问题，与 legatus 无关 |
+2026-11-30 重跑（TRUN-01M8N54M6J5WND47T73AGBH0XK），4 条全部复现。逐条查了原因，这 4 条在 11-25 都通过过：
+
+| 用例 | 原因 | 与 legatus 的关系 | Cairn |
+|---|---|---|---|
+| `stage36.alertrule.petrel_osd_down` | 停掉 OSD 后没有离线告警。数据链路是主机代理推给 kestrel 的 OSD 状态，现在由 legatus 推送；读代码没找到与 hyper-agent 的差异，原因未定位 | **可能有关** | RC-01 |
+| `stage62.vm_feat.guest_tools_live_e2e` | ferrovirt 认为构建号不同就可升级，xvirt-tools 的降级检查忽略构建号、判为同版本而拒绝 | 无关（OT-T07 修复带来的不一致） | RC-02 |
+| `stage63.vm_bugfix.snapshot_failure_atomic_rollback` | 删除失败的快照现在标 FAILED，用例按旧约定期望恢复为 ACTIVE | 无关（CTL-F11 修复改变了行为，需要定约定） | RC-03 |
+| `stage64.edit_rollback.offline_config_write_failure` | 停掉主机代理后任务在关机核验阶段就失败，走不到写配置；产品行为正确，用例过时 | 无关（SYS-10 修复后用例需要改） | RC-04 |
 
 在条件 2、3、4 补齐之前，正式文档里只保留指向本文的说明。
 
