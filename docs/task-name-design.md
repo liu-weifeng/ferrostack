@@ -1,7 +1,7 @@
 # 任务名称设计
 
-> 版本：v0.3（2026-11-30，已定稿，实施中）。v0.3：3.3 节缺失参数改为前端省略。v0.2：第 9 节三项已定
-> 范围：ferrovirt（任务的产生与存储）、xvirt-client（任务栏、任务列表、事件页按语言显示）、xvirtctl（命令行显示）。
+> 版本：v0.4（2026-11-30，已实施）。v0.4：取消 N5（xvirtctl 没有任务命令），4.3 节改为只有日志。v0.3：3.3 节缺失参数改为前端省略。v0.2：第 9 节三项已定
+> 范围：ferrovirt（任务的产生与存储）、xvirt-client（任务栏、任务列表、事件页按语言显示）。
 > 关联：[错误码设计](error-code-design.md)（共用语言配置、登记表与生成脚本）、[任务并发控制](task-concurrency-control.md)（父子任务）。
 
 ## 0. 要解决的问题
@@ -136,10 +136,10 @@ ko     = "가상 머신 {vm}을(를) {host}(으)로 마이그레이션"
 
 接口带 `Accept-Language` 时，`name` 按该语言渲染（服务端也有生成的模板表）；不带时为英文。数据库里存的始终是英文。
 
-### 4.3 命令行与日志
+### 4.3 日志
 
-- xvirtctl 的任务列表、`--wait` 输出显示 `name`；
-- ferrovirt 任务开始、结束的日志带 `task_name`（英文）。
+- ferrovirt 任务排队、开始、成功、失败的日志带 `task_name`（英文），用 `xvirtctl logs ferrovirt` 可以看到。
+- 命令行不另做：xvirtctl 是服务管理和部署脚本，没有任务列表或等待任务的命令，也没有别的命令行工具查任务。
 
 ## 5. 登记表与代码生成
 
@@ -193,7 +193,7 @@ kind 和名字模板放在 `ferrostack/errcodes/` 目录下单独一个文件 `t
 | N2 | ferrovirt：任务表加列、`TaskKind` 枚举、`create` 改签名、各调用处传参数 | N1 |
 | N3 | 接口与推送带 `name`/`name_params`，`Accept-Language` 渲染，日志带任务名 | N2 |
 | N4 | xvirt-client：生成的模板表接入，加 `ja.js`、`ko.js` 语言包（与错误码共用），英文回退，修 `TaskDock` 未传语言 | N1 |
-| N5 | xvirtctl 显示任务名 | N3 |
+| ~~N5~~ | ~~xvirtctl 显示任务名~~：已取消，xvirtctl 没有任务命令（4.3 节） | — |
 
 ## 9. 已定事项
 
