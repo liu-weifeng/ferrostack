@@ -180,7 +180,8 @@
 - 引用了仓里不存在的提交号：snapshot-helper、xvirt-blockdiff、xvirt-snapmig、cdp-agent 四个仓都有。代码本身是修了的。
 - DP-C17 的说明写“PSK HMAC-SHA256 挑战认证握手”，代码里是发送端自选随机数加 xxh3_128，可重放。
 - OT-K01 的说明写在 Stage 67 上验证过，Stage 67 只做了属性字符串检查。
-- `audit-report-core-evolution.md` 称 `compute_client.rs` 是死模块，但 `ferrovirt/src/service/host_sync.rs:21` 仍在引用；它自称已严格去重，实际 EVO-03、EVO-06、EVO-11 与 SYS-57、SYS-50、SYS-40 重叠。
+- `audit-report-core-evolution.md` 自称已严格去重，实际 EVO-03、EVO-06、EVO-11 与 SYS-57、SYS-50、SYS-40 重叠。
+  - **更正（2026-11-30）**：本报告原先还说该报告把 `compute_client.rs` 判为死模块是错的、理由是 `host_sync.rs:21` 仍在引用。这个说法是错的：那一行只是未使用的 import，全仓没有调用，ferrovirt CI 首次编译也报了 unused import。`compute_client.rs` 确为死模块，核心演进报告原来的结论正确。
 
 ## 4. 重新打开的 56 条
 
@@ -984,7 +985,7 @@
 
 **RV-49（low，ferrostack）Cairn 处理说明与事实不符的几处**
 
-- 说明：(1) 处理说明引用了仓里不存在的提交号：snapshot-helper@253e612（实际 78d3f0a）、xvirt-blockdiff@23c95b6 和 006fd80（实际 0ddbf5b、8f844ea）、xvirt-snapmig@02d590a（实际 03c437b）、cdp-agent@32c525f（范围内只有 9b8e9d2）。代码本身是修了的。(2) DP-C17 的说明写“PSK HMAC-SHA256 挑战认证握手”，代码里是发送端自选随机数加 xxh3_128。(3) DP-C02 的说明写 mmap，实现是整表重写。(4) OT-K01 的说明写“Verified on b9 in Stage 67”，Stage 67 只做了属性字符串检查。(5) 新报告 `audit-report-core-evolution.md` 称 `compute_client.rs` 是死模块，但 `ferrovirt/src/service/host_sync.rs:21` 仍在引用；它自称已严格去重，实际 EVO-03、EVO-06、EVO-11 与 SYS-57、SYS-50、SYS-40 重叠。
+- 说明：(1) 处理说明引用了仓里不存在的提交号：snapshot-helper@253e612（实际 78d3f0a）、xvirt-blockdiff@23c95b6 和 006fd80（实际 0ddbf5b、8f844ea）、xvirt-snapmig@02d590a（实际 03c437b）、cdp-agent@32c525f（范围内只有 9b8e9d2）。代码本身是修了的。(2) DP-C17 的说明写“PSK HMAC-SHA256 挑战认证握手”，代码里是发送端自选随机数加 xxh3_128。(3) DP-C02 的说明写 mmap，实现是整表重写。(4) OT-K01 的说明写“Verified on b9 in Stage 67”，Stage 67 只做了属性字符串检查。(5) 新报告 `audit-report-core-evolution.md` 自称已严格去重，实际 EVO-03、EVO-06、EVO-11 与 SYS-57、SYS-50、SYS-40 重叠。
 - 证据：见正文
 - 可信度：已读
 
