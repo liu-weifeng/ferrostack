@@ -11,6 +11,7 @@ Usage:
   python3 errcodes/gen_tasks.py                  # validate only
   python3 errcodes/gen_tasks.py --write          # validate & write into present sub-repos
   python3 errcodes/gen_tasks.py --check          # validate & fail if generated files drifted
+  python3 errcodes/gen_tasks.py --write --only ferrovirt   # limit to one sub-repo (repeatable)
   python3 errcodes/gen_tasks.py --scan ferrovirt # warn about registered kinds not found in code
 """
 
@@ -378,14 +379,17 @@ def build_outputs(reg: dict[str, Any], root: Path) -> list[tuple[Path, str]]:
 # ────────────────────────────── scan ──────────────────────────────
 
 def scan_unused(reg: dict[str, Any], repo_dir: Path) -> list[str]:
-    """Registered, non-deprecated kinds that never appear as a string literal in repo_dir/src."""
+    """Registered, non-deprecated kinds used nowhere in repo_dir/src
+    (neither as `TaskKind::<Variant>` nor as a `"kind"` string literal)."""
     text = ""
     for p in sorted((repo_dir / "src").rglob("*.rs")):
         if p.name == "task_kinds.rs":
             continue
         text += p.read_text(encoding="utf-8", errors="replace")
     return [t["kind"] for t in reg["tasks"]
-            if not t["deprecated"] and f'"{t["kind"]}"' not in text]
+            if not t["deprecated"]
+            and f'"{t["kind"]}"' not in text
+            and not re.search(rf"\bTaskKind::{variant_name(t['kind'])}\b", text)]
 
 
 def main() -> int:
@@ -396,6 +400,8 @@ def main() -> int:
     ap.add_argument("--root", type=Path, default=ROOT)
     ap.add_argument("--write", action="store_true")
     ap.add_argument("--check", action="store_true")
+    ap.add_argument("--only", action="append", default=None, metavar="REPO",
+                    help="limit --write/--check to these sub-repos (e.g. ferrovirt); repeatable")
     ap.add_argument("--scan", type=Path, default=None,
                     help="warn about registered kinds not used in <repo>/src (e.g. ferrovirt)")
     args = ap.parse_args()
@@ -420,6 +426,8 @@ def main() -> int:
     checked = 0
     for path, content in build_outputs(reg, args.root):
         rel = path.relative_to(args.root)
+        if args.only and rel.parts[0] not in args.only:
+            continue
         if not (args.root / rel.parts[0]).is_dir():
             print(f"SKIP  {rel} (repo not present)")
             continue

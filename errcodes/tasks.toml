@@ -450,20 +450,20 @@ ko = "{host} 스토리지 클러스터에 추가"
 [[task]]
 kind   = "petrelHostRemove"
 object = "petrel"
-params = ["host"]
-en = "Remove {host} from storage cluster"
-zh = "将 {host} 移出存储集群"
-ja = "{host} をストレージクラスタから削除"
-ko = "{host} 스토리지 클러스터에서 제거"
+params = ["bucket"]
+en = "Remove host bucket {bucket}"
+zh = "移除存储主机桶 {bucket}"
+ja = "ホストバケット {bucket} を削除"
+ko = "호스트 버킷 {bucket} 제거"
 
 [[task]]
 kind   = "petrelNodeAdd"
 object = "petrel"
-params = ["host"]
-en = "Add {host} to storage cluster"
-zh = "将 {host} 加入存储集群"
-ja = "{host} をストレージクラスタに追加"
-ko = "{host} 스토리지 클러스터에 추가"
+params = ["hosts"]
+en = "Add {hosts} to storage cluster"
+zh = "将 {hosts} 加入存储集群"
+ja = "{hosts} をストレージクラスタに追加"
+ko = "{hosts} 스토리지 클러스터에 추가"
 
 [[task]]
 kind   = "petrelNodeRemove"
@@ -495,11 +495,11 @@ ko = "{host} 모니터 승격"
 [[task]]
 kind   = "petrelOsdAdd"
 object = "petrel"
-params = ["host", "dev"]
-en = "Add OSD {dev} on {host}"
-zh = "在 {host} 上添加 OSD {dev}"
-ja = "{host} に OSD {dev} を追加"
-ko = "{host}에 OSD {dev} 추가"
+params = ["osd"]
+en = "Add OSD {osd}"
+zh = "添加 OSD {osd}"
+ja = "OSD {osd} を追加"
+ko = "OSD {osd} 추가"
 
 [[task]]
 kind   = "petrelOsdOut"

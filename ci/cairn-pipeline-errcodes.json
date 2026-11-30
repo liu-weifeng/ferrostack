@@ -1,7 +1,7 @@
 {
   "id": "PIPE-FS-ERRCODES-CI",
   "name": "errcodes-ci · 任务名称登记表校验",
-  "description": "离线容器内校验 errcodes/tasks.toml（任务种类与英中日韩名字模板，docs/task-name-design.md），并与 ferrovirt 代码中的任务种类比对。只跑 Python 脚本，不编译。",
+  "description": "离线容器内校验 errcodes/tasks.toml（任务种类与英中日韩名字模板，docs/task-name-design.md），并与 ferrovirt 代码中的任务种类比对，检查 ferrovirt 的生成文件 task_kinds.rs 未过期。只跑 Python 脚本，不编译。",
   "capability_id": "CAP-FS-DEPLOY",
   "components": [
     "ferrovirt",
@@ -37,7 +37,7 @@
     "steps": [
       {
         "name": "Task Name Registry Validation",
-        "run": "set -euo pipefail\ngit config --global --add safe.directory '*' || true\ncd /workspace/ferrostack\ngit log --oneline -1\n(cd /workspace/ferrovirt && git log --oneline -1)\npython3 --version\necho \">>> 校验 errcodes/tasks.toml，并找出 ferrovirt 中没用到的种类（仅警告）\"\npython3 errcodes/gen_tasks.py --scan /workspace/ferrovirt\n",
+        "run": "set -euo pipefail\ngit config --global --add safe.directory '*' || true\ncd /workspace/ferrostack\ngit log --oneline -1\n(cd /workspace/ferrovirt && git log --oneline -1)\npython3 --version\necho \">>> 校验 errcodes/tasks.toml，并找出 ferrovirt 中没用到的种类（仅警告）\"\npython3 errcodes/gen_tasks.py --scan /workspace/ferrovirt\necho \">>> 检查 ferrovirt/src/task_kinds.rs 与登记表一致（不一致请运行 gen_tasks.py --write --only ferrovirt）\"\nln -sfn /workspace/ferrovirt /workspace/ferrostack/ferrovirt\npython3 errcodes/gen_tasks.py --check --only ferrovirt\n",
         "timeout_minutes": 5
       },
       {
