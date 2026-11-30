@@ -556,7 +556,7 @@ manager.run(info.clone(), move || async move { /* 原来的执行逻辑 */ });
 - 同一台虚拟机的几块盘作为一组分到一份带宽，组内按剩余数据量分，使它们差不多同时追平、一起切换。
 - 执行点：QEMU 块作业和迁移（支持运行中调速，lictor 要接上）；aegis-img（现在只能启动时设，要加运行中调速）；NBD 导出（挂 throttle 节点）；收不进 aegis-img 的拷贝命令放进 systemd scope 用 cgroup 限。
 
-限速在排队准入框架完成之后单独设计和实现。
+限速在排队准入框架完成之后单独设计和实现。详细设计见 [后台 IO 限速设计](io-rate-limit-design.md)（v0.1 草稿）。
 
 ## 10. 实施顺序
 
