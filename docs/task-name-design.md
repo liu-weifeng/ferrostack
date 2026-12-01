@@ -1,6 +1,6 @@
 # 任务名称设计
 
-> 版本：v0.4（2026-11-30，已实施）。v0.4：取消 N5（xvirtctl 没有任务命令），4.3 节改为只有日志。v0.3：3.3 节缺失参数改为前端省略。v0.2：第 9 节三项已定
+> 版本：v0.5（2026-12-01，已实施）。v0.5：4.1 节 `name_params` 列改为 `LONGTEXT`。v0.4：取消 N5（xvirtctl 没有任务命令），4.3 节改为只有日志。v0.3：3.3 节缺失参数改为前端省略。v0.2：第 9 节三项已定
 > 范围：ferrovirt（任务的产生与存储）、xvirt-client（任务栏、任务列表、事件页按语言显示）。
 > 关联：[错误码设计](error-code-design.md)（共用语言配置、登记表与生成脚本）、[任务并发控制](task-concurrency-control.md)（父子任务）。
 
@@ -113,7 +113,7 @@ ko     = "가상 머신 {vm}을(를) {host}(으)로 마이그레이션"
 | 列 | 说明 |
 |---|---|
 | `kind VARCHAR(64)` | 已有 |
-| `name_params JSON NULL` | 新增，参数快照 |
+| `name_params LONGTEXT NULL` | 新增，参数快照（JSON 文本）。字符集 `utf8mb4`、排序规则 `utf8mb4_unicode_ci`；不用 `JSON` 类型：MariaDB 把它存成二进制排序的 `LONGTEXT`，ferrovirt（sqlx）按字符串读取时报类型不匹配（ferrovirt `565d13d` 修正，启动时自动改已有的列） |
 | `name VARCHAR(255) NULL` | 新增，建任务时用**英文**模板渲染好的名字；给日志、命令行、旧前端、第三方调用方用，不随服务端地区变化 |
 
 旧任务没有 `name_params`：前端仍按现在的办法用 `object.name` 填 `{name}`（兼容），这些任务的 `name` 留空。
