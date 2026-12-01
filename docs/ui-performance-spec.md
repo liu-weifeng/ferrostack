@@ -1,6 +1,6 @@
 # Web 控制台 UI 响应时间与状态实时性最低性能标准（规范 v1.0）
 
-- **状态**：草案 v1.0（配套 Cairn 需求：`REQ-UI-011`）
+- **状态**：已批准并完成实机达标验收 v1.0（配套 Cairn 需求：`REQ-UI-011`，工作项：`WI-01M8PASNZ3764JERA2KQN6WDS7`）
 - **适用范围**：`xvirt-client`（含管理控制台 `ManagementShell` 与单机/计算节点控制台 `ProtectedShell`）及配套控制面 `ferrovirt`（REST API、STOMP-over-WebSocket 推送）与节点侧事件上行链路（`legatus` / `lictor`）。
 - **关联需求**：
   - `REQ-UI-011`（本规范对应的非功能性需求主条目）
@@ -138,13 +138,24 @@
 | `GET /api/cis/tasks` | 23.1 ms | 28.6 ms | 28.6 ms | 156 KiB | 达标（需关注默认分页上限） |
 | `GET /api/vcenter/alerts` | **200.6 ms** | **212.3 ms** | **212.3 ms** | **3.57 MiB** | **高风险**：仅双机即达 3.57 MiB，浏览器 JSON 解析与渲染开销叠加后极易突破 `UI-NAV-03` / `UI-SYNC-06` 门禁 |
 
-### 4.2 已识别架构差距（按优先级）
+### 4.2 架构整改闭环状态（全部 5 项已完成）
 
-1. **[高] `/api/vcenter/alerts` 响应体膨胀（3.57 MiB）**：`AppContext.jsx` 每 30 s 轮询且 `useInventory.jsx` 每次全量刷新都会拉取全量告警，须在 `ferrovirt` 侧增加默认条数限制/分页与字段精简（仅活动告警走轻接口，历史告警按需分页查询）。
-2. **[高] `useInventory.jsx` WS 事件触发全量 9 路重拉**：当前收到 `/topic/vm` 或 `/topic/resources` 帧后经 `DEBOUNCE_MS = 500 ms` 防抖，会一次性重新请求全部 9 个资源列表，且 `POLL_MS = 60_000`。在 L1/L2 规模下不仅浪费 500 ms 防抖预算，还会放大后端与主线程负担；应改为**按事件 `kind` 精准增量 patch（优先直接用 WS payload 更新状态）+ 降级轮询收紧至 ≤ 15 s**。
-3. **[高] `Sidebar.jsx` 未接 WS 且轮询间隔 60 s**：单机模式下侧栏 `RESOURCE_REFRESH_MS = 60_000` 未订阅 `/topic/vm` 与 `/topic/resources`，会导致侧栏 VM 电源状态与列表不同步（违背 `UI-SYNC-01/02`）；需接入 WS 增量更新并将兜底间隔调整为 ≤ 15 s。
-4. **[中] 首屏 JS 体积接近预算红线**：当前生产构建 `index-*.js` 为 1,161 KB（gzip **342 KB**）+ `ManagementShell-*.js` 310 KB（gzip 83 KB），合计已超 350 KB gzip 预算；需对非首屏页面（Storage / Network / Events / Users / 图表库）做路由级 `React.lazy` 拆分。
-5. **[中] 列表大数据集渲染与防抖**：`VmsPage` / `ManagementShell` 表格在 L2（2,000 行）规模下需引入虚拟滚动或分页，并对高频 `/topic/vm` 事件增加 100–200 ms 合并批处理，确保满足 `UI-ACT-05/06`。
+1. **[高 · 已闭环] `/api/vcenter/alerts` 响应体膨胀（3.57 MiB → 81.5 KB，P95 212.3 ms → 10.0 ms）**：`ferrovirt@14dbad0` 实现 HA 告警去重与启动期自动归并、默认分页 `limit=200`、批量 `ack-all`、全接口 `Server-Timing` 头与 STOMP `x-server-ts-ms` / `server_ts_ms` 透传。
+2. **[高 · 已闭环] `useInventory.jsx` WS 事件增量更新与微批合并**：`xvirt-client@7a8d04d / cca067b` 改为按 `vm.state_changed` / `vm.guest.state`（含 `tools_running`）、`tasks`、`alerts` 在 `requestAnimationFrame` 微批内原地 patch（单事件 ≤ 16 ms，突发事件合并为单次渲染），`/topic/resources` 按 `kind` 150 ms 局部刷新，WS 断线降级轮询收紧至 15 s 且 > 5 s 展示断连提示、重连 ≤ 5 s 自动拉平。
+3. **[高 · 已闭环] `Sidebar.jsx` 接入 WS 实时同步**：`xvirt-client@7a8d04d` 已接入 `/topic/vm` 与 `/topic/resources` 实时更新并将兜底刷新收紧至 15 s。
+4. **[中 · 已闭环] 首屏 JS 体积治理（342+83 KB → 329.0 KB gzip ≤ 350 KB）**：`xvirt-client@7a8d04d / 8033ee9` 实施路由级 `React.lazy`、`@novnc/novnc` 动态导入、移除阻塞外网 Google Fonts；`xvirt@d02e482` 在 Nginx 开启 JS/CSS/JSON gzip 与 `/assets/` 1 年 immutable 缓存。
+5. **[中 · 已闭环] L2（2,000 行）大列表虚拟化与交互防连点**：`xvirt-client@cca067b / a02c610 / fde9289 / f7d7752` 实现零依赖块量化虚拟窗口（`virtualWindow.js` / `useVirtualWindow.js`），覆盖资源树（`ResourceTree`）、管理台虚拟机表（`VMTable`，含 `React.memo`、`table-layout: fixed`、快速列排序）、单机虚拟机表（`VmsPage`）与任务抽屉（`TasksBar`），并补齐 VM 电源按钮防连点 `loading/disabled` 状态。
+
+### 4.3 实机 Playwright Chromium 验收结果（`run 20261201-010535-d262`，`192.168.30.50` / `.118` / `.168`）
+
+| AC | 关键实测指标 | 实测值 | 最低标准门禁 | 结论 |
+| --- | --- | --- | --- | --- |
+| **AC-1** | 冷首屏 FCP / TTI / 热缓存 TTI / 登录进工作台 / 首屏 JS gzip | `248.0 ms` / `260.7 ms` / `113.8 ms` / `878.6 ms` / `329.0 KB` | ≤800 / ≤1500 / ≤500 / ≤1500 ms / ≤350 KB | **通过** |
+| **AC-2** | 树切换 / 详情 Tab / 监控 Tab / 命令面板 / 新建 VM 向导可见与选项就绪 | `109.6 ms` / `88.2 ms` / `64.9 ms` / `85.9 ms` / `99.9 ms` / `104.5 ms` | ≤150 / ≤500 / ≤800 / ≤100 / ≤100 / ≤400 ms | **通过** |
+| **AC-3** | 点击反馈 / EventTiming INP / 同步写 / UI 操作进 TaskDock / 任务终态同步 | `65.2 ms` / `40 ms (Max 48)` / `119.4 ms` / `183.6 ms` / `4.9 ms` | ≤100 / ≤100(200) / ≤300 / ≤500 / ≤1000 ms | **通过** |
+| **AC-4** | 电源按钮防连点 / 控制面 VM 状态同步 / 外部 QEMU 退出同步 (`REQ-VM-005`) | `18.6 ms` / `25.6 ms` / `1,532.9 ms` | ≤100 / ≤1000 / ≤2000 P95 (≤5000 Max) | **通过** |
+| **AC-5** | `/api/vcenter/alerts` / 资源 CRUD WS 同步 / 断线 >5s 提示 / 重连 / 拉平 | `10.0 ms (81.5 KB)` / `210.1 ms` / `True` / `706.6 ms` / `8.4 ms` | ≤250 ms(≤512 KB) / ≤1500 / True / ≤5000 / ≤2000 ms | **通过** |
+| **AC-6** | L2 2,000 VM 虚拟化树与表 / 筛选 / 排序 / 连续滚动帧率 / L2 Long Task / 堆增长 | `True` / `60.4 ms` / `38.4 ms` / `61.31 FPS` / `0.0 ms` / `4.1 MB` | `True` / ≤100 / ≤100 ms / ≥55 FPS / ≤200 ms / ≤20 MB | **通过** |
 
 ---
 
