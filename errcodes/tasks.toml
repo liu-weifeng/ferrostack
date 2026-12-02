@@ -572,3 +572,32 @@ en = "Move volume {volume} to {tier} tier"
 zh = "将卷 {volume} 迁到 {tier} 层"
 ja = "ボリューム {volume} を {tier} 層へ移動"
 ko = "볼륨 {volume} {tier} 계층으로 이동"
+
+# ────────────────────────────── 内存分层模板（REQ-RES-015） ──────────────────────────────
+
+[[task]]
+kind   = "applyMemtierProfile"
+object = "memtier_profile"
+params = ["profile"]
+en = "Apply tiering profile {profile}"
+zh = "下发内存分层模板 {profile}"
+ja = "階層化テンプレート {profile} を適用"
+ko = "메모리 계층화 템플릿 {profile} 적용"
+
+[[task]]
+kind   = "setHostMemtierProfile"
+object = "host"
+params = ["host"]
+en = "Set tiering profile of host {host}"
+zh = "设置主机 {host} 的分层模板"
+ja = "ホスト {host} の階層化設定を変更"
+ko = "호스트 {host} 계층화 템플릿 설정"
+
+[[task]]
+kind   = "setClusterMemtierProfile"
+object = "cluster"
+params = ["cluster"]
+en = "Set tiering profile of cluster {cluster}"
+zh = "设置集群 {cluster} 的分层模板"
+ja = "クラスタ {cluster} の階層化設定を変更"
+ko = "클러스터 {cluster} 계층화 템플릿 설정"

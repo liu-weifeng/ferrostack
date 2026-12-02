@@ -1,6 +1,6 @@
 # 内存分层配置与可观测需求
 
-> 版本：v0.1（2026-12-02，初稿，待评审）
+> 版本：v0.2（2026-12-02，补 REQ-RES-015 实现说明 §8）
 > 范围：ferrovirt（模板、接口）、legatus（主机总控 `memtier_ctrl`、热度采集）、lictor（下发到 QEMU）、xvirt-client（配置与展示页面）、QEMU memtier（已有能力，原则上不改）。
 > 关联需求：REQ-VM-018（内存分层）、REQ-RES-006（主机级内存分层）、REQ-RES-007（NVMe 写入预算）、REQ-RES-008（分层可观测）、REQ-RES-014（热度直方图接入控制面）。本文新增 REQ-RES-015 ～ REQ-RES-019。
 > 依据：`legatus/crates/legatus/src/modules/memtier_ctrl/`（主机总控现状，由 hyper-agent 的 `controller.py` 移植）、`memtier-platform-policy.md`（平台现状与问题，按 hyper-agent 时期代码写成，逻辑相同）、`memtier-heat-test.md`（热度直方图实测）、`memory-tiering-sharing.md` §2.3、§4、§5。
@@ -170,3 +170,74 @@ REQ-RES-008 只要求展示冷热比例和速率，本需求在它的基础上�
 | REQ-RES-017 | 按热度识别安全换出比例与颠簸 | §4.1–4.3 |
 | REQ-RES-018 | 智能配置换出比例 | §4.4 |
 | REQ-RES-019 | 内存分层信息页面 | §5 |
+
+## 8. REQ-RES-015 实现说明（2026-12-02）
+
+代码在 ferrovirt、legatus、xvirt-client 三个仓，lictor 不用改（热度参数经 `memtier_set_policy` 透传）。以下是实现时定下的做法，评审时请一起看。
+
+### 8.1 数据
+
+- 新表 `memtier_profile`，保存模板的全部参数。内置 5 个模板，uuid 固定（`builtin-off` / `builtin-conservative` / `builtin-balanced` / `builtin-aggressive` / `builtin-smart`），启动时补插，不能改也不能删。
+- `vm_config` 新增 5 列：
+  - `memtier_profile`：VM 自选的模板，空 = 继承；
+  - `memtier_max_evict_pct`：最大换出比例覆盖；
+  - `memtier_apply_state` / `memtier_apply_error` / `memtier_apply_at`：下发状态。
+- 优先级覆盖沿用原有的 `memtier_priority` 列。
+- `host`、`cluster` 各新增一列 `memtier_profile`，存默认模板。
+
+### 8.2 内置模板
+
+| 模板 | 模式 | 最大换出 | 优先级 | QEMU 预设 | 热度采集 |
+|---|---|---|---|---|---|
+| 关闭 | 关闭 | 0% | 普通 | balanced | 关 |
+| 保守 | 压力触发 | 50% | 高 | conservative | 关 |
+| 均衡 | 压力触发 | 70% | 普通 | balanced | 关 |
+| 激进 | 压力触发 | 90% | 低 | aggressive | 关 |
+| 智能（平台默认） | 智能 | 70% | 普通 | balanced | 开，2 秒，抽样 10% |
+
+### 8.3 模式的实际行为（legatus 总控 `decide_profile`）
+
+所有模式下，常驻下限都不低于 max(全量 × (1 − 最大换出比例), 常驻保底, 64 MB)。各模式的差别：
+
+- **关闭**：常驻下限等于全量，不换出；开着主动换回时会把换出的页拉回来。真正关掉分层仍走 VM 的分层开关，需要重启。
+- **固定比例**：`psi-trigger=0`，不看主机压力，直接换到固定比例。固定比例不超过最大换出比例。
+- **压力触发**：沿用原来的三种状态（换出、回血、死区），只是常驻下限不低于模板下限。关掉主动换回时，回血状态按死区处理。
+- **智能**：REQ-RES-018 实现前按压力触发执行，同时打开热度采集，为 REQ-RES-017 准备数据。
+
+### 8.4 下发
+
+- **建 VM、改 VM**：ferrovirt 按 VM > 主机 > 集群 > 平台默认解析出生效参数，作为 `config.memtier.profile_params` 下发；legatus 把它写进 `memtier.json` 的 `profile`。改 VM 时如果 VM 正在运行，还会立即调用 legatus 的 `memtier_set_profile`（在线操作 `memtier_profile`）；失败时数据库里的模板选用回滚。
+- **改模板、改主机默认、改集群默认**：分别起任务 `applyMemtierProfile`、`setHostMemtierProfile`、`setClusterMemtierProfile`，逐台调用 `memtier_set_profile`。没有受影响的 VM 时不起任务。
+- **`memtier_set_profile`**：legatus 改写 sidecar 后，若 VM 在运行就立即推一次；推送失败时恢复原 sidecar 并报错，VM 保持原参数，ferrovirt 记 `memtier_apply_state='failed'`。VM 没运行时只改 sidecar。
+- **在线迁移完成后**：按目标主机重新解析并下发，因为两台主机的默认模板可能不同。
+- **总控去重**：每拍算出的参数与上次成功下发的相同、且不到 60 秒时不重发；lictor 返回的错误记进总控快照（`vms.<uuid>.error`）。
+
+### 8.5 兼容
+
+- 旧的 `memtier.json` 没有 `profile` 时，按原行为执行：压力触发，优先级取 priority 或 policy，不设上限，不发热度参数。
+- 已开分层的 VM 在下一次编辑、模板下发或迁移之后才带上 `profile`。
+- 旧的 `memtier_policy`（QEMU 预设）改由模板的 `qemu_policy` 决定，只在下次开启分层时生效。
+
+### 8.6 接口
+
+| 方法与路径 | 说明 |
+|---|---|
+| `GET` / `POST /api/vcenter/memtier-profiles` | 列出（带使用数量）/ 新建 |
+| `GET` / `PATCH` / `DELETE /api/vcenter/memtier-profiles/{uuid}` | 修改时可用 `clear` 清空可空字段；返回里可能带下发任务 `task`；内置模板和在用模板返回 409 |
+| `PUT /api/vcenter/host/{host}/memtier-profile`、`PUT /api/vcenter/cluster/{cluster}/memtier-profile` | `{"profile": uuid \| null}` |
+| VM 详情 | 新增 `memtier`：自选项、`effective`（生效参数和来源）、下发状态 |
+| `memory-tiering` 接口 | 每台 VM 带 `tiering.effective`，并返回主机默认模板 `memtier_profile` |
+| 建 VM、改 VM 的 `memtier` 对象 | 接受 `profile`、`max_evict_pct`、`priority`；后两项传 null 表示清空覆盖 |
+
+### 8.7 页面
+
+- **模板管理**：管理控制台“配置 → 内存分层模板”；单机模式在资源规划页的内存分层卡片里点“管理分层模板”。
+- **默认模板**：集群在“配置 → 内存分层”；主机在“配置 → 虚拟机 → 内存分层”，以及资源规划页的内存分层卡片。
+- **VM 级选择**：建 VM 向导的高级选项、编辑 VM 的“虚拟机选项”页（开了分层才显示），都可以选模板和覆盖项。
+- **生效模板与下发失败标记**：在 VM 摘要和资源规划页的内存分层卡片上显示。
+
+### 8.8 没做的
+
+- 错误码：新的错误目前用通用的 400 / 404 / 409。统一错误码登记表由另一项工作维护，之后再补专用码。
+- VM 列表页上的“下发失败”标记：列表接口没有分层字段，这次没加。
+

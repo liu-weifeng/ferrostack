@@ -37,7 +37,7 @@ CJK_RE = re.compile(r"[぀-ヿ㐀-䶿一-鿿가-힯]")
 KIND_RE = re.compile(r"^[a-z][A-Za-z0-9]*$")
 PARAM_RE = re.compile(r"^[a-z][a-z0-9_]*$")
 
-OBJECT_TYPES = {"vm", "vm_snapshot", "host", "cluster", "network", "datastore", "petrel"}
+OBJECT_TYPES = {"vm", "vm_snapshot", "host", "cluster", "network", "datastore", "petrel", "memtier_profile"}
 MAX_PARAMS = 3
 # Template width without parameters: ASCII = 1, CJK full-width = 2
 # (i.e. 32 characters in English, 16 characters in Chinese/Japanese/Korean).

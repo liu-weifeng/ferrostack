@@ -358,6 +358,8 @@ QEMU 的主动换回只处理最近 256 个 100 毫秒周期（约 25.6 秒）�
 
 ### 8.2 换出比例不能按 VM 直接指定
 
+> 2026-12-02：REQ-RES-015 分层模板已实现，可以按模板或 VM 覆盖设最大换出比例和常驻保底，见 `memtier-config-requirements.md` §8。总控已从 hyper-agent 移到 legatus（`legatus/crates/legatus/src/modules/memtier_ctrl/`）。
+
 人能设的只有优先级（三档）和主机水位线。没有“这台 VM 最多换出 30%”或“这台 VM 至少保留 8 GB”这样的设置。基准占比（75% / 50% / 25%）和压力加深系数（0.8）是写死在代码里的常量。
 
 如果产品需要按 VM 设上限，要在 `memtier.json` 里加字段，并让总控在算下限时取“公式结果”和“VM 的保底”中较大的一个。
