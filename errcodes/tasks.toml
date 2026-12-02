@@ -601,3 +601,12 @@ en = "Set tiering profile of cluster {cluster}"
 zh = "设置集群 {cluster} 的分层模板"
 ja = "クラスタ {cluster} の階層化設定を変更"
 ko = "클러스터 {cluster} 계층화 템플릿 설정"
+
+[[task]]
+kind   = "disableVmMemtier"
+object = "vm"
+params = ["name"]
+en = "Disable memory tiering for {name}"
+zh = "关闭虚拟机 {name} 的内存分层"
+ja = "{name} のメモリ階層化を無効化"
+ko = "{name} 메모리 계층화 비활성화"
