@@ -186,6 +186,7 @@ def render_rust(reg: dict[str, Any]) -> str:
         f"pub const FALLBACK_LANG: &str = {_q(fb)};",
         "",
         "/// Every task kind ferrovirt may create. `as_str()` is what goes into `task.kind`.",
+        "#[repr(usize)]",
         "#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]",
         "pub enum TaskKind {",
     ]
@@ -193,40 +194,69 @@ def render_rust(reg: dict[str, Any]) -> str:
         if t["deprecated"]:
             L.append("    /// Deprecated: kept only to display historical tasks.")
         L.append(f"    {variant_name(t['kind'])},")
-    L += ["}", "", "impl TaskKind {", "    pub const ALL: &'static [TaskKind] = &["]
-    for t in tasks:
-        L.append(f"        TaskKind::{variant_name(t['kind'])},")
-    L += ["    ];", "", "    pub const fn as_str(self) -> &'static str {", "        match self {"]
-    for t in tasks:
-        L.append(f"            TaskKind::{variant_name(t['kind'])} => {_q(t['kind'])},")
-    L += ["        }", "    }", "",
-          "    /// Primary object type (the `object_type` argument of `TaskManager::create`).",
-          "    pub const fn object_type(self) -> &'static str {", "        match self {"]
-    for t in tasks:
-        L.append(f"            TaskKind::{variant_name(t['kind'])} => {_q(t['object'])},")
-    L += ["        }", "    }", "",
-          "    /// Parameter names the name template expects in `name_params`.",
-          "    pub const fn params(self) -> &'static [&'static str] {", "        match self {"]
+    L += [
+        "}",
+        "",
+        "struct TaskMeta {",
+        "    kind: &'static str,",
+        "    object_type: &'static str,",
+        "    params: &'static [&'static str],",
+        "    deprecated: bool,",
+        "    templates: &'static [(&'static str, &'static str)],",
+        "}",
+        "",
+        "const META: &[TaskMeta] = &[",
+    ]
     for t in tasks:
         ps = ", ".join(_q(p) for p in t["params"])
-        L.append(f"            TaskKind::{variant_name(t['kind'])} => &[{ps}],")
-    L += ["        }", "    }", "", "    pub const fn deprecated(self) -> bool {", "        match self {"]
-    dep = [t for t in tasks if t["deprecated"]]
-    for t in dep:
-        L.append(f"            TaskKind::{variant_name(t['kind'])} => true,")
-    L += ["            _ => false,", "        }", "    }", "",
-          "    pub fn from_kind(s: &str) -> Option<Self> {", "        match s {"]
+        tpls = ", ".join(
+            f"({_q(lang)}, {_q(t['templates'][lang])})"
+            for lang in langs
+            if lang in t["templates"]
+        )
+        dep_lit = "true" if t["deprecated"] else "false"
+        L.append(
+            f"    TaskMeta {{ kind: {_q(t['kind'])}, object_type: {_q(t['object'])}, "
+            f"params: &[{ps}], deprecated: {dep_lit}, templates: &[{tpls}] }},"
+        )
+    L += ["];", "", "impl TaskKind {", "    pub const ALL: &'static [TaskKind] = &["]
     for t in tasks:
-        L.append(f"            {_q(t['kind'])} => Some(TaskKind::{variant_name(t['kind'])}),")
-    L += ["            _ => None,", "        }", "    }", "",
-          "    /// Name template in exactly `lang` (no fallback).",
-          "    pub fn template(self, lang: &str) -> Option<&'static str> {",
-          "        match (self, lang) {"]
-    for t in tasks:
-        for lang in langs:
-            if lang in t["templates"]:
-                L.append(f"            (TaskKind::{variant_name(t['kind'])}, {_q(lang)}) => Some({_q(t['templates'][lang])}),")
-    L += ["            _ => None,", "        }", "    }", "}", "",
+        L.append(f"        TaskKind::{variant_name(t['kind'])},")
+    L += [
+        "    ];",
+        "",
+        "    pub const fn as_str(self) -> &'static str {",
+        "        META[self as usize].kind",
+        "    }",
+        "",
+        "    /// Primary object type (the `object_type` argument of `TaskManager::create`).",
+        "    pub const fn object_type(self) -> &'static str {",
+        "        META[self as usize].object_type",
+        "    }",
+        "",
+        "    /// Parameter names the name template expects in `name_params`.",
+        "    pub const fn params(self) -> &'static [&'static str] {",
+        "        META[self as usize].params",
+        "    }",
+        "",
+        "    pub const fn deprecated(self) -> bool {",
+        "        META[self as usize].deprecated",
+        "    }",
+        "",
+        "    pub fn from_kind(s: &str) -> Option<Self> {",
+        "        Self::ALL.iter().copied().find(|k| k.as_str() == s)",
+        "    }",
+        "",
+        "    /// Name template in exactly `lang` (no fallback).",
+        "    pub fn template(self, lang: &str) -> Option<&'static str> {",
+        "        META[self as usize]",
+        "            .templates",
+        "            .iter()",
+        "            .find(|(l, _)| *l == lang)",
+        "            .map(|(_, tpl)| *tpl)",
+        "    }",
+        "}",
+        "",
           "impl std::fmt::Display for TaskKind {",
           "    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {",
           "        f.write_str(self.as_str())",

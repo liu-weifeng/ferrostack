@@ -32,6 +32,7 @@ FUNC_LIMIT = 150    # 单函数行数上限
 # 组件 → (语言, 源码子目录, 包名或 None)
 COMPONENTS = {
     "ferrovirt":    ("rust", "src", None),
+    "legatus":      ("rust", ".", None),
     "hyper-agent":  ("python", "hyper_agent", "hyper_agent"),
     "lictor":       ("python", "lictor", "lictor"),
     "concilium":    ("c", "src", None),
@@ -45,7 +46,7 @@ COMPONENTS = {
 }
 
 # CI 门禁（PIPE-FS-ARCH-GATE）固定检出的 10 个核心组件：缺失任一即判门禁失败（RV-46）
-CI_REQUIRED_COMPONENTS = tuple(c for c in COMPONENTS if c != "cdp")
+CI_REQUIRED_COMPONENTS = tuple(c for c in COMPONENTS if c not in ("cdp", "legatus"))
 
 # 绝对零容忍阈值：即便 baseline 被手工改大也不允许突破（RV-46）
 ABSOLUTE_MAX = {
