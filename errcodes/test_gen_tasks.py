@@ -76,8 +76,8 @@ class TestRealRegistry(unittest.TestCase):
         self.assertIn("task_kinds.rs", outs)
         rs = outs["task_kinds.rs"]
         self.assertIn("pub enum TaskKind", rs)
-        self.assertIn('TaskKind::MigrateVm => "migrateVm"', rs)
-        self.assertIn('(TaskKind::MigrateVm, "ja") => Some("仮想マシン {vm} を {host} に移行")', rs)
+        self.assertIn('kind: "migrateVm"', rs)
+        self.assertIn('("ja", "仮想マシン {vm} を {host} に移行")', rs)
         for lang in self.reg["all_langs"]:
             js = outs[f"tasks.{lang}.js"]
             self.assertIn('"task.unknown"', js)
