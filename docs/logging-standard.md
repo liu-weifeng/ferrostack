@@ -1,6 +1,6 @@
 # xvirt 日志规范与现状审查
 
-> 版本 v0.5（2026-12-03，v0.2 加 §3.2 批次 2，v0.3 加 §3.3 批次 3，v0.4 加 §3.4 批次 4，v0.5 加 §3.5 批次 5）。第一部分是全平台日志现状审查（20 个子仓，只读审查 + 关键结论抽查源码核实）；第二部分是日志规范；第三部分是整改计划与进度。
+> 版本 v0.6（2026-12-03，v0.2 加 §3.2 批次 2，v0.3 加 §3.3 批次 3，v0.4 加 §3.4 批次 4，v0.5 加 §3.5 批次 5，v0.6 加 §3.6 批次 6）。第一部分是全平台日志现状审查（20 个子仓，只读审查 + 关键结论抽查源码核实）；第二部分是日志规范；第三部分是整改计划与进度。
 > 文中行号对应审查时各子仓 HEAD，后续改动可能漂移。
 
 ## 1. 审查结论
@@ -122,7 +122,7 @@
 | 3 | 失败日志：legatus 任务失败、lictor 失败返回与宽泛 except、petrel 副本写失败与 checksum、ferrovirt 回滚与状态写入 | 已改代码，未编译、未在测试机验证；§3.3 列出应改为返回错误的点 |
 | 4 | HA 可追溯：concilium 节点离线、STONITH、自隔离判定；日志写入线程安全 | 已改代码，gcc 语法检查通过（json-c 用桩头文件），未编译链接、未在测试机验证 |
 | 5 | cdp-recorder 锁与日志重写；cdp-agent / cdplog 引入级别 | 已改代码；recorder 通过 gcc 语法检查（glib/curl/libaio 用桩头文件），Rust 部分未编译；均未在测试机验证 |
-| 6 | 上下文：ferrovirt span + request id；lictor op_id contextvar | 未开始 |
+| 6 | 上下文：ferrovirt span + request id；lictor op_id contextvar | 已改代码；lictor 本机模拟验证过，ferrovirt 未编译；均未在测试机验证 |
 | 7 | 限频、字段统一、审计通道 | 未开始 |
 
 ### 3.1 批次 1 改动
@@ -234,3 +234,20 @@ unit 文件写明级别：`xvirt-ferrovirt.service`（`RUST_LOG=info,sqlx=warn`�
 - 批次 7 限频：recorder 中 AIO 完成、位图 / 索引更新、级别切换、qcow2 写错误（尤其空间不足）、raw 内存池满、备份发送等每 IO 路径上的 error 日志（清单见代码审查记录）。
 - `libcdplog`（库）在 `view.rs` 删除文件失败、`lease.rs` 探测文件失败时仍直接 `eprintln!`，守护进程会走到；库应把错误交回调用方。
 - 改写时发现的既有缺陷（本批未修）：`cdp_reflink_finish` 在 curl 失败后仍记“reflink success”；`create_*_indexfile` / `create_*_bitmapfile` 文件已存在时 `close(-1)`；`qcow2.c` mmap 结果与 `NULL` 而非 `MAP_FAILED` 比较；`qcow2_write` 中 `!q->flag & ICS_WO` 运算符优先级错误；`raw_open` 打开失败泄漏句柄；`cdp_socket.c` `inet_pton` 返回 0 时打印过期 errno。
+
+### 3.6 批次 6 改动
+
+**ferrovirt**
+
+- 新增最外层中间件 `request_context_middleware`（`src/main.rs`）：沿用请求头里合法的 `X-Request-Id`（≤64 字节，仅 `[A-Za-z0-9._-]`），否则生成 uuid；整个请求在 `http` span（`request_id`、`method`、`path`，path 不含查询串）里执行，下层日志自动带上；响应头回写 `X-Request-Id`。
+- 去掉 `TraceLayer`（它的 span 记完整 URI，含查询串里的 token）。请求开始 / 结束改为 debug 各一条（带 `status`、`latency_ms`），5xx 记 warn。不再记录响应体流式发送中途的错误。
+- 任务：`task_manager::spawn_admitted` 给每个任务建 `task` span（`task_uuid`，查到任务行后补 `kind`），执行协程与进度回调都带上；排队中被取消的清理也在同名 span 里。请求与任务之间靠请求内已有的 “task queued”（带 uuid）一行关联。
+- websocket 会话在 `ws` span 里（继承握手请求的 request_id）；节点间 ZMQ 命令在 `node_cmd` span 里（`request_id`、`op` 取自对端，校验不过显示为 `-` / `?`）。
+- 请求 / 任务内另起的协程（sched、ACPI 关机兜底、迁移租约续期、主机纳管、guest info 刷新、DVS 成员变更、主机连接）改为 `.in_current_span()`，日志不再丢上下文。
+
+**lictor**
+
+- 新增 `support/logctx.py`：operation 执行期间把 `op_id`、`action` 放进 contextvar；日志 Filter 自动在每条日志末尾加 ` op_id=… action=…`。
+- `OperationScheduler._execute_operation` 设置上下文；handler 在线程池执行时用 `contextvars.copy_context().run` 带过去（`run_in_executor` 不会自动复制）。本机模拟两个并发 operation，各自日志带各自 op_id、互不串。handler 自己另开的 `threading.Thread` 不带上下文。
+
+**待处理**：ferrovirt `websocket.rs` sockjs 帧解析失败的 debug 日志带整帧内容（`body=`），应截断；ferrovirt 调用其他节点时信封里的 `request_id` 仍是新 uuid，未沿用 HTTP 请求的 request_id。
