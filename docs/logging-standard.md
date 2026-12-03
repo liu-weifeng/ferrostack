@@ -198,7 +198,12 @@ unit 文件写明级别：`xvirt-ferrovirt.service`（`RUST_LOG=info,sqlx=warn`�
 | lictor | `guest.py` 内存热加 `query-memory-devices` 失败 | 默认槽位 0，可能冲突。**已改**（2026-12-03） |
 
 改法要点：legatus nbd 导出状态、fstab、各类 sidecar / 配置 / 密钥文件统一为“写临时文件 → fsync → rename，失败删临时文件并返回错误”；nbd 导出持久化失败会停掉刚起的 qemu-nbd 并报错；`remove_fstab_entry` 失败让 destroy 失败（重试安全）；resource_plan 的 workqueue / irqbalance 失败项标 failed。ferrovirt 管理节点 `__self__` 行写不进库时**启动失败**（原为告警后继续）；iSCSI / zfs 建存储的关联写入失败整体回滚；dvs 上行重写放进一个事务。lictor 镜像任务取消未确认时在错误里说明目标可能仍被写入；内存热加查询失败直接报错，dimm 编号取最小空号。
-未改（范围外，记录待办）：legatus `vm_offline/guest.rs` 本地 `write_atomic` 无 fsync；`spdk:irq` 部分 IRQ 迁移失败仍报 applied；sysctl drop-in 非原子写；memtier teardown 忽略 swap 链接删除失败；ferrovirt 卷迁移读源池失败回落默认池、建存储查 petrel cluster_id 失败被吞。
+范围外遗留项（2026-12-03 已改，未编译未实机验证）：
+- legatus `vm_offline/guest.rs` 本地 `write_atomic` 改用 `concilium::cluster::write_atomic`（fsync，失败删临时文件）。
+- `spdk:irq`：写 `smp_affinity_list` 返回 EIO 的算 managed IRQ（内核管理，预期），其他错误或读不了 `/proc/irq` 标 failed。
+- sysctl drop-in 原子写，失败记 `sysctl:dropin` failed 项。
+- memtier teardown 删 swap 链接失败（NotFound 除外）返回错误。
+- ferrovirt 卷迁移：读源池或取默认池失败直接报错，不再回落池 1；建 petrel 存储查 `cluster_id` / 同集群节点失败回滚事务（cluster_id 为 NULL 仍绑定全部在线节点）。
 
 **其他发现**：legatus iSCSI 的 CHAP 密码在 argv 上（未进日志，但 `/proc` 可见，§2.5.2）；petrel `cluster_multi` 动作在任务结果里返回 `auth_key`；lictor `network_util.py` 在 except 里 print（守护进程未加载该模块）。
 
