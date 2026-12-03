@@ -233,7 +233,7 @@ unit 文件写明级别：`xvirt-ferrovirt.service`（`RUST_LOG=info,sqlx=warn`�
 
 - 批次 7 限频：recorder 中 AIO 完成、位图 / 索引更新、级别切换、qcow2 写错误（尤其空间不足）、raw 内存池满、备份发送等每 IO 路径上的 error 日志（清单见代码审查记录）。
 - `libcdplog`（库）在 `view.rs` 删除文件失败、`lease.rs` 探测文件失败时仍直接 `eprintln!`，守护进程会走到；库应把错误交回调用方。
-- 改写时发现的既有缺陷（本批未修）：`cdp_reflink_finish` 在 curl 失败后仍记“reflink success”；`create_*_indexfile` / `create_*_bitmapfile` 文件已存在时 `close(-1)`；`qcow2.c` mmap 结果与 `NULL` 而非 `MAP_FAILED` 比较；`qcow2_write` 中 `!q->flag & ICS_WO` 运算符优先级错误；`raw_open` 打开失败泄漏句柄；`cdp_socket.c` `inet_pton` 返回 0 时打印过期 errno。
+- 改写时发现的既有缺陷（本批未修）：`cdp_reflink_finish` 在 curl 失败后仍记“reflink success”；`create_*_indexfile` / `create_*_bitmapfile` 文件已存在时 `close(-1)`；`qcow2.c` mmap 结果与 `NULL` 而非 `MAP_FAILED` 比较（已修）；`qcow2_write` 中 `!q->flag & ICS_WO` 运算符优先级错误（已修，原写法碰巧行为正确）；`raw_open` 打开失败泄漏句柄；`cdp_socket.c` `inet_pton` 返回 0 时打印过期 errno。
 
 ### 3.6 批次 6 改动
 
@@ -277,7 +277,8 @@ unit 文件写明级别：`xvirt-ferrovirt.service`（`RUST_LOG=info,sqlx=warn`�
 ## 4. 整改后仍待处理
 
 - §3.3 列出的“应改为返回错误”的点（legatus `/dev/urandom` 一项已改，其余未改）。
-- §3.5 列出的 cdp-recorder 既有缺陷（qcow2 mmap 判断、运算符优先级等）。
+- §3.5 列出的 cdp-recorder 既有缺陷：qcow2 两项已修（同时修了 `dirname` 改写 `q->path` 导致空间检查逐次上移到 `/`、写时复制读 backing 失败仍把未初始化缓冲区写进新簇、backing 文件名长度未校验可溢出 1024 字节数组、L2 表 / 缓冲区 / backing 句柄 / 打开失败的结构体泄漏）；其余（reflink 成功日志、`close(-1)`、`raw_open` 泄漏、`inet_pton` errno）未修。
+- `qcow2_open` 以 `ICS_WO` 打开时用 `O_WRONLY`，随后 `PROT_WRITE` mmap 必然失败（EACCES）；目前无调用方使用 `ICS_WO` 打开 qcow2，未改。
 - `libcdplog` 库内 2 处 `eprintln!`；kestrel-store 库内 5 处 `eprintln!`。
 - legatus iSCSI CHAP 密码在 argv 上；petrel `cluster_multi` 任务结果返回 `auth_key`；aegis-sdk 日志中的 NBD 导出名是否等同票据待确认。
 - ferrovirt 跨节点调用未沿用 HTTP 请求的 request_id。
