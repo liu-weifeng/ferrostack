@@ -1064,7 +1064,7 @@ Petrel 字段以 K1 实现时 `petrel-mon` 的 `osds` / `usage` / `pools` 实际
 
 公共部分（新模块 `hyper_agent/support/kestrel_push.py`，lictor 侧对应 `lictor/support/kestrel_push.py`，代码相同）：
 
-- 读 `/etc/xvirt/kestrel.conf`（见 §16.3.7）：`KESTREL_ADDR`、`KESTREL_TOKEN`。文件不存在或 `KESTREL_ADDR` 为空 → 不推送（compute 未纳管时就是这样），每 30 秒重新检查一次文件，变化时重建 `Client`（重新声明、重新注册）。
+- 读 `/etc/xvirt/kestrel.conf`（见 §16.3.7）：主目标 `KESTREL_ADDR`、`KESTREL_TOKEN`，以及可选本机镜像目标 `KESTREL_LOCAL_ADDR`、`KESTREL_LOCAL_TOKEN`（用于已纳管的 standalone 节点同时保活本机控制台监控）。文件不存在或无有效地址 → 不推送（compute 未纳管时就是这样），每 30 秒重新检查一次文件，按 `(addr, token)` 增量增删客户端连接（未变更的目标不断连、各目标独立容错）。
 - `Client(addr, source="hyper-agent"|"lictor", token=...)`，未确认缓冲按 kestrel README 建议设为「一个落盘周期（默认 120 s）+ 同步时间」的数据量；连不上时 SDK 自行退避重连，不阻塞采集线程。
 - 采集与推送跑在独立线程，按对象间隔对齐；单个对象采集异常只记日志、跳过这一拍。
 
@@ -1172,7 +1172,7 @@ CREATE TABLE IF NOT EXISTS alert_rule (
    - 文件头注释里的服务清单同步更新。
 4. **compute 节点拿到 center 的地址与口令**：在纳管流程里下发，不另开通道。
    - center 侧：`host_admin::run_add_host_worker` 发 ENROLL 时在请求体里加 `kestrel: {addr: "<center 管理 IP>:7410", token: "<center kestreld 口令>"}`（center 从本机 `/etc/kestrel/kestreld.conf` 读口令，管理 IP 取 ferrovirt 已有的本机地址配置）。
-   - compute 侧：`controller/internal.rs` 的 `op_enroll` 收到后写 `/etc/xvirt/kestrel.conf`（0600，原子替换），ENROLL 响应里带 `monitoring: {status}` 供 center 记日志；`op_unenroll` 后：**standalone 节点**（本机自己跑 kestreld）恢复推给本机 `127.0.0.1:7410`（口令取本机 kestreld.conf），**compute 节点**删除该文件停推。hyper-agent / lictor 30 s 内发现变化并开始 / 停止推送（§16.3.4）。被纳管的 standalone 节点因此在纳管期间推给 center、本机界面的监控曲线会断（数据在 center 上看），解除纳管后恢复。实现见 ferrovirt `service/kestrel_conf.rs`。
+   - compute 侧：`controller/internal.rs` 的 `op_enroll` 收到后写 `/etc/xvirt/kestrel.conf`（0600，原子替换），主目标 `KESTREL_ADDR` / `KESTREL_TOKEN` 指向 center；若本机为 **standalone 角色** 且存在 `/etc/kestrel/kestreld.conf`，同时附带本机镜像目标 `KESTREL_LOCAL_ADDR=127.0.0.1:<端口>` / `KESTREL_LOCAL_TOKEN=<本机口令>`（ferrovirt 启动时亦通过 `ensure_local_mirror` 自愈补齐已纳管节点），ENROLL 响应里带 `monitoring: {status}` 供 center 记日志；`op_unenroll` 后：**standalone 节点**（本机自己跑 kestreld）恢复仅推给本机 `127.0.0.1:7410`（口令取本机 kestreld.conf），**compute 节点**删除该文件停推。`legatus` / `hyper-agent` / `lictor` 30 s 内按目标增量同步推送连接（§16.3.4），被纳管的 standalone 节点同时向 center 与本机 kestreld 双写，本机控制台监控曲线与告警不再中断。实现见 ferrovirt `service/kestrel_conf.rs`。
    - 已经纳管的 compute 节点：center 升级后执行一次 `POST /api/vcenter/host/{uuid}?action=resync-monitoring`（重发 kestrel 配置，node_zmq 新操作 `monitoring.set`，用 `host_membership.sync_token` 鉴权，不要 root 口令；payload 的 `kestrel` 为 null 时按解除纳管处理）。管理控制台主机右键菜单「重新下发监控配置」调它。
    - 依赖 xvirt `bed0917`（compute 节点运行 node 模式 ferrovirt）。
 5. **ferrovirt.env**：`FERROVIRT__METRICS__KESTREL_URL=http://127.0.0.1:7411`，删除 `PROMETHEUS_URL` 行。
