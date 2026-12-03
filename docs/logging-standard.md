@@ -288,7 +288,7 @@ unit 文件写明级别：`xvirt-ferrovirt.service`（`RUST_LOG=info,sqlx=warn`�
 - §3.5 列出的 cdp-recorder 既有缺陷：qcow2 两项已修（同时修了 `dirname` 改写 `q->path` 导致空间检查逐次上移到 `/`、写时复制读 backing 失败仍把未初始化缓冲区写进新簇、backing 文件名长度未校验可溢出 1024 字节数组、L2 表 / 缓冲区 / backing 句柄 / 打开失败的结构体泄漏）；其余四项也已修：`cdp_reflink_finish` curl 失败或 HTTP 非 2xx 时记 error 并返回 -1；`create_*` 标记文件已存在时直接返回 0，不再 `close(-1)`；`raw_open` 失败释放句柄并置 NULL；`backup_addr_init` 区分 `inet_pton` 返回 0 / -1，socket 创建失败或地址无效时直接返回，不再对 -1 调 `connect`。
 - `qcow2_open` 以 `ICS_WO` 打开时用 `O_WRONLY`，随后 `PROT_WRITE` mmap 必然失败（EACCES）；目前无调用方使用 `ICS_WO` 打开 qcow2，未改。
 - ~~`libcdplog` 库内 2 处、kestrel-store 库内 5 处 `eprintln!`~~：已改（2026-12-03）。两库各加 `diag` 模块（`set_sink` + 无宿主时整行写 stderr），kestreld / cdplog-shipd / cdplog-ublkd 启动时接到各自日志；时钟跳变为 warn，注册表 / 段损坏为 error；隔离损坏段时 rename 失败也会记录。
-- legatus iSCSI CHAP 密码在 argv 上；petrel `cluster_multi` 任务结果返回 `auth_key`；aegis-sdk 日志中的 NBD 导出名是否等同票据待确认。
-- ferrovirt 跨节点调用未沿用 HTTP 请求的 request_id。
-- 存量中文日志按 §2.7 随改动逐步替换。
+- ~~legatus iSCSI CHAP 密码在 argv 上~~：已改（2026-12-03），直接改写 open-iscsi 记录文件（0600 原子写），找不到记录文件时才退回 iscsiadm 并记 warn。~~petrel `cluster_multi` 任务结果返回 `auth_key`~~：已去掉（ferrovirt 走 `petrel_auth_key_sync` 取密钥）。aegis-sdk 日志中的 NBD 导出名是否等同票据待确认。
+- ~~ferrovirt 跨节点调用未沿用 HTTP 请求的 request_id~~：已改（2026-12-03）。请求 id 放进 task-local，`ComputeClient`、kestrel 客户端、上传到 legatus 的 HTTP 请求带 `X-Request-Id`；由请求提交的任务与 `spawn_in_current_task` 带过去。ZMQ 命令与裸 `tokio::spawn` 不带；legatus 不读该头（关联仍靠 `operation_id`）。
+- 存量中文日志：2026-12-03 已整体替换为英文——ferrovirt 52、petrel 124、concilium 73、lictor 27、cdp 3 处。保留中文的：CLI / REPL / `println!` 输出（petrel 守护进程状态行被测试脚本等待）、用户可见错误文案、concilium STONITH / 成员变更的 `err` 缓冲区文本（会拼进日志与事件 `err` 字段，待定）。petrel `scripts/*.sh` 中匹配这些日志的 grep / 等待 / awk 模式已同步为英文（34 个脚本）。另有一批脚本等待的“自适应降级限速 / 解除”“自动阻尼:”“预测窗口自适应:”“预测式提前降级”“聚合吞吐”在本次改动前的代码里就已不存在（脚本早已失配），未处理。
 - 全部批次均需在测试机编译并验证。
