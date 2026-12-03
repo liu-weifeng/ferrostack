@@ -1,6 +1,6 @@
 # xvirt 日志规范与现状审查
 
-> 版本 v0.6（2026-12-03，v0.2 加 §3.2 批次 2，v0.3 加 §3.3 批次 3，v0.4 加 §3.4 批次 4，v0.5 加 §3.5 批次 5，v0.6 加 §3.6 批次 6）。第一部分是全平台日志现状审查（20 个子仓，只读审查 + 关键结论抽查源码核实）；第二部分是日志规范；第三部分是整改计划与进度。
+> 版本 v0.7（2026-12-03，v0.2 加 §3.2 批次 2，v0.3 加 §3.3 批次 3，v0.4 加 §3.4 批次 4，v0.5 加 §3.5 批次 5，v0.6 加 §3.6 批次 6，v0.7 加 §3.7 批次 7）。第一部分是全平台日志现状审查（20 个子仓，只读审查 + 关键结论抽查源码核实）；第二部分是日志规范；第三部分是整改计划与进度。
 > 文中行号对应审查时各子仓 HEAD，后续改动可能漂移。
 
 ## 1. 审查结论
@@ -123,7 +123,7 @@
 | 4 | HA 可追溯：concilium 节点离线、STONITH、自隔离判定；日志写入线程安全 | 已改代码，gcc 语法检查通过（json-c 用桩头文件），未编译链接、未在测试机验证 |
 | 5 | cdp-recorder 锁与日志重写；cdp-agent / cdplog 引入级别 | 已改代码；recorder 通过 gcc 语法检查（glib/curl/libaio 用桩头文件），Rust 部分未编译；均未在测试机验证 |
 | 6 | 上下文：ferrovirt span + request id；lictor op_id contextvar | 已改代码；lictor 本机模拟验证过，ferrovirt 未编译；均未在测试机验证 |
-| 7 | 限频、字段统一、审计通道 | 未开始 |
+| 7 | 限频、字段统一、审计通道 | 已改代码；C 部分通过 gcc 语法检查，Rust 未编译，fledge 本机模拟验证；均未在测试机验证 |
 
 ### 3.1 批次 1 改动
 
@@ -251,3 +251,35 @@ unit 文件写明级别：`xvirt-ferrovirt.service`（`RUST_LOG=info,sqlx=warn`�
 - `OperationScheduler._execute_operation` 设置上下文；handler 在线程池执行时用 `contextvars.copy_context().run` 带过去（`run_in_executor` 不会自动复制）。本机模拟两个并发 operation，各自日志带各自 op_id、互不串。handler 自己另开的 `threading.Thread` 不带上下文。
 
 **待处理**：ferrovirt `websocket.rs` sockjs 帧解析失败的 debug 日志带整帧内容（`body=`），应截断；ferrovirt 调用其他节点时信封里的 `request_id` 仍是新 uuid，未沿用 HTTP 请求的 request_id。
+
+### 3.7 批次 7 改动
+
+**审计通道**
+
+- ferrovirt 新增 `src/audit.rs`：`audit::record` / `record_req` 以 `target: "audit"` 记录 `actor`、`action`、`object`、`result`（ok / denied / failed）、`source_ip`、`detail`；成功记 info，拒绝 / 失败记 warn。`init_tracing` 固定加 `audit=info`，不受 `RUST_LOG` 影响。查看：`journalctl -u xvirt-ferrovirt -g ' audit'`。
+- 来源 IP：服务改用 `into_make_service_with_connect_info`；对端是回环地址（本机 nginx 反代）时采信 `X-Real-IP`，外部直连时用 TCP 对端地址。ZMQ 节点命令没有对端 IP，记为空。
+- 覆盖：登录（成功 / 拒绝 / 失败，不记口令）、改密码、主机添加（记提交的任务号）/ 删除、IPMI 凭据设置、节点内部认证登录、节点纳管 / 解除纳管（HTTP 与 ZMQ 两条路径）、强制解除纳管、数据存储 CHAP 凭据设置、VM 控制台票据签发、guest 改密码、guest SSH 公钥添加 / 生成、磁盘访问票据签发 / 吊销。票据、口令、密钥本身不进日志。
+- 未覆盖：系统没有账户增删改与权限修改接口（用户走 PAM，权限只读）；定期同步的 Bearer sync_token 校验失败未审计（避免每轮对账刷屏）；petrel 节点增删、主机启停 / 改集群、经 VM 更新设置 VNC 密码。
+- fledge：带了凭据但管理员认证失败时记 `audit: admin auth failed ip=… method=… path=…`（路径里的令牌脱敏），按来源 IP 每 60 秒最多一条。成功的管理操作已由访问日志记录。
+
+**限频**
+
+- ferrovirt `log_ext::loop_track`：对账循环里的写失败首条 warn、持续失败每 60 秒一条（带 `suppressed`）、恢复记 info（带失败次数与时长）；用于 `host_sync` 写入、`set_connected`、`apply_host_info`、guest tools 版本、告警计数刷新、对账取主机信息与 HTTP 同步。`sync_one_host` 每轮的 “reconcile sync failed / ok” 仍未限频。
+- cdp-recorder：日志核心新增 `cdp_log_rl` / `CDP_LOG_RL` / `CDP_LOGE_RL` / `CDP_LOGW_RL`（按调用点或显式 key，256 槽哈希表，锁只包查表），113 处每 IO / 轮询路径的错误改为限频（AIO 完成、位图 / 索引、级别切换、共享内存 FIFO 与自检、记录解析、备份发送、raw 内存池满与 AIO 提交阻塞、qcow2 读写与空间不足等）。“level changed” 按目标级别分别限频，不同级别的切换各有一条。
+- concilium：新增 `cc_log_ratelimit` 与 `LOGW_RL` / `LOGE_RL`；gossip 帧未签名 / HMAC 失败 / 缺 boot_id / 重放、witness 帧 HMAC 失败、非成员 IP 连接按调用点限频。
+- kestreld：新增 `log_rl!`；accept 出错、连接数超限、ingest 帧解析错误限频（accept 出错时 epoll 空转的 CPU 问题本身未改）。
+
+**字段统一**
+
+- ferrovirt 25 处 tracing 字段改名（`err` → `error`，`vm_id` / `vm_uuid` → `vm`，`host_id` / `host_uuid` → `host`）；legatus、petrel 各 1 处 `err` → `error`；fulmar 无需改。
+- ferrovirt sockjs 帧解析失败的 debug 日志只记长度和前 128 个字符，含 authorization / token / passcode / password 时整段替换为 `<redacted>`。
+
+## 4. 整改后仍待处理
+
+- §3.3 列出的“应改为返回错误”的点（尤其 legatus 读 `/dev/urandom` 失败生成可预测密钥）。
+- §3.5 列出的 cdp-recorder 既有缺陷（qcow2 mmap 判断、运算符优先级等）。
+- `libcdplog` 库内 2 处 `eprintln!`；kestrel-store 库内 5 处 `eprintln!`。
+- legatus iSCSI CHAP 密码在 argv 上；petrel `cluster_multi` 任务结果返回 `auth_key`；aegis-sdk 日志中的 NBD 导出名是否等同票据待确认。
+- ferrovirt 跨节点调用未沿用 HTTP 请求的 request_id。
+- 存量中文日志按 §2.7 随改动逐步替换。
+- 全部批次均需在测试机编译并验证。
