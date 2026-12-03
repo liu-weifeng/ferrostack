@@ -1,6 +1,6 @@
 # xvirt 日志规范与现状审查
 
-> 版本 v0.4（2026-12-03，v0.2 加 §3.2 批次 2，v0.3 加 §3.3 批次 3，v0.4 加 §3.4 批次 4）。第一部分是全平台日志现状审查（20 个子仓，只读审查 + 关键结论抽查源码核实）；第二部分是日志规范；第三部分是整改计划与进度。
+> 版本 v0.5（2026-12-03，v0.2 加 §3.2 批次 2，v0.3 加 §3.3 批次 3，v0.4 加 §3.4 批次 4，v0.5 加 §3.5 批次 5）。第一部分是全平台日志现状审查（20 个子仓，只读审查 + 关键结论抽查源码核实）；第二部分是日志规范；第三部分是整改计划与进度。
 > 文中行号对应审查时各子仓 HEAD，后续改动可能漂移。
 
 ## 1. 审查结论
@@ -121,7 +121,7 @@
 | 2 | 初始化与默认级别：ferrovirt、lictor、fulmard、petrel、legatus、kestrel 按 §2.1 / §2.2 改，unit 文件写明级别 | 已改代码，未编译、未在测试机验证 |
 | 3 | 失败日志：legatus 任务失败、lictor 失败返回与宽泛 except、petrel 副本写失败与 checksum、ferrovirt 回滚与状态写入 | 已改代码，未编译、未在测试机验证；§3.3 列出应改为返回错误的点 |
 | 4 | HA 可追溯：concilium 节点离线、STONITH、自隔离判定；日志写入线程安全 | 已改代码，gcc 语法检查通过（json-c 用桩头文件），未编译链接、未在测试机验证 |
-| 5 | cdp-recorder 锁与日志重写；cdp-agent / cdplog 引入级别 | 未开始 |
+| 5 | cdp-recorder 锁与日志重写；cdp-agent / cdplog 引入级别 | 已改代码；recorder 通过 gcc 语法检查（glib/curl/libaio 用桩头文件），Rust 部分未编译；均未在测试机验证 |
 | 6 | 上下文：ferrovirt span + request id；lictor op_id contextvar | 未开始 |
 | 7 | 限频、字段统一、审计通道 | 未开始 |
 
@@ -213,3 +213,24 @@ unit 文件写明级别：`xvirt-ferrovirt.service`（`RUST_LOG=info,sqlx=warn`�
 原有 `statemachine:`、`失去静态 quorum`、`STONITH: 已确认…/阻断接管` 等日志保留，与新日志一起可以还原“节点失联 → 失去法定人数 → 自我隔离 / STONITH → 接管”的时间线。
 
 **留给批次 7**：gossip / witness 帧 HMAC 校验失败仍是每帧一条（`membership.c`、`witness.c`）；concilium 既有日志为中文，未改。
+
+### 3.5 批次 5 改动
+
+**cdp-recorder（C）**
+
+- `cdp_log.c` 重写：日志文件在 `loginit` 时以 `O_APPEND` 打开一次，每条日志拼成整行后一次 `write(2)`，不再每行 open/close，也不再加锁——原 `printflogtry` 先 `trylock` 再无条件 `unlock`（未拿到锁时解锁属未定义行为）的问题随之消失。新增 `cdp_log(level, …)` 与 `CDP_LOGD/I/W/E`（带 printf 格式检查，行尾换行可有可无，保留 errno）；级别由 `CDP_RECORDER_LOG` 控制，默认 info，socket 命令打开的调试开关仍然有效；stderr 接 journald 时 WARN / ERROR 额外以 `<N>` 优先级写到 stderr。日志文件位置与保留策略不变（`/var/log/ics/…/cdplog<时间>`，保留 20 个）。
+- 原 379 处 `printflog`、8 处 `printflogtry`、21 处 `printfdebuglog` 全部按级别改写（约 E 207 / W 64 / I 99 / D 27）；客户端参数错误记 W，自动降级与回退记 W，GAP（丢记录）记 E。
+- 失败日志补 errno（`strerror`，在可能改写 errno 的调用之前先保存）和文件路径 / fd；修正约 64 处格式符与参数类型不符（指针用 `%d`、`uint64_t` 用 `%d` / `%lld` 等，新宏开启格式检查后才暴露）；修正拼写（faile、esay 等）。
+
+**cdp-agent、cdp-sink、cdplog-shipd、cdplog-ublkd（Rust，不引入新依赖）**
+
+- 各自新增 `log.rs`（仿 kestreld）：四级宏、整行一次写出、接 journald 时 `<N>` 优先级；附 `Throttle`（首次 + 每 60 秒一条带 `suppressed` + 恢复一条）。级别变量：`CDP_AGENT_LOG`、`CDP_SINK_LOG`、`CDPLOG_SHIPD_LOG`、`CDPLOG_UBLKD_LOG`，默认 info。
+- `eprintln!` 全部按级别改写（agent 31、sink 16、shipd 13、ublkd 13），去掉文字里的 “ERROR:” 前缀；参数错误和 `--help` 输出不变；被测试脚本读取的 stdout 结果（如 `/dev/ublkbN`）不变，shipd 的进度信息从 stdout 移到日志。
+- 重试循环限频：shipd 发送重试与 accept、ublkd 紧急回收 / 压缩失败与控制 socket accept、agent 传输重连 / relay 失步 / 位图持久化（原每 10 ms 一条）/ resync 读失败、sink accept 与认证前连接数超限、apply 的“脏区无内容”。agent 每 10 秒的统计改为 debug。
+- 这几个守护进程在仓库里没有 systemd unit，级别变量需在部署处的 unit 里写明。
+
+**留给后续批次 / 待决定**
+
+- 批次 7 限频：recorder 中 AIO 完成、位图 / 索引更新、级别切换、qcow2 写错误（尤其空间不足）、raw 内存池满、备份发送等每 IO 路径上的 error 日志（清单见代码审查记录）。
+- `libcdplog`（库）在 `view.rs` 删除文件失败、`lease.rs` 探测文件失败时仍直接 `eprintln!`，守护进程会走到；库应把错误交回调用方。
+- 改写时发现的既有缺陷（本批未修）：`cdp_reflink_finish` 在 curl 失败后仍记“reflink success”；`create_*_indexfile` / `create_*_bitmapfile` 文件已存在时 `close(-1)`；`qcow2.c` mmap 结果与 `NULL` 而非 `MAP_FAILED` 比较；`qcow2_write` 中 `!q->flag & ICS_WO` 运算符优先级错误；`raw_open` 打开失败泄漏句柄；`cdp_socket.c` `inet_pton` 返回 0 时打印过期 errno。
