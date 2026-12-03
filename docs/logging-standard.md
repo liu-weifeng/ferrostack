@@ -1,6 +1,6 @@
 # xvirt 日志规范与现状审查
 
-> 版本 v0.3（2026-12-03，v0.2 加 §3.2 批次 2，v0.3 加 §3.3 批次 3）。第一部分是全平台日志现状审查（20 个子仓，只读审查 + 关键结论抽查源码核实）；第二部分是日志规范；第三部分是整改计划与进度。
+> 版本 v0.4（2026-12-03，v0.2 加 §3.2 批次 2，v0.3 加 §3.3 批次 3，v0.4 加 §3.4 批次 4）。第一部分是全平台日志现状审查（20 个子仓，只读审查 + 关键结论抽查源码核实）；第二部分是日志规范；第三部分是整改计划与进度。
 > 文中行号对应审查时各子仓 HEAD，后续改动可能漂移。
 
 ## 1. 审查结论
@@ -120,7 +120,7 @@
 | 1 | 修复 §1.2 六处泄密 | 已改代码，未在测试机验证 |
 | 2 | 初始化与默认级别：ferrovirt、lictor、fulmard、petrel、legatus、kestrel 按 §2.1 / §2.2 改，unit 文件写明级别 | 已改代码，未编译、未在测试机验证 |
 | 3 | 失败日志：legatus 任务失败、lictor 失败返回与宽泛 except、petrel 副本写失败与 checksum、ferrovirt 回滚与状态写入 | 已改代码，未编译、未在测试机验证；§3.3 列出应改为返回错误的点 |
-| 4 | HA 可追溯：concilium 节点离线、STONITH、自隔离判定；日志写入线程安全 | 未开始 |
+| 4 | HA 可追溯：concilium 节点离线、STONITH、自隔离判定；日志写入线程安全 | 已改代码，gcc 语法检查通过（json-c 用桩头文件），未编译链接、未在测试机验证 |
 | 5 | cdp-recorder 锁与日志重写；cdp-agent / cdplog 引入级别 | 未开始 |
 | 6 | 上下文：ferrovirt span + request id；lictor op_id contextvar | 未开始 |
 | 7 | 限频、字段统一、审计通道 | 未开始 |
@@ -198,3 +198,18 @@ unit 文件写明级别：`xvirt-ferrovirt.service`（`RUST_LOG=info,sqlx=warn`�
 | lictor | `guest.py` 内存热加 `query-memory-devices` 失败 | 默认槽位 0，可能冲突 |
 
 **其他发现**：legatus iSCSI 的 CHAP 密码在 argv 上（未进日志，但 `/proc` 可见，§2.5.2）；petrel `cluster_multi` 动作在任务结果里返回 `auth_key`；lictor `network_util.py` 在 except 里 print（守护进程未加载该模块）。
+
+### 3.4 批次 4 改动（concilium）
+
+| 位置 | 改动 |
+|---|---|
+| `src/core/log.c` | 每条日志先拼成整行（上限 2 KB，超长截断加 `...`），再一次 `write(2)` 写出，多线程不再交错；消息里的换行换成空格。stderr 接 journald 时不带时间戳、行首加 `<N>` 优先级；写文件或终端时保留时间戳。日志文件打不开时提示并回落 stderr |
+| `src/daemon/stonith.c` | STONITH 全过程留痕：发起（node、BMC 地址、接口、超时）记 warn；关电指令被接受记 info（耗时）；确认断电记 warn（耗时、轮询次数）；指令失败或超时未确认记 error（耗时、最后一次电源状态）；无 IPMI 配置、找不到 ipmitool 也记录。不记 IPMI 用户口令 |
+| `src/daemon/membership.c` | 节点上线记 info、离线记 warn（原因 timeout / left / restarting、距上次心跳毫秒数、liveness 阈值）；witness 租约获得 / 丢失各记一条；自我隔离只在进入（状态、是否有法定人数、票数 / 多数派、持续无法定人数时长、dead_timeout）和解除时各记一条；cluster_meta（epoch、formed_once、cluster_id 等）持久化失败记 error；gossip 副本写入 CIB 失败记 error 并按 60 秒限频 |
+| `src/daemon/monitor.c` | 17 处资源状态写入、2 处本地隔离写入、fenced 标记读写、资源属性写入失败记 error；节点恢复在线清除 fenced 标记时记 info；自我隔离中强停资源失败原来每 250 ms 一条，改为首条 + 每 60 秒一条（带 `suppressed`） |
+| `src/daemon/witness.c` | witness 服务端把租约授予新持有者时记 warn（cluster、holder、term、上一个持有者、ttl）；租约状态持久化失败记 error |
+| `src/api/apiserver.c` | 资源写入、状态写入失败记 error |
+
+原有 `statemachine:`、`失去静态 quorum`、`STONITH: 已确认…/阻断接管` 等日志保留，与新日志一起可以还原“节点失联 → 失去法定人数 → 自我隔离 / STONITH → 接管”的时间线。
+
+**留给批次 7**：gossip / witness 帧 HMAC 校验失败仍是每帧一条（`membership.c`、`witness.c`）；concilium 既有日志为中文，未改。
