@@ -1,6 +1,6 @@
 # xvirt 日志规范与现状审查
 
-> 版本 v0.1（2026-12-03）。第一部分是全平台日志现状审查（20 个子仓，只读审查 + 关键结论抽查源码核实）；第二部分是日志规范；第三部分是整改计划与进度。
+> 版本 v0.2（2026-12-03，v0.2 加 §3.2 批次 2）。第一部分是全平台日志现状审查（20 个子仓，只读审查 + 关键结论抽查源码核实）；第二部分是日志规范；第三部分是整改计划与进度。
 > 文中行号对应审查时各子仓 HEAD，后续改动可能漂移。
 
 ## 1. 审查结论
@@ -118,7 +118,7 @@
 | 批次 | 内容 | 状态 |
 |---|---|---|
 | 1 | 修复 §1.2 六处泄密 | 已改代码，未在测试机验证 |
-| 2 | 初始化与默认级别：ferrovirt、lictor、fulmard、petrel、legatus、kestrel 按 §2.1 / §2.2 改，unit 文件写明级别 | 未开始 |
+| 2 | 初始化与默认级别：ferrovirt、lictor、fulmard、petrel、legatus、kestrel 按 §2.1 / §2.2 改，unit 文件写明级别 | 已改代码，未编译、未在测试机验证 |
 | 3 | 失败日志：legatus 任务失败、lictor 失败返回与宽泛 except、petrel 副本写失败与 checksum、ferrovirt 回滚与状态写入 | 未开始 |
 | 4 | HA 可追溯：concilium 节点离线、STONITH、自隔离判定；日志写入线程安全 | 未开始 |
 | 5 | cdp-recorder 锁与日志重写；cdp-agent / cdplog 引入级别 | 未开始 |
@@ -140,3 +140,30 @@
 - 各主机 `/var/log/lictor.log`：含 VNC 一次性密码（已过期）与文件传输 token（一次性），建议升级后清空或删除。
 - fledge 主机 journald：含 `default_answers_token`，**长期有效**。升级后应轮换令牌：从 `<ROOT>/settings.json` 删掉 `default_answers_token`（fledge 读取时会自动生成新值），重启 fledge 并重新下发 PXE 配置（apply），使旧令牌失效；再按现场策略清理旧 journald 日志（如 `journalctl --rotate` 后 `--vacuum-time`）。
 - 装机串口日志：同上，令牌重新生成后旧日志失效。
+
+### 3.2 批次 2 改动
+
+各服务启动时判断 stderr 是否由 systemd 接到 journald（`JOURNAL_STREAM` 与 fd 2 的 dev:ino 相同）：
+是则不带时间戳、不带颜色，行首加 `<N>` 优先级（error 3、warn 4、info 6、debug 7）；
+否则（终端、管道）保持带时间戳的格式，只有 stderr 是终端时才上色。
+
+| 仓 | 改动 | 级别变量与默认值 |
+|---|---|---|
+| ferrovirt | 新增 `src/journal_log.rs`；去掉默认的 `ferrovirt=debug`，不再输出线程名 | `RUST_LOG`，默认 `info,sqlx=warn` |
+| legatus | 新增 `crates/legatus/src/journal_log.rs`；变量写错时提示并回落默认值 | `LEGATUS_LOG`，默认 `info` |
+| petrel | `petrel-common` 新增 `journal_log` 模块，`init_tracing()` 改用它（各 bin 不用改）；OSD unit 生成器加 `Environment=RUST_LOG=info` | `RUST_LOG`，默认 `info` |
+| fulmar | fulmard 新增 `journal_log.rs`；原来 `from_default_env()` 无默认值、生产只输出 ERROR，现在默认 info | `RUST_LOG`，默认 `info` |
+| kestrel | kestreld 新增 `log.rs`，`log_error!` / `log_warn!` / `log_info!` / `log_debug!` 四级，整行一次写出；原 `log!` 15 处与 `main.rs` 4 处按级别改写 | `KESTREL_LOG`，默认 `info` |
+| lictor | `support/logger.py` 改写：写 stderr 交 journald，**不再写 `/var/log/lictor.log`**；traceback 每行都带优先级；`vm/host_shutdown.py` 也改用它 | `LICTOR_LOG`，默认 `INFO`（原来 DEBUG） |
+
+unit 文件写明级别：`xvirt-ferrovirt.service`（`RUST_LOG=info,sqlx=warn`）、`xvirt-lictor.service`（`LICTOR_LOG=info`）、
+`kestreld.service`（`KESTREL_LOG=info`）、`fulmard@.service`（`RUST_LOG=info`，放在 `EnvironmentFile=` 前面，配置文件里可覆盖）；
+`xvirt-legatus.service` 原来就有 `LEGATUS_LOG=info`。petrel-mon / petrel-agent 的 unit 不在仓库里（按部署文档手写），现场需自行加 `Environment=RUST_LOG=info`。
+
+**现场影响**：
+
+- lictor 日志改看 `journalctl -u xvirt-lictor`。旧的 `/var/log/lictor.log` 不再增长，可以按 §3.1 删除。
+- ferrovirt、lictor 默认不再输出 debug，日志量会明显下降；排障时临时改 unit 的级别变量（`systemctl edit`）再重启。
+- journald 里各服务的 error / warn 现在有正确优先级，可以用 `journalctl -p warning` 过滤。
+
+**未做（留给后续批次）**：`kestrel-store` 库里还有 5 处 `eprintln!`（库应经调用方记录，§2.6）；cdp-agent / cdplog-shipd / ublkd 的级别属于批次 5。
