@@ -1,6 +1,6 @@
 # xvirt 日志规范与现状审查
 
-> 版本 v0.2（2026-12-03，v0.2 加 §3.2 批次 2）。第一部分是全平台日志现状审查（20 个子仓，只读审查 + 关键结论抽查源码核实）；第二部分是日志规范；第三部分是整改计划与进度。
+> 版本 v0.3（2026-12-03，v0.2 加 §3.2 批次 2，v0.3 加 §3.3 批次 3）。第一部分是全平台日志现状审查（20 个子仓，只读审查 + 关键结论抽查源码核实）；第二部分是日志规范；第三部分是整改计划与进度。
 > 文中行号对应审查时各子仓 HEAD，后续改动可能漂移。
 
 ## 1. 审查结论
@@ -119,7 +119,7 @@
 |---|---|---|
 | 1 | 修复 §1.2 六处泄密 | 已改代码，未在测试机验证 |
 | 2 | 初始化与默认级别：ferrovirt、lictor、fulmard、petrel、legatus、kestrel 按 §2.1 / §2.2 改，unit 文件写明级别 | 已改代码，未编译、未在测试机验证 |
-| 3 | 失败日志：legatus 任务失败、lictor 失败返回与宽泛 except、petrel 副本写失败与 checksum、ferrovirt 回滚与状态写入 | 未开始 |
+| 3 | 失败日志：legatus 任务失败、lictor 失败返回与宽泛 except、petrel 副本写失败与 checksum、ferrovirt 回滚与状态写入 | 已改代码，未编译、未在测试机验证；§3.3 列出应改为返回错误的点 |
 | 4 | HA 可追溯：concilium 节点离线、STONITH、自隔离判定；日志写入线程安全 | 未开始 |
 | 5 | cdp-recorder 锁与日志重写；cdp-agent / cdplog 引入级别 | 未开始 |
 | 6 | 上下文：ferrovirt span + request id；lictor op_id contextvar | 未开始 |
@@ -167,3 +167,34 @@ unit 文件写明级别：`xvirt-ferrovirt.service`（`RUST_LOG=info,sqlx=warn`�
 - journald 里各服务的 error / warn 现在有正确优先级，可以用 `journalctl -p warning` 过滤。
 
 **未做（留给后续批次）**：`kestrel-store` 库里还有 5 处 `eprintln!`（库应经调用方记录，§2.6）；cdp-agent / cdplog-shipd / ublkd 的级别属于批次 5。
+
+### 3.3 批次 3 改动
+
+原则：只补日志，不改控制流（唯一例外见 lictor 直通设备一条）。错误放 `error` 字段，消息英文；循环、IO 路径上的失败按“首次 + 每 60 秒汇总（`suppressed`）+ 恢复”记录。
+
+| 仓 | 改动 |
+|---|---|
+| legatus | 任务失败在调度器统一记一条 warn（`task_uuid`、`action`、`elapsed_ms`、`code`、完整错误链，截断 4 KB），handler panic 记 error；每个任务建 `task` span，handler 内日志自动带 `task_uuid` / `action`。kestrel 连接：首次失败 warn、持续失败每 60 秒一条汇总、恢复 info。`petrel/cluster.rs` 等外部命令报错只带程序名和子命令、rc、截断 2 KB 并遮掉密钥的 stderr，不再带完整 argv。约 120 处被丢弃的回滚、持久化、外部命令结果改为 warn（`.output()` 改 `.run()` 只是让非 0 退出码变成可记录的错误，结果仍被忽略）。periodic 任务、memtier 策略写入、petrel watchdog 改为首次 + 汇总 + 恢复 |
+| lictor | operation 以 failed 结束时在调度器统一记一条 warn（`op_id`、`action`、`code`、`error_code`、截断后的错误），不记参数和结果；未预期异常带 traceback 记一次。`BLOCK_IO_ERROR` 按 (vm, device) 限频记 warning，`GUEST_PANICKED` 记 error。18 处静默的宽泛 except 补日志（热插拔回滚失败为 warning，其余 debug），迁移中 petrel-vhost 清理与镜像任务取消失败由 debug 升为 warning。**行为修复**：直通设备热移除只在 QEMU 明确返回 `DeviceNotFound` 时才认为设备已释放并解绑 PCI；超时、断连继续轮询，30 秒仍无法确认则报错且不解绑（原来任何异常都当作已删除，可能把客户机仍在用的设备还给主机） |
+| petrel | 新增 `petrel_common::log_limit::LOG_LIMITER`（按 key 首次 + 每 60 秒一条，带 `suppressed`）。副本写失败、EC 分片写失败、clone 失败记 warn；checksum / digest 不一致、scrub 不一致（逐条带期望与实际摘要、哪个副本、是否修复）、EC 有效分片不足 k、读路径 BlueStore 块校验失败记 error；OSD 租约过期自我隔离记 error、续上记 info；PG 健康变化、log replay、backfill 开始 / 结束 / 中断、Raft term / leader 变化记 info；ublk 每 IO 一条错误改为按（卷，操作，错误类型）限频；vhost 卷 IO 错误原来完全吞掉，现在限频记录。petrel-pg、petrel-bluestore、petrel-client 新增 `tracing` 依赖（`Cargo.lock` 手改，`--locked` 失败时执行 `cargo update -w`） |
+| ferrovirt | 新增 `src/log_ext.rs`（`LogExt::log_warn`）与 `dispatch::warn_if_failed`；98 处被丢弃的数据库写、回滚、主机调用改为记录：回滚失败与关键数据写入失败为 error，用户触发路径为 warn，对账循环每轮执行的写入暂为 debug（批次 7 改为首次 + 恢复） |
+
+**应改为返回错误的点（本批未改，待决定）**：
+
+| 仓 | 位置 | 问题 |
+|---|---|---|
+| legatus | `ensure_auth_key` / `gen_token` / `gen_uuid_v4` / hostid IV | 读 `/dev/urandom` 失败时生成全零或可预测的密钥 / token，**安全问题**，应直接失败 |
+| legatus | `aegis/nbd_export.rs` `persist` | 写失败后仍 rename，发布残缺文件 |
+| legatus | fulmar conf、cbt bitmap / sidecar、concilium `write_atomic`、`write_secret_file` | fsync 失败被忽略 |
+| legatus | memtier / petrel sidecar 删除、`remove_fstab_entry` | 删除失败导致 memtier 仍启用；fstab 非原子写 |
+| legatus | resource_plan apply | workqueue / irqbalance 写失败仍报告 applied |
+| legatus | create_vm nvram 复制、memtier backing `volume_create` | 失败被忽略 |
+| ferrovirt | `host_admin.rs` host_membership upsert | 失败后 sync_token 没存，之后每次对账都失败 |
+| ferrovirt | `enrollment.rs` `__self__` 行插入 | 失败后每次重启换一个 mgmt uuid |
+| ferrovirt | `storage_net.rs` 卷迁移后写 `petrel_pool_id` | 库里仍指向旧池，任务报成功 |
+| ferrovirt | `storage_net.rs` 建存储事务内的 zpool / LUN 关联 | 关联写失败事务照样提交 |
+| ferrovirt | `cluster_concilium.rs` assign_host 回滚、`vm_template.rs` is_template 回滚、`dvs_member.rs` uplink 重写 | 回滚 / 写入失败后库与实际不一致 |
+| lictor | `storage_migration.py` 失败路径 `block-job-cancel` | 取消失败时镜像任务可能还在写目标，operation 却报失败 |
+| lictor | `guest.py` 内存热加 `query-memory-devices` 失败 | 默认槽位 0，可能冲突 |
+
+**其他发现**：legatus iSCSI 的 CHAP 密码在 argv 上（未进日志，但 `/proc` 可见，§2.5.2）；petrel `cluster_multi` 动作在任务结果里返回 `auth_key`；lictor `network_util.py` 在 except 里 print（守护进程未加载该模块）。
