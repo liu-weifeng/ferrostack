@@ -183,7 +183,7 @@ unit 文件写明级别：`xvirt-ferrovirt.service`（`RUST_LOG=info,sqlx=warn`�
 
 | 仓 | 位置 | 问题 |
 |---|---|---|
-| legatus | `ensure_auth_key` / `gen_token` / `gen_uuid_v4` / hostid IV | 读 `/dev/urandom` 失败时生成全零或可预测的密钥 / token，**安全问题**，应直接失败 |
+| legatus | `ensure_auth_key` / `gen_token` / `gen_uuid_v4` / hostid IV | 读 `/dev/urandom` 失败时生成全零或可预测的密钥 / token，**安全问题**，应直接失败。**已改**：统一走 `modules/secrand::fill`，失败即返回错误（周期主机信息里 machine_code 置 null，ferrovirt 保留原值） |
 | legatus | `aegis/nbd_export.rs` `persist` | 写失败后仍 rename，发布残缺文件 |
 | legatus | fulmar conf、cbt bitmap / sidecar、concilium `write_atomic`、`write_secret_file` | fsync 失败被忽略 |
 | legatus | memtier / petrel sidecar 删除、`remove_fstab_entry` | 删除失败导致 memtier 仍启用；fstab 非原子写 |
@@ -276,7 +276,7 @@ unit 文件写明级别：`xvirt-ferrovirt.service`（`RUST_LOG=info,sqlx=warn`�
 
 ## 4. 整改后仍待处理
 
-- §3.3 列出的“应改为返回错误”的点（尤其 legatus 读 `/dev/urandom` 失败生成可预测密钥）。
+- §3.3 列出的“应改为返回错误”的点（legatus `/dev/urandom` 一项已改，其余未改）。
 - §3.5 列出的 cdp-recorder 既有缺陷（qcow2 mmap 判断、运算符优先级等）。
 - `libcdplog` 库内 2 处 `eprintln!`；kestrel-store 库内 5 处 `eprintln!`。
 - legatus iSCSI CHAP 密码在 argv 上；petrel `cluster_multi` 任务结果返回 `auth_key`；aegis-sdk 日志中的 NBD 导出名是否等同票据待确认。
