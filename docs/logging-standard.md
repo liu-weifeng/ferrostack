@@ -287,7 +287,7 @@ unit 文件写明级别：`xvirt-ferrovirt.service`（`RUST_LOG=info,sqlx=warn`�
 - §3.3 “应改为返回错误”的点已全部改完；同节末尾列出的范围外遗留项未改。
 - §3.5 列出的 cdp-recorder 既有缺陷：qcow2 两项已修（同时修了 `dirname` 改写 `q->path` 导致空间检查逐次上移到 `/`、写时复制读 backing 失败仍把未初始化缓冲区写进新簇、backing 文件名长度未校验可溢出 1024 字节数组、L2 表 / 缓冲区 / backing 句柄 / 打开失败的结构体泄漏）；其余四项也已修：`cdp_reflink_finish` curl 失败或 HTTP 非 2xx 时记 error 并返回 -1；`create_*` 标记文件已存在时直接返回 0，不再 `close(-1)`；`raw_open` 失败释放句柄并置 NULL；`backup_addr_init` 区分 `inet_pton` 返回 0 / -1，socket 创建失败或地址无效时直接返回，不再对 -1 调 `connect`。
 - `qcow2_open` 以 `ICS_WO` 打开时用 `O_WRONLY`，随后 `PROT_WRITE` mmap 必然失败（EACCES）；目前无调用方使用 `ICS_WO` 打开 qcow2，未改。
-- `libcdplog` 库内 2 处 `eprintln!`；kestrel-store 库内 5 处 `eprintln!`。
+- ~~`libcdplog` 库内 2 处、kestrel-store 库内 5 处 `eprintln!`~~：已改（2026-12-03）。两库各加 `diag` 模块（`set_sink` + 无宿主时整行写 stderr），kestreld / cdplog-shipd / cdplog-ublkd 启动时接到各自日志；时钟跳变为 warn，注册表 / 段损坏为 error；隔离损坏段时 rename 失败也会记录。
 - legatus iSCSI CHAP 密码在 argv 上；petrel `cluster_multi` 任务结果返回 `auth_key`；aegis-sdk 日志中的 NBD 导出名是否等同票据待确认。
 - ferrovirt 跨节点调用未沿用 HTTP 请求的 request_id。
 - 存量中文日志按 §2.7 随改动逐步替换。
