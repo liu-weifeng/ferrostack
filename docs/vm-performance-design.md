@@ -1,6 +1,6 @@
 # 虚拟机性能设计：配置、调度、动态隔离与性能用例
 
-> 版本：v0.2 设计稿（2026-12-07），未动代码。v0.2 按评审结论修订，见 §11「已拍板」。
+> 版本：v0.3（2026-12-07）。v0.2 按评审结论修订，见 §11「已拍板」；v0.3 记录 P0 前两项的实现，见 §10.1。
 > 关联文档：`resource-planning.md`（资源池、per-VM scope、放置控制器 §3.10）、`smart-numa-design.md`（自动 vNUMA）、
 > `fulmar-design.md`、`io-rate-limit-design.md`、`test-case-design.md`。
 > 关联需求：REQ-VM-014 vCPU 绑核、REQ-VM-019 大页内存、REQ-VM-027 IOThread 与多队列、REQ-VM-036 多队列、
@@ -726,6 +726,41 @@ fio 统一：直接 IO，io_uring 引擎，预热后测 60 秒。
 | **P2：动态增强** | 受控迁页器；份额补偿与配额；`halt_poll_ns` 与 C 状态按档位切换；预分配线程上下文；独占时暴露超线程拓扑；`perf_profile` 与页面 | P1 | 迁页器对大页、共享内存的行为需逐项验证 |
 | **P3：极限项** | Fulmar 自适应轮询与轮询核；多 iothread 高性能盘；自动 vNUMA（smart-numa）；RDT 分配 | P2 | Fulmar 本身尚未完成验证 |
 | **后续** | OVS-DPDK、vDPA、Fulmar 零拷贝导出、Petrel OSD io_uring | — | — |
+
+### 10.1 实现状态
+
+| 项 | 状态 | 落在哪 |
+|---|---|---|
+| vhost-net + 多队列默认开（REQ-VM-088） | 代码已写（2026-12-07），只做了语法检查，未编译、未跑单测、未实机验证 | lictor `support/netdp.py`（规则唯一出处），冷启动 `qemu_command._build_interface`、热插 `guest._nic_attach_live`、迁移导出 `migration.migrate_export` |
+| 磁盘高性能模式（REQ-VM-087） | 同上 | ferrovirt `vm_qos::normalize_disk_perf` + `vm_disk.perf` 列；legatus `xml_builder::build_disk`；lictor `support/diskperf.py`；xvirt-client 新建 / 编辑虚拟机的磁盘表单 |
+| P0 其余（OVS MTU、网桥不进 iptables、调速器、嵌套测试环境、用例框架） | 未开始 | — |
+
+实现时定下来的细节（设计正文没写到的）：
+
+**虚拟网卡**
+
+- 配置语义：网卡没有 `<driver>` = 默认（vhost-net，队列数 min(vCPU 数, 8)）；`name='vhost' queues=N` = 指定队列数；
+  `name='qemu'` = 旧数据面（用户态、单队列、默认环大小），启动参数与改动前逐项一致。
+- 客户机可见的属性（`mq`、`vectors = 2×队列数 + 2`、`rx_queue_size = 1024`）只由配置决定；`vhost` 是宿主机本地的加速方式。
+  本机没有 `/dev/vhost-net` 时只少 `vhost=on`，其余不变，所以仍能和有 vhost-net 的主机互相迁移。
+  运维开关：lictor 环境变量 `XVIRT_VHOST_NET=off` 强制走用户态。
+- 升级兼容：升级前拉起的虚拟机是旧数据面，在线迁移到新版本主机时目的端不能按新默认起设备。做法是每台运行中的虚拟机
+  有一份运行记录 `/run/xvirt/netdp-<uuid>.json`（每块网卡实际的数据面），源端导出配置时逐网卡写死：记录里有的写
+  `name='vhost' queues=N`，没有记录的（旧版本拉起）写 `name='qemu'`。这类虚拟机关机再开机后才用上新数据面。
+- 限速不用改：tap 根上的 htb 对所有发送队列统一整形，入向 police 本来就是设备级的。
+- 热插的网卡与冷启动用同一条规则，重启后重建的设备与热插出来的一致。
+
+**磁盘高性能模式**
+
+- 字段：磁盘的 `perf = {mode: "on", iothreads?: 1–4, queues?: 1–16}`，关 = `null`。接口上传 `{}` 或 `mode: "off"` 即关闭。
+  配置文件里是 `<driver … perf='on' iothreads='N' queues='N'/>`。
+- 开启后每块盘：`-object iothread`（id `iothread-<盘别名>-<序号>`）；1 个线程用 `iothread=`，多个用 `iothread-vq-mapping`
+  把队列轮流分给各线程；`num-queues` 缺省 min(vCPU 数, 8)；协议节点 `aio=io_uring`。IO 线程数不会超过队列数。
+- io_uring 回退：内核 `io_uring_disabled` 非 0 时保持磁盘原来配置的 IO 模式，其余照常。
+- 校验在管理面：只有 virtio 总线的普通磁盘能开，光驱、Petrel 盘、其他总线直接拒绝；页面上对应置灰并写明原因。
+- 生效时机：已有磁盘改这项只落库，关机再开机后生效（页面有提示）；运行中新加的磁盘按所选配置直接热插，拔盘时回收它的 IO 线程。
+- 关的时候不产出任何参数，启动参数与没有这项功能时一致（单测 `test_off_is_identical_to_no_perf_field`）。
+- Fulmar 盘可以开（IO 线程与队列数生效，协议节点没有 `aio` 项）。它与自研块功能（CBT、快照、CDP）的兼容仍按 PERF-DSK-14 验证，未验。
 
 ---
 
