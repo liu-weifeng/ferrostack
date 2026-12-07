@@ -1,6 +1,6 @@
 # 虚拟机性能设计：配置、调度、动态隔离与性能用例
 
-> 版本：v0.5（2026-12-07）。v0.2 按评审结论修订，见 §11「已拍板」；v0.3、v0.4 记录 P0 的实现，v0.5 记录 P1 的实现，见 §10.1、§10.2。
+> 版本：v0.6（2026-12-07）。v0.2 按评审结论修订，见 §11「已拍板」；v0.3、v0.4 记录 P0 的实现，v0.5、v0.6 记录 P1 的实现，见 §10.1、§10.2。
 > 关联文档：`resource-planning.md`（资源池、per-VM scope、放置控制器 §3.10）、`smart-numa-design.md`（自动 vNUMA）、
 > `fulmar-design.md`、`io-rate-limit-design.md`、`test-case-design.md`。
 > 关联需求：REQ-VM-014 vCPU 绑核、REQ-VM-019 大页内存、REQ-VM-027 IOThread 与多队列、REQ-VM-036 多队列、
@@ -814,21 +814,24 @@ fio 统一：直接 IO，io_uring 引擎，预热后测 60 秒。
 
 ### 10.2 P1 实现状态（线程落位、控制器移植）
 
-全部是 2026-12-07 写的代码：**没有编译、没有跑单元测试、没有在任何主机上验证**（开发机不编译不测试；Python 与脚本做了语法检查，
-Rust 只做了括号配对检查）。嵌套多 NUMA 环境还没搭，这一批改动的验证全部依赖它。
+全部是 2026-12-07 写的代码：**没有编译、没有跑单元测试、没有在任何主机上验证**（开发机不编译不测试；Python、JSX 与脚本做了语法检查，
+Rust 只做了括号配对检查；当天 CI 的代码源不可达，跑出来的是旧代码，不算数）。嵌套多 NUMA 环境还没搭，这一批改动的验证全部依赖它。
 
 | 项 | 状态 | 落在哪 |
 |---|---|---|
-| IO 伴随核（REQ-RES-021 AC-1） | 代码已写 | legatus `resource_plan/plan.rs`：`io_companion()`、`fill_io_companion()`；落地资源规划时写进缓存 `pools.vm.io_companion` |
+| IO 伴随核（REQ-RES-021 AC-1） | 代码已写，含界面编辑与服务端校验 | legatus `resource_plan/plan.rs`：`io_companion()`、`fill_io_companion()`、校验项 `io_companion_invalid` / `io_companion_dedicated`；xvirt-client 资源规划页「IO 伴随核」卡片 |
 | scope 内线程落位（AC-2、AC-4） | 代码已写 | lictor `support/placement.py`：`io_companion_cpus`、`place_aux_threads`、`release_aux_threads`、`classify_threads`；开机后、改放置后、网卡 / 磁盘热插后各调一次 |
-| `petrel-vhost` 进 scope（AC-3） | 代码已写 | lictor `guest._adopt_petrel_helpers`（开机后与热插 Petrel 盘后迁入）、`placement.release_stale_scope`（开机前清残留） |
-| `petrel-vhost` 线程模型 | 部分：每队列一个事件线程、请求执行线程数有界；**未做** `EVENT_IDX` 与忙轮询 | petrel `bins/petrel-vhost`：`queues_per_thread`、`--runtime-threads`、`--queue-threads` |
-| 物理网卡中断亲和（REQ-NET-025 AC-1） | 代码已写；**未做**队列数与环大小 | legatus `host/numa_io.rs`，周期任务 `host.numa_io`（60 秒） |
+| `petrel-vhost` 进 scope（AC-3） | 代码已写 | lictor `guest._adopt_petrel_helpers`、`placement.release_stale_scope` |
+| `petrel-vhost` 线程模型与通知 | 代码已写：每队列一个事件线程、请求执行线程数有界、协商 `EVENT_IDX`、可选忙轮询（默认关） | petrel `bins/petrel-vhost`：`--queue-threads`、`--runtime-threads`、`--event-idx on\|off`、`--poll-us` |
+| 物理网卡中断亲和与发送队列选核（REQ-NET-025 AC-1） | 代码已写，默认开 | legatus `host/numa_io.rs`，周期任务 `host.numa_io`（60 秒） |
+| 物理网卡队列数与环大小 | 代码已写，**默认关**（改这两项多数驱动会让链路闪断） | 同上，`LEGATUS_NIC_QUEUE_TUNING=on` 开启 |
 | 虚拟交换机的上联口节点（REQ-NET-025 AC-4） | 代码已写，记录在主机本地，**没有进管理中心数据库** | 同上，`/run/xvirt/bridge-numa.json` |
-| 求解 / 对比 / 执行（REQ-RES-020 AC-1、AC-2、AC-4～AC-6） | 代码已写 | legatus `resource_plan/placement.rs`：`solve`、`diff_actions`、`tick`；周期任务 `placement.controller`（30 秒） |
-| 开机前准入（REQ-RES-020 AC-3） | 代码已写，**只覆盖本机直接启动**（见下） | legatus `placement::admit`、`vm.rs::admit_before_start`；接口 `placement_admit` |
-| 选节点打分 | 部分：设备亲和（网卡所在交换机的上联口节点）+ 内存占用；**未含**直通设备 / 主盘 NVMe 节点、内存带宽、运行队列延迟 | `solve` 里的 `by_score` |
-| fulmard 进资源规划 | **未做** | — |
+| fulmard 进资源规划 | 代码已写（事件模式）；轮询模式与隔离轮询核属 P3 | legatus `resource_plan/apply.rs`：`apply_fulmard_dropins` |
+| 求解 / 对比 / 执行（REQ-RES-020 AC-1、AC-2、AC-4～AC-6） | 代码已写 | legatus `resource_plan/placement.rs`：`solve_with_load`、`diff_actions`、`tick`；周期任务 `placement.controller`（30 秒） |
+| 开机前准入（REQ-RES-020 AC-3） | 代码已写，覆盖全部启动路径 | lictor `placement.admit_before_launch`（起 QEMU 之前问 legatus）；legatus `placement::admit`、接口 `placement_admit` |
+| 选节点打分 | 代码已写：设备亲和（网卡所在交换机的上联口节点、所属数据存储的盘所在节点）、直通设备硬约束、内存占用、实测负载 | `solve_with_load` 里的 `by_score`；`resource_plan/health.rs` |
+| 节点健康与 RDT 监控 | 代码已写（从旧 Python 实现移植） | legatus `resource_plan/health.rs` |
+| 暂停条件 | 资源规划应用中、在线迁移、**快照**、内存分层下刷 | legatus `placement::pause_reason_with`；lictor `lifecycle_guard.snapshot_marker` |
 | 新动作类型 | 只做了 `io_affinity`；`quota`、`mem_move`、`host_knob` 属 P2 / P3 | — |
 
 实现时定下来的细节：
@@ -838,9 +841,11 @@ Rust 只做了括号配对检查）。嵌套多 NUMA 环境还没搭，这一批
 - 默认值：节点在虚拟机共享池里的物理核数 ≥ 32 留 2 个核，≥ 4 留 1 个，不足 4 个不留（小主机再扣一个核就没法独占了）。
   取该节点共享池里编号最小的整核。
 - 伴随核仍属于虚拟机共享池：B / C 级虚拟机的 vCPU 可以用它，只是不拿去做独占分配。
-- 显式配置写 `pools.vm.io_companion = {"node0": [1, 17], …}`，只认「属于该节点且在共享池里」的 CPU。
+- 显式配置写 `pools.vm.io_companion = {"node0": [1, 17], …}`，只认「属于该节点且整核都在共享池里」的 CPU。
   落地时自动填进缓存的那份带 `io_companion_auto: true` 标记，不算显式配置，池变了会重新推。
-  **界面上还没有编辑入口**，目前只能走默认值或直接改规划 JSON。
+- 界面：资源规划页每个节点一行，可选「自动」或「手动」并输入 CPU 列表；全部节点都是自动时提交的规划里不带这一项。
+  前端与 legatus 各校验一次：CPU 不在该节点或不在共享池内是阻塞项；与运行中虚拟机的独占核重叠是警告。
+  前端复制了一份默认规则用于预览，legatus 改规则时要同步。手动输入不强制超线程成对。
 
 **线程落位**
 
@@ -855,36 +860,69 @@ Rust 只做了括号配对检查）。嵌套多 NUMA 环境还没搭，这一批
 - `petrel-vhost` 在 QEMU 之前由 lictor 拉起，只能启动后写 `cgroup.procs` 迁入。副作用：QEMU 异常退出后 scope 因为还有
   `petrel-vhost` 而不会自己消失，所以开机前多一步——同名 scope 里没有 QEMU 就整个停掉。它的内存从此计入虚拟机的 scope。
 
-**物理网卡中断与交换机节点**
+**`petrel-vhost` 通知**
 
-- 目标 CPU = 网卡所在节点的系统池 CPU ∪ 该节点伴随核。只处理虚拟交换机的上联口（含 bond 成员）；主机没有资源规划时不做。
+- 默认协商 `EVENT_IDX`：处理队列时先关通知、收空后重开并复查；完成请求后只在客户机需要时才通知。`--event-idx off` 回到旧行为。
+- 忙轮询 `--poll-us N`（默认 0 = 关，上限 1000）：本次唤醒处理过请求后，再空转至多 N 微秒才重新开通知。
+  全部队列共用一个线程（`--queue-threads single`）时，一个队列轮询会挡住其它队列。
+- **滚动升级期间的在线迁移**：`EVENT_IDX` 是客户机可见的特性。从新版本主机迁到还没升级的主机，目的端的旧 `petrel-vhost`
+  不提供这一位，迁移会因特性不一致失败；反方向没有问题。要么先升级完再迁移，要么升级期间给新主机加 `--event-idx off`
+  （lictor 目前没有传这个参数的入口）。
+- 这部分对 `vhost-user-backend` 0.22 / `virtio-queue` 0.17 的用法（`disable_notification`、`enable_notification`、`needs_notification`、
+  框架代后端设置队列的 `EVENT_IDX`）没有对照源码，是第一次编译和联调时最可能出问题的地方：用法不对时客户机 IO 会挂住。
+
+**物理网卡与交换机节点**
+
+- 中断目标 CPU = 网卡所在节点的系统池 CPU ∪ 该节点伴随核。只处理虚拟交换机的上联口（含 bond 成员）；主机没有资源规划时不做。
+- 发送队列选核（XPS）：每个发送队列映射到同一组 CPU 里的一个，按队列号轮转。单队列网卡不动。
 - 网卡节点读 `/sys/class/net/<网卡>/device/numa_node`，为 -1 或读不到的跳过（单节点主机、多数虚拟网卡）。
-- **回退手段**：第一次改某个中断前把原值记到 `/run/xvirt/nic-irq-affinity.json`；legatus 环境变量
-  `LEGATUS_NIC_IRQ_AFFINITY=off` 后下一轮按记录写回并删除记录。记录在 `/run` 下，主机重启后中断本来就回到默认。
+- **回退手段**：第一次改某个中断或发送队列前把原值记到 `/run/xvirt/nic-irq-affinity.json`；legatus 环境变量
+  `LEGATUS_NIC_IRQ_AFFINITY=off` 后下一轮按记录写回并删除记录。记录在 `/run` 下，主机重启后本来就回到默认。
+- 队列数 = min(该节点目标 CPU 数, 16, 网卡上限)，收发环调到网卡上限（封顶 4096，只增不减）。**默认不做**：
+  `ethtool -L` / `-G` 在多数驱动上会重置链路，上联口可能同时承载管理网与存储网。`LEGATUS_NIC_QUEUE_TUNING=on` 开启；
+  原值记在 `/run/xvirt/nic-queue-orig.json`，去掉开关后下一轮写回。是否默认开，等真机上量过链路闪断的影响再定。
 - 与 irqbalance 并存时两边会互相改；本模块每 60 秒设回一次。长期方案是在 irqbalance 里排除这些中断，未做。
 - 上联口分属多个节点的交换机，取上联网卡数最多的节点，并列取编号小的。
+
+**fulmard**
+
+- 每个 fulmar 数据存储的 `fulmard@<段>` 写 drop-in：归入 `virt.slice`；能确定盘所在节点、且虚拟化服务池在该节点有 CPU 时，
+  加 `AllowedCPUs` 把它的线程限定在这些 CPU 上。盘是多路径等虚拟设备、或单节点主机时不限定。
+- 落地资源规划时只写 drop-in，不重启 fulmard（重启等于数据存储掉线），结果里标「重启后生效」；已经在 `virt.slice` 里的，CPU 范围当场生效。
+- 轮询模式占用隔离轮询核、自适应轮询属 P3，未做。
 
 **控制器**
 
 - `auto_placement.mode` 的取值沿用界面已有的 `apply` / `advise`，默认从 `advise` 改为 `apply`（即「自动执行」）；
   总开关 `auto_placement.enabled` 默认仍是关。已经保存过规划的主机保留它原来存的值。
-- 新增参数：`max_actions_per_tick`（默认 8）、`device_affinity_weight`（默认 0.15）。
-- 暂停条件：资源规划正在应用、主机上有在线迁移标记、内存分层处于下刷档。**快照期间暂停没有做**（主机上没有快照进行中的标记可查）。
+- 新增参数：`max_actions_per_tick`（默认 8）、`device_affinity_weight`（默认 0.15）、`load_weight`（默认 0.3）。
+- 暂停条件：资源规划正在应用、主机上有在线迁移标记、有虚拟机正在做快照、内存分层处于下刷档。
+  快照标记是 lictor 在创建 / 恢复快照期间写的 `/run/xvirt/snapshot-<虚拟机>`；超过 6 小时的标记视为 lictor 异常退出的残留，不再据此暂停。
 - 份额调整与 `io_affinity` 不受冷却限制（无扰动）；改形态的动作才进冷却。换节点每拍最多一次。
-- 设备亲和只影响「新选节点」：已绑定节点的虚拟机优先留在原节点，不会单为设备亲和触发换节点。
-  两个节点内存占用比相差超过 `device_affinity_weight`（15 个百分点）时负载压过亲和。
-- 开机前准入挂在 legatus 的 `start_vm` 上（转给 lictor 之前把结果写进放置文件），而不是设计正文说的「lictor 反向同步询问」——
-  lictor 到 legatus 目前没有调用通道。后果：**高可用托管的虚拟机**（由集群资源管理器直接拉起）和**在线迁移目的端**不经过准入，
-  启动后等稳定期（默认 120 秒）再由控制环收编，存在「先浮动再调整」的窗口。准入失败不拦开机。
+- 选节点打分 = `device_affinity_weight` × 设备亲和 − 节点内存占用比 − `load_weight` × 节点实测负载。
+  设备亲和：虚拟机网卡所在交换机的上联口节点，或它所属数据存储的盘所在节点（fulmar 数据存储按其配置的盘）。
+  实测负载：该节点 CPU 忙比、运行队列延迟（每次调度平均排队 1 毫秒记满分）、内存带宽份额三者取大；带宽只在全机带宽超过 1 GiB/s 且主机有 RDT 时参与。
+- 打分只影响「新选节点」：已绑定节点的虚拟机优先留在原节点，不会单为设备亲和或负载触发换节点。
+- 直通设备（含 VF）所在节点是硬约束：只在设备节点里选，设备节点内存放不下就不给目标、保持现状，不会浮动或换到别的节点。
+  带直通设备的虚拟机运行中仍是强制固定、控制器不动它；只有开机前准入会按设备节点给它定一次落点。
+  设计正文 §6.3 说的「准入失败则拒绝启动」没有做，准入不成功时按原有放置启动。
+- **开机前准入**按设计正文实现：lictor 在起 QEMU 之前向本机 legatus 同步要一次落点（3 秒超时），所以管理中心下发的启动、
+  高可用资源管理器拉起、在线迁移目的端都经过准入。拿不到（legatus 没起、总开关没开、控制器暂停、超时）就按现有放置启动，不拦开机。
+  lictor 环境变量 `XVIRT_PLACEMENT_ADMIT=off` 关闭；legatus 的地址用 `XVIRT_LEGATUS_ENDPOINT`（默认 `tcp://127.0.0.1:5556`）。
+- 在线迁移目的端：共享数据存储上放置文件与源端是同一个，源端虚拟机还在跑，所以只算不写；结果暂存在
+  `/run/xvirt/placement-incoming-<虚拟机>.json`，迁移完成时才并进放置文件，失败或回滚时丢弃。目的端自己的准入不因主机上的迁移标记而被拒。
 - 准入只为这一台求解，其余运行中的虚拟机按当前放置占位，不会被挪动。
-- 相对旧 Python 实现没有移植的：节点健康分、RDT 监控组对账、按虚拟机的运行队列延迟采样（这些是观测项，不影响动作）。
+- 节点健康（忙比、运行队列延迟、内存占用、远端访存、内存溢出与回收速率，取最差一项）每拍合成一次并随状态接口返回；
+  RDT 监控组每拍对账（给运行中的虚拟机建组、关机的删组）。legatus 不主动挂载 resctrl，没挂载时带宽类数据为空。
+  这些是观测项，除了上面的负载项之外不影响动作。
 
 **单元测试与用例**
 
-- legatus：`placement.rs` 6 条（伴随核默认值与显式配置、宽裕档整核独占且避开伴随核、紧张档释放与份额、只差伴随核 / 只差份额的动作、
-  设备亲和与负载的取舍、固定虚拟机占位与小主机回落），`numa_io.rs` 2 条。lictor：`tests/test_placement_threads.py`。petrel：1 条。
-- 阶段 80 新增 3 条行为用例（门控）：`perf.io_companion_plan`、`perf.thread_placement`、`perf.nic_irq_affinity`，
-  已登记并关联 REQ-RES-021 AC-1 / AC-2 / AC-4、REQ-NET-025 AC-1 / AC-4。REQ-RES-020 的控制器行为还没有自动化用例。
+- legatus：`placement.rs` 10 条、`health.rs` 6 条、`numa_io.rs` 5 条、`plan.rs` 1 条、`apply.rs` 2 条。
+  lictor：`tests/test_placement_threads.py`、`tests/test_placement_admission.py`。petrel：`tests.rs` 新增 8 条、`main_test.rs` 共 3 条。
+- 阶段 80 行为用例（门控）共 6 条：`perf.io_companion_plan`、`perf.thread_placement`、`perf.nic_irq_affinity`（REQ-RES-021、REQ-NET-025）；
+  `perf.placement_controller_status`、`perf.placement_admission`、`perf.placement_pause_and_fixed`（REQ-RES-020 AC-1、AC-3、AC-4、AC-5）。
+  都已在 Cairn 登记并关联验收项。REQ-RES-020 的 AC-2（逐级降级与升回）和 AC-6（不抖动）需要多台虚拟机压到阈值，还没有用例。
 
 ## 11. 风险与待确认
 
