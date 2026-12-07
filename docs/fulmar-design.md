@@ -140,7 +140,16 @@ A 是基线：一次 4K memcpy < 1µs，1MB 约 50–100µs 但大块 IO 本身�
 
 - 每个客户端进程连接 `fulmard` 时协商一块 hugepage 共享内存：**每 vCPU 线程或每 QEMU iothread 一对 SQ/CQ**（无锁 SPSC），加一片 bounce 缓冲池（按 4K / 64K / 1M 三档 slab）。
 - 请求：`{op, fh, offset, len, iov(环内偏移), flags(FUA/…), tag}`；完成：`{tag, status, bytes}`。
-- 通知：默认 `fulmard` reactor 忙轮询环；客户端侧忙轮询可选（`poll-us` 自适应：先轮询 N µs 再退到 eventfd），和 memtier 的 `busy-poll` / `io-poll` 旋钮口径一致。
+- 通知：`fulmard --notify event|adaptive|poll`，默认 `event`。
+  - `event`：IO 线程空闲即阻塞在各会话的门铃 eventfd 上。门铃是电平触发的，「收割为空 → 进入等待」之间客户端提交并敲门铃不会丢唤醒；
+    等待带 1–10 ms 超时只是给限速（第十节）到点重试用的上界，不是轮询周期。
+  - `adaptive`：处理过请求后继续忙轮询，连续空闲超过 `--poll-us`（默认 50 微秒，上限 1000；0 等同 `event`）才退回等门铃。
+    有 IO 时省掉一次 eventfd 唤醒，空闲时不占核。落盘仍是中断驱动（不开 io_uring 提交轮询）。
+  - `poll`：常驻忙轮询并打开 io_uring 提交轮询，每个 IO 线程占满一个核，只配隔离轮询核使用（`vm-performance-design.md` §7.3）。
+  - 客户端侧：libfulmar 提供只读的 `fulmar_has_completions()`；QEMU 块驱动把它接到完成通知句柄的 `io_poll` 钩子上，
+    iothread 的自适应轮询（`poll-max-ns`）期间直接看完成环，不等 eventfd。`poll-max-ns=0` 时退回纯事件通知。
+    客户端每批提交仍然无条件敲门铃（没有「服务端正在轮询则免敲」的抑制位），所以 `adaptive` / `poll` 下提交侧还有一次 eventfd 写。
+  - `adaptive` 模式与 QEMU 侧轮询钩子：代码已写，**未编译、未验证**。
 - NUMA：环与 bounce 缓冲分配在客户端所在 NUMA 节点；`fulmard` 每 NUMA 节点至少一个 IO 线程；轮询模式下独占核，从资源规划的 `spdk` 池划拨（建议改称存储池），eventfd 模式不独占核。
 - 安全：unix socket 传 memfd，`fulmard` 校验每个 iov 落在该客户端自己的环区间内。
 
