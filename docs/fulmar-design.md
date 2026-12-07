@@ -148,7 +148,11 @@ A 是基线：一次 4K memcpy < 1µs，1MB 约 50–100µs 但大块 IO 本身�
   - `poll`：常驻忙轮询并打开 io_uring 提交轮询，每个 IO 线程占满一个核，只配隔离轮询核使用（`vm-performance-design.md` §7.3）。
   - 客户端侧：libfulmar 提供只读的 `fulmar_has_completions()`；QEMU 块驱动把它接到完成通知句柄的 `io_poll` 钩子上，
     iothread 的自适应轮询（`poll-max-ns`）期间直接看完成环，不等 eventfd。`poll-max-ns=0` 时退回纯事件通知。
-    客户端每批提交仍然无条件敲门铃（没有「服务端正在轮询则免敲」的抑制位），所以 `adaptive` / `poll` 下提交侧还有一次 eventfd 写。
+  - 提交侧门铃抑制：环头里有一个「服务端正在忙轮询」标志（`srv_polling`，占原来的填充字节，头大小和各游标偏移不变）。
+    IO 线程在 `adaptive` 的忙轮询窗口内和 `poll` 模式下置位，客户端推完提交条目后看到它非 0 就不写门铃 eventfd。
+    不丢唤醒的约定：服务端去睡之前先清标志、再收割一遍提交环才真的睡；客户端先发布 `sq_tail`、过一个全屏障再读标志。
+    旧版本两端都把这几个字节当 0（旧客户端照常敲门铃，旧服务端从不置位），新旧混用行为与以前一致，环 ABI 版本不变。
+    `event` 模式不置位，行为不变。
   - `adaptive` 模式与 QEMU 侧轮询钩子：代码已写，**未编译、未验证**。
 - NUMA：环与 bounce 缓冲分配在客户端所在 NUMA 节点；`fulmard` 每 NUMA 节点至少一个 IO 线程；轮询模式下独占核，从资源规划的 `spdk` 池划拨（建议改称存储池），eventfd 模式不独占核。
 - 安全：unix socket 传 memfd，`fulmard` 校验每个 iov 落在该客户端自己的环区间内。
