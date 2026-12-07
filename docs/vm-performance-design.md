@@ -1,6 +1,6 @@
 # 虚拟机性能设计：配置、调度、动态隔离与性能用例
 
-> 版本：v0.3（2026-12-07）。v0.2 按评审结论修订，见 §11「已拍板」；v0.3 记录 P0 前两项的实现，见 §10.1。
+> 版本：v0.4（2026-12-07）。v0.2 按评审结论修订，见 §11「已拍板」；v0.3、v0.4 记录 P0 的实现，见 §10.1。
 > 关联文档：`resource-planning.md`（资源池、per-VM scope、放置控制器 §3.10）、`smart-numa-design.md`（自动 vNUMA）、
 > `fulmar-design.md`、`io-rate-limit-design.md`、`test-case-design.md`。
 > 关联需求：REQ-VM-014 vCPU 绑核、REQ-VM-019 大页内存、REQ-VM-027 IOThread 与多队列、REQ-VM-036 多队列、
@@ -733,7 +733,11 @@ fio 统一：直接 IO，io_uring 引擎，预热后测 60 秒。
 |---|---|---|
 | vhost-net + 多队列默认开（REQ-VM-088） | 代码已写（2026-12-07），只做了语法检查，未编译、未跑单测、未实机验证 | lictor `support/netdp.py`（规则唯一出处），冷启动 `qemu_command._build_interface`、热插 `guest._nic_attach_live`、迁移导出 `migration.migrate_export` |
 | 磁盘高性能模式（REQ-VM-087） | 同上 | ferrovirt `vm_qos::normalize_disk_perf` + `vm_disk.perf` 列；legatus `xml_builder::build_disk`；lictor `support/diskperf.py`；xvirt-client 新建 / 编辑虚拟机的磁盘表单 |
-| P0 其余（OVS MTU、网桥不进 iptables、调速器、嵌套测试环境、用例框架） | 未开始 | — |
+| MTU 一致（REQ-NET-025 AC-2） | 代码已写，未编译、未实机验证 | legatus `network/bridge.rs`：OVS 对上联口与内部端口设 `mtu_request`，Linux bridge 的上联口连接同步设 MTU；lictor `_setup_taps`：tap 的 MTU 跟所接的桥 |
+| 网桥流量不进 iptables（REQ-NET-025 AC-3）、调速器 `performance` | 同上 | legatus `host/tuning.rs`，周期任务 `host.tuning`（60 秒对账一次） |
+| 嵌套多 NUMA 测试主机 | 启动脚本已写，**环境未搭**（外层主机未定，§11 待确认 5） | xvirt-autotest `tools/nested_numa_host.py` |
+| 性能用例框架与基线类用例（REQ-RES-023） | 代码已写，未在任何环境跑过 | xvirt-autotest `autotest/framework/perf.py`、`autotest/cases/stage_80_perf.py`（阶段 80 `perf`，8 条，全部门控）、`tools/build_perf_guest_image.sh` |
+| P0 未做的 | — | REQ-NET-025 AC-1（物理网卡中断亲和，属 P1 线程落位）、AC-4（桥的 NUMA 标签，属 P1 控制器打分）；OVS 处理线程数；§9 里 P0 基线之外的用例 |
 
 实现时定下来的细节（设计正文没写到的）：
 
@@ -761,6 +765,50 @@ fio 统一：直接 IO，io_uring 引擎，预热后测 60 秒。
 - 生效时机：已有磁盘改这项只落库，关机再开机后生效（页面有提示）；运行中新加的磁盘按所选配置直接热插，拔盘时回收它的 IO 线程。
 - 关的时候不产出任何参数，启动参数与没有这项功能时一致（单测 `test_off_is_identical_to_no_perf_field`）。
 - Fulmar 盘可以开（IO 线程与队列数生效，协议节点没有 `aio` 项）。它与自研块功能（CBT、快照、CDP）的兼容仍按 PERF-DSK-14 验证，未验。
+
+**宿主机调优与 MTU**
+
+- 调速器和网桥防火墙钩子放在 legatus 的周期任务里，而不是资源规划的落地流程里：资源规划要用户下发才执行，
+  这两项每台主机都要有。只写 sysfs / procfs，不起外部命令；被别的工具改回去，下一轮会再设回来。
+- 没有 cpufreq 的环境（多数虚拟机，包括嵌套测试主机）跳过调速器；`br_netfilter` 没加载时三个开关不存在，跳过。
+- 开关（legatus 环境变量）：`LEGATUS_HOST_TUNING=off` 整体关闭；`LEGATUS_KEEP_BRIDGE_NF=1` 保留网桥防火墙钩子
+  （主机上另有依赖它的软件时用）；`LEGATUS_CPU_GOVERNOR=<名字>` 换调速器，`keep` 表示不管。
+- OVS 的 MTU 以前不生效的原因：OVS 网桥的 MTU 取所有端口的最小值，`ip link set mtu` 会被 ovs-vswitchd 改回去。
+  现在写 ovsdb 的 `mtu_request`（重启后仍在），同时把 NetworkManager 那一侧的连接也设上。设不上则建桥失败并回滚。
+- Linux bridge 以前只设了网桥自己的 MTU，上联口还是 1500，巨帧同样不通；现在上联口的连接一并设。
+- **只在新建虚拟交换机时生效**。已有交换机改 MTU 目前没有下发路径，存量 OVS 交换机要重建或手工设 `mtu_request`。
+- tap 的 MTU 在创建时读所接网桥的当前值；网桥之后再改 MTU，已运行虚拟机的 tap 不会跟着变。
+
+**性能用例（阶段 80）**
+
+| 用例 | 类别 | 对应 |
+|---|---|---|
+| `perf.host_tuning` | 行为 | REQ-NET-025 AC-3、调速器 |
+| `perf.net_vhost_multiqueue` | 行为 | REQ-VM-088 AC-1 / AC-2、REQ-NET-025 AC-2（tap 部分）；PERF-NET-06 / 07 / 14 的行为部分 |
+| `perf.disk_perf_mode_config` | 行为 | REQ-VM-087 AC-1～AC-4；PERF-DSK-15 |
+| `perf.host_baseline` | 指标 | REQ-RES-023 AC-4；宿主机上 sysbench cpu / memory、fio 4K 随机读与队列深度 1 |
+| `perf.guest_create` | 前置 | 由预装工具的镜像建客户机，一块数据盘开高性能模式、一块不开 |
+| `perf.guest_cpu_mem` | 指标 | PERF-CPU-02、PERF-MEM-01 |
+| `perf.guest_disk_perf_mode` | 指标 | PERF-DSK-02 / 04 / 06（高性能模式开与关对比） |
+| `perf.guest_net` | 指标 | PERF-NET-01 / 02（对端是宿主机自己，东西向） |
+
+- 判定规则落在框架里：行为检查失败即用例失败；指标只记录。与宿主机基线比出来的达成率不参与判定；
+  只有「同一指标相对自己上次的结果回退超过 10%」才判失败，并且要求环境不是嵌套虚拟化、结果稳定（变异系数 ≤ 5%）。
+- 是否嵌套由用例自己识别（主机上 `systemd-detect-virt` 不为 `none`）。
+- 每条用例写一份结构化结果（指标、各轮样本、变异系数、基线、达成率、行为检查、诊断附件）到 `var/perf/results`；
+  基线文件在 `var/perf/baselines`，按主机型号与 CPU 型号分文件，首次运行登记，之后只比较。
+- 指标类用例的前置：实验环境配置里的 `perf_test.guest_image` 与 `guest_ssh_key`、主机上装有 sysbench / fio / iperf3。
+  缺哪样，对应用例跳过并写明原因。客户机里的命令经宿主机 SSH 跳转执行，地址取自客户机代理。
+- 与 §9.1 的差异：基线目前在宿主机的数据存储目录上测，不是「同一块裸盘」；网络没有裸机对端。
+  §9.2～§9.6 的其余用例（绑核对比、迁页、噪声邻居、动态调整等）依赖 P1 / P2 的功能，未写。
+- 8 条用例已登记到 Cairn（`TC-AT-PERF-*`）并关联到上表的验收项。
+
+**嵌套多 NUMA 测试主机**
+
+`tools/nested_numa_host.py` 按 §9.1 的表生成 QEMU 命令：默认 2 节点 × 8 vCPU（4 核 × 2 线程）× 16 GiB，`-cpu host`，
+显式节点距离，每节点一个带 `numa_node` 的 `pxb-pcie` 扩展桥，桥下各一块多队列业务网卡，数据盘挂在指定节点的桥下
+（virtio 或模拟 NVMe）。默认只打印命令；`--check` 检查外层主机（KVM、嵌套开关、内存 ≥ 48 GiB、16 核）；`--run` 直接启动。
+外层有多个 NUMA 节点时可用 `--outer-nodes` 把每个虚拟节点的内存钉到对应的外层节点。
 
 ---
 
