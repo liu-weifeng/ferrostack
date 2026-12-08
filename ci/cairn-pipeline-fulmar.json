@@ -1,0 +1,48 @@
+{
+ "id": "PIPE-FS-FULMAR-CI",
+ "name": "fulmar-ci · fulmar 编译与单元测试",
+ "description": "离线容器内编译 fulmar 整个工作区（debug）并执行全部 Rust 单元测试与模型测试（cargo test --workspace）。不打包、不部署、不碰块设备（测试只用临时文件）。容器开 privileged：默认 seccomp 配置禁止 io_uring_setup，uring 后端的测试会报 EPERM；网络仍为 none。tests/ 下的端到端脚本（CLI、C ABI、集群、FUSE）不在这条流水线里。",
+ "capability_id": "CAP-FS-DEPLOY",
+ "components": [
+  "fulmar"
+ ],
+ "enabled": true,
+ "spec": {
+  "runner_labels": [
+   "linux",
+   "amd64"
+  ],
+  "container": {
+   "image": "ferrostack-ci-builder:26.04.1",
+   "network": "none",
+   "caches": [
+    "cargo:/cache/cargo"
+   ],
+   "privileged": true
+  },
+  "sources": [
+   {
+    "alias": "fulmar",
+    "url": "git@kairos.xve-vt.com:local/fulmar.git",
+    "checkout_dir": "fulmar",
+    "default_ref": "main",
+    "ref_param": "FULMAR_BRANCH"
+   }
+  ],
+  "steps": [
+   {
+    "name": "Build fulmar workspace",
+    "run": "set -euo pipefail\ngit config --global --add safe.directory '*' || true\nexport CARGO_HOME=/cache/cargo\nexport PATH=\"/cache/cargo/bin:/root/.cargo/bin:$PATH\"\nexport LIBCLANG_PATH=\"${LIBCLANG_PATH:-/usr/lib/x86_64-linux-gnu}\"\n\n# 离线：用缓存里的 vendor 源，命令行 --config 覆盖仓库自带配置（与 ferrovirt-ci、打包脚本一致）。\nARGS=(--locked)\nif [ -d /cache/cargo/vendor ]; then\n  ARGS=(--offline --locked\n        --config 'source.crates-io.replace-with=\"vendored-sources\"'\n        --config 'source.vendored-sources.directory=\"/cache/cargo/vendor\"')\nfi\ncd /workspace/fulmar\ngit log --oneline -1\nrustc --version\ncargo --version\nuname -r\n\necho \">>> cargo build --workspace（debug，非测试配置也要能编过）\"\ncargo build --workspace \"${ARGS[@]}\"\n\necho \">>> cargo test --workspace --no-run（先把全部测试编出来，编译错误在这一步暴露）\"\ncargo test --workspace \"${ARGS[@]}\" --no-run\n",
+    "timeout_minutes": 30
+   },
+   {
+    "name": "Unit Test fulmar workspace",
+    "run": "set -euo pipefail\ngit config --global --add safe.directory '*' || true\nexport CARGO_HOME=/cache/cargo\nexport PATH=\"/cache/cargo/bin:/root/.cargo/bin:$PATH\"\nexport LIBCLANG_PATH=\"${LIBCLANG_PATH:-/usr/lib/x86_64-linux-gnu}\"\n\n# 离线：用缓存里的 vendor 源，命令行 --config 覆盖仓库自带配置（与 ferrovirt-ci、打包脚本一致）。\nARGS=(--locked)\nif [ -d /cache/cargo/vendor ]; then\n  ARGS=(--offline --locked\n        --config 'source.crates-io.replace-with=\"vendored-sources\"'\n        --config 'source.vendored-sources.directory=\"/cache/cargo/vendor\"')\nfi\ncd /workspace/fulmar\necho \">>> cargo test --workspace（全部单元测试与模型测试）\"\nset +e\ncargo test --workspace \"${ARGS[@]}\" -- --test-threads=4 2>&1 | tee /tmp/fulmar-test.log\nrc=${PIPESTATUS[0]}\nset -e\necho \">>> 汇总\"\ngrep -E \"^test result:\" /tmp/fulmar-test.log || true\nawk '/^test result:/ {p+=$4; f+=$6; i+=$8} END {printf \"TOTAL passed=%d failed=%d ignored=%d\\n\", p, f, i}' /tmp/fulmar-test.log\nif [ \"$rc\" -ne 0 ]; then\n  echo \">>> 失败的测试\"\n  grep -E \"^test .* \\.\\.\\. FAILED|^---- .* stdout ----|panicked at\" /tmp/fulmar-test.log || true\n  exit \"$rc\"\nfi\n# 一条测试都没跑到视为失败，防止以后工作区配置变化后空跑通过\ngrep -qE \"^test result: ok\\. [1-9]\" /tmp/fulmar-test.log || { echo \"ERROR: no tests ran\" >&2; exit 1; }\n",
+    "timeout_minutes": 30
+   }
+  ],
+  "preserve_dirs": [
+   "fulmar/target"
+  ]
+ }
+}
