@@ -1,0 +1,49 @@
+{
+ "id": "PIPE-FS-XVIRT-CLIENT-CI",
+ "name": "xvirt-client-ci · xvirt-client 单元测试与构建",
+ "description": "离线容器内 npm ci 后执行 xvirt-client 全部单元测试（node --test，package.json 的 test 脚本），并做一次 vite build 确认全部页面能编过。另检查每个 *.test.mjs 都列在 test 脚本里。不打包、不部署、不起浏览器；界面端到端在 xvirt-autotest。",
+ "capability_id": "CAP-FS-DEPLOY",
+ "components": [
+  "xvirt-client"
+ ],
+ "enabled": true,
+ "spec": {
+  "runner_labels": [
+   "linux",
+   "amd64"
+  ],
+  "container": {
+   "image": "ferrostack-ci-builder:26.04.1",
+   "network": "none",
+   "caches": [
+    "npm:/cache/npm"
+   ]
+  },
+  "sources": [
+   {
+    "alias": "xvirt-client",
+    "url": "git@kairos.xve-vt.com:local/xvirt-client.git",
+    "checkout_dir": "xvirt-client",
+    "default_ref": "main",
+    "ref_param": "XVIRT_CLIENT_BRANCH"
+   }
+  ],
+  "steps": [
+   {
+    "name": "Install dependencies & check test list",
+    "run": "set -euo pipefail\ngit config --global --add safe.directory '*' || true\nexport NPM_CONFIG_CACHE=/cache/npm\ncd /workspace/xvirt-client\ngit log --oneline -1\nnode --version\nnpm --version\n\necho \">>> npm ci（离线，用缓存里的包；与打包脚本一致）\"\nif [ -d /cache/npm/_cacache ]; then\n  npm ci --offline --no-audit --no-fund\nelse\n  npm ci --prefer-offline --no-audit --no-fund\nfi\n\necho \">>> 检查：仓库里的每个 *.test.mjs 都列在 package.json 的 test 脚本里（漏列的测试不会被执行）\"\nmissing=0\nwhile IFS= read -r f; do\n  f=\"${f#./}\"\n  if ! node -e 'const s=require(\"./package.json\").scripts.test.split(/\\s+/);process.exit(s.includes(process.argv[1])?0:1)' \"$f\"; then\n    echo \"ERROR: $f is not listed in package.json scripts.test\" >&2\n    missing=1\n  fi\ndone < <(find ./src -name '*.test.mjs' | sort)\n[ \"$missing\" -eq 0 ]\n",
+    "timeout_minutes": 15
+   },
+   {
+    "name": "Unit Test xvirt-client",
+    "run": "set -euo pipefail\ngit config --global --add safe.directory '*' || true\nexport NPM_CONFIG_CACHE=/cache/npm\ncd /workspace/xvirt-client\necho \">>> npm test（node --test 全部单元测试）\"\nset +e\nnpm test 2>&1 | tee /tmp/xvirt-client-test.log\nrc=${PIPESTATUS[0]}\nset -e\necho \">>> 汇总\"\ngrep -E \"^(ℹ|#) (tests|pass|fail|skipped|cancelled) \" /tmp/xvirt-client-test.log || true\n[ \"$rc\" -eq 0 ] || exit \"$rc\"\n# 一条测试都没跑到视为失败\ngrep -qE \"^(ℹ|#) pass [1-9]\" /tmp/xvirt-client-test.log || { echo \"ERROR: no tests ran\" >&2; exit 1; }\n",
+    "timeout_minutes": 10
+   },
+   {
+    "name": "Vite build",
+    "run": "set -euo pipefail\ngit config --global --add safe.directory '*' || true\nexport NPM_CONFIG_CACHE=/cache/npm\ncd /workspace/xvirt-client\necho \">>> vite build（全部页面能编过；产物不保留）\"\nnpm run build\nls -lh dist/assets | head -20\n",
+    "timeout_minutes": 15
+   }
+  ]
+ }
+}
