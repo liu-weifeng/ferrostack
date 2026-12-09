@@ -1,6 +1,6 @@
 # lictor Rust 重构设计方案
 
-> 版本：v0.2（2026-12-09，对照现有代码核对后修订，待评审）  
+> 版本：v0.3（2026-12-09，内部架构改为以虚拟机为中心，待评审）  
 > 范围：`lictor`（L3 宿主机 QEMU/QMP 执行器）由 Python 重构为 Rust 的整体架构、并发调度、极端场景稳定性保障、libvirt XML 兼容、QMP 重连与分阶段切换方案。  
 > 关联文档：
 > - 整体架构基线：[`docs/architecture/system-architecture.md`](architecture/system-architecture.md)
@@ -16,7 +16,8 @@
 | 版本 | 日期 | 变更 |
 |---|---|---|
 | v0.1 | 2026-12-09 | 初稿 |
-| v0.2 | 2026-12-09 | 对照 `lictor` / `legatus` / `hyper-agent` 现有代码核对后修订：<br>1) CDP 采集与回迁由“预留”改为正式移植范围，action 名改为现有的 `cdp_capture_set` / `cdp_capture_status`（新增 §5.4）；<br>2) 写明 `legatus-core` 现状与本方案的三处差距，不再写“直接复用”（新增 §3.5）；<br>3) 已由 `legatus` 本地处理的离线与扫描类 action 不再移植，`delete_vm` 移出清单（§2.2、§7）；<br>4) 生产用 `xvirt-vm` RA 脚本从 `hyper-agent` 包迁出（§2.3、§9）；<br>5) S-3 去掉 `waitpid(-1)` 收割器；S-4 的进程身份核验扩到 `petrel-vhost`、`nbdkit`、`cdp-recorder`；<br>6) 补全 `ForcePreempt` 在临界区和宽限期后的行为（§3.3）；<br>7) §6.2 改为保留原始 XML 树、只改已识别节点；<br>8) 新增重构期间 Python 版的改动规则（§9.2），工期按实际移植量重估；<br>9) §10 待确认项更新：原第 2 项已有结论，新增三项。 |
+| v0.2 | 2026-12-09 | 对照 `lictor` / `legatus` / `hyper-agent` 现有代码核对后修订：<br>1) CDP 采集与回迁由“预留”改为正式移植范围，action 名改为现有的 `cdp_capture_set` / `cdp_capture_status`（新增 §5.4）；<br>2) 写明 `legatus-core` 现状与本方案的三处差距，不再写“直接复用”（当时的 §3.5，v0.3 已由 §3.6 替代）；<br>3) 已由 `legatus` 本地处理的离线与扫描类 action 不再移植，`delete_vm` 移出清单（§2.2、§7）；<br>4) 生产用 `xvirt-vm` RA 脚本从 `hyper-agent` 包迁出（§2.3、§9）；<br>5) S-3 去掉 `waitpid(-1)` 收割器；S-4 的进程身份核验扩到 `petrel-vhost`、`nbdkit`、`cdp-recorder`；<br>6) 补全强制断电在临界区和宽限期后的行为（§3.3）；<br>7) §6.2 改为保留原始 XML 树、只改已识别节点；<br>8) 新增重构期间 Python 版的改动规则（§9.2），工期按实际移植量重估；<br>9) §10 待确认项更新：原第 2 项已有结论，新增三项。 |
+| v0.3 | 2026-12-09 | 内部架构由“任务 + 按键互斥”改为**每台虚拟机一个管理协程**（§3 重写）：<br>1) 互斥、强制断电、取消、断连处理都收进虚拟机管理协程，取消 `VmKeyLock` 与四种锁级别；<br>2) `legatus-core` 只当对外协议的入口，原样使用，不再为 `lictor` 改它的调度和互斥（§3.6，替代 v0.2 的 §3.5）；唯一的框架改动是子进程的 D 态处理；<br>3) 状态查询改读管理协程发布的状态，不经操作队列（§3.4）；<br>4) §5.2 的代数栅栏简化为管理协程与 QEMU 进程身份的绑定；<br>5) §7 的“VM 锁级别”一列改为“到达虚拟机的方式”；<br>6) M1 去掉“先改框架”一周，改为管理协程层的设计与故障注入测试；<br>7) §10 第 1 项不再卡 M1；M0 核对结论写入第 2 项，并补上核对中发现的三处依赖（§9 M0、M4）；<br>8) 管理协程只在本机有这台虚拟机的 QEMU 进程时存在，不管已关机的虚拟机（它可能在别的主机上启动）；离线操作按无状态操作执行，互斥由上层负责（§3.3、§10 第 10 项）；写明在线迁移时两端管理协程各由本机请求创建，`lictor` 之间不互连（§3.3）。 |
 
 ---
 
@@ -62,7 +63,7 @@
      127.0.0.1:5560       ▼                        │ 127.0.0.1:5561
 ┌──────────────┐ CLI  ┌────────────────────────────┴───────────────┐
 │  concilium   ├─────▶│             lictord (Rust)                 │
-│ (集群与 HA)   │      │  分桶准入调度 · KeyLock · QMP/xvt 管理器    │
+│ (集群与 HA)   │      │  入口限流 · 每 VM 一个管理协程 · QMP/xvt    │
 └──────────────┘      └───┬──────────┬──────────┬──────────┬───────┘
                           │          │          │          │
 ┌──────────────┐ IPC      │          │          │          └──▶ kestreld (:7410)
@@ -111,27 +112,33 @@ RA 脚本把每个动作转成同机 `lictor` CLI 调用，查找顺序是 `$LIC
 
 ---
 
-## 3. 并发架构、任务调度与取消机制
+## 3. 并发架构：以虚拟机为中心
 
-Rust `lictor` 以 `legatus-core` 的骨架（`transport`、`protocol`、`scheduler`、`keylock`、`events`、`periodic`、`process`）为基础，全链路采用异步非阻塞模型。`transport`、`protocol`、`events`、`periodic` 可以原样使用；调度、按键互斥、子进程三块与本方案有差距，要先改框架，见 §3.5。
+`lictor` 管的是一批长期存活的对象：每台虚拟机有自己的 QMP 连接、运行状态、辅助进程、采集协程，QEMU 的事件随时过来，和有没有请求无关。所以内部不按“请求 → 任务 → 加锁执行”来组织，而是**每台虚拟机一个常驻的管理协程（`VmActor`），独占这台虚拟机的一切，所有对它的操作都是发给它的消息**。
 
-### 3.1 进程与线程模型
+对外协议不变。协议入口直接用 `legatus-core`，不改它（§3.6）。
+
+### 3.1 三层结构与线程模型
 
 ```text
 请求方 (legatus / lictor CLI)
   │ ZMQ DEALER → ROUTER (:5560)
   ▼
-[lictor-zmq 线程 (1)]  ──有界通道──▶  [Tokio 调度协程]
-  ▲                                        │ 1) 准入检查 (分桶配额 + 全局上限 → 超限立即 E_BUSY)
-  │                                        │ 2) 对象互斥 (VmKeyLock)
-  │ 进度/终态 (有界队列 + 唤醒管道)           ▼
-  └──────────────────────────────────  [每任务 1 个 Tokio 协程]
-                                           ├─ QMP / xvt / HTTP / 定时器：原生 async (0 线程)
-                                           ├─ 外部命令：ManagedProcess (异步子进程 + 进程组)
-                                           └─ 极少量同步 syscall：有界 blocking 池 (max=16)
+[入口：legatus-core 原样]        收发线程、协议信封、过期拒绝、操作号去重、
+  │                              进度与终态回传、取消信号、超时
+  ▼
+[分发层：lictor 自己写]           1) 按通道限流，超限立即 E_BUSY（§3.2）
+  │                              2) 只读查询：直接读状态表或发只读 QMP，不排队
+  │                              3) 其余：按 vm_uuid 找到（或创建）管理协程，投递消息
+  ▼
+[VmActor × N：每台虚拟机一个协程]  独占 QMP 连接、状态、辅助进程、采集；
+  │                              一次只跑一个写操作，写操作作为它名下的子任务执行
+  ├─ QMP / xvt / 定时器：原生 async（0 线程）
+  ├─ 外部命令：ManagedProcess（异步子进程 + 进程组，抗 D 态）
+  └─ 极少量同步 syscall：有界 blocking 池（max=16）
 
 [事件发布]
-QMP / xvt / 任务 ──▶ 有界事件总线 ──▶ 限频聚合器 ──▶ [lictor-zmq 线程 PUB :5561 (NOBLOCK)]
+VmActor ──▶ 有界事件总线 ──▶ 限频聚合器 ──▶ [lictor-zmq 线程 PUB :5561 (NOBLOCK)]
 ```
 
 **线程预算清单（规则 L-R1，新增常驻线程须登记）**：
@@ -139,72 +146,145 @@ QMP / xvt / 任务 ──▶ 有界事件总线 ──▶ 限频聚合器 ──
 | 线程 | 数量 | 职责 |
 |---|---:|---|
 | 主线程 | 1 | 初始化、装配与信号处理 |
-| `lictor-worker` | 2–4（可配 `LICTOR_WORKER_THREADS`） | Tokio 多线程运行时，驱动全部协程（QMP、xvt、任务、周期工作） |
+| `lictor-worker` | 2–4（可配 `LICTOR_WORKER_THREADS`） | Tokio 多线程运行时，驱动全部协程（管理协程、QMP、xvt、周期工作） |
 | `lictor-zmq` | 1 | 独占 ZMQ ROUTER(`:5560`) 与 PUB(`:5561`)，基于 `zmq::poll` + 唤醒管道，空闲零唤醒 |
 | libzmq 内部线程 | 2 | libzmq IO 与 reaper |
 | `lictor-blocking` | 上限 16（按需建、空闲回收） | 仅用于极少量不可异步的本地快速 syscall（如 `sched_setaffinity`、本地 tmpfs 读），**严禁执行跨存储池扫描或无限阻塞 wait** |
 | 日志写线程 | 1 | `tracing_appender::non_blocking` 后台刷 stderr/journald |
 
-### 3.2 分桶准入控制与任务并发（Bulkhead）
+管理协程不占线程：每台虚拟机多一个协程和一份状态，线程数不随虚拟机数增长。
 
-解决原 Python 版 `max_workers=1024` 无准入、慢任务打满队列饿死保命查询的问题。所有 action 注册时必须声明所属 **执行通道（Lane）**、**超时上限**、**锁模式** 与 **是否可取消**：
+### 3.2 入口限流（Bulkhead）
 
-| Lane（并发通道） | 默认并发上限 | 等待队列上限 | 典型 Action | 设计意图 |
+解决原 Python 版 `max_workers=1024` 无准入、慢任务打满队列饿死保命查询的问题。限流在分发层做，按通道（Lane）计数；所有 action 注册时声明所属通道、超时上限、到达虚拟机的方式（§3.3）与是否可取消：
+
+| Lane（并发通道） | 默认并发上限 | 等待上限 | 典型 Action | 设计意图 |
 |---|---:|---:|---|---|
-| **`Control`（免排队快道）** | 无限制（纯内存） | — | `query_operation`、`cancel_operation`、`sys.health` | 永远在主调度循环毫秒级直返，不被任何慢任务阻塞 |
+| **`Control`（免排队快道）** | 无限制（纯内存） | — | `query_operation`、`cancel_operation`、`sys.ping` | 由入口在收发循环里直接处理，不被任何慢任务阻塞 |
 | **`FastQuery`（高频只读）** | 64 | 128 | `vm_status`、`list_vm_states`、`vm_placement_status`、`memtier_query`、`memtier_query_heat`、`xvt_status`、`cdp_capture_status` | 保障 `concilium` 探活与 `legatus` 60s 对账永远有可用槽位 |
 | **`Lifecycle`（启停电源）** | 32 | 64 | `start_vm`、`poweroff_vm`、`stop_vm`、`shutdown_vm`、`reset_vm`、`suspend_vm`、`resume_vm` | 支持批量并发开机/关机，互不拖累 |
 | **`MutateLive`（在线改配）** | 32 | 64 | `update_vm_live`、`vm_live_preflight`、14 类热插拔与限速、`vm_placement_set`、`memtier_set_policy`/`disable`、`aegis_cbt_live_*`、`start/stop_console_proxy`、`vm_screenshot`、`xvt_exec`/`attach`/`detach`、`cdp_capture_set`、`release_pci_passthrough` | 防止高频热插拔或截图风暴挤占启停通道 |
 | **`HeavyJob`（重 IO/复合操作）** | 12 | 32 | `snapshot_create/revert/delete/reconcile`、`migrate_*`、`storage_mirror_*`、`petrel_clone_disks`、`petrel_delete_vols`、`clone_release` | 严格限制并发重 IO 任务数，保护宿主机与存储带宽 |
 
-- **背压策略**：任一 Lane 的“运行中 + 排队中”达到上限，或请求携带的 `deadline_ms` 已过期（容忍 5 秒时钟偏差），立即返回统一错误码 `E_BUSY` / `E_TIMEOUT`，**绝不无限堆积内存**。
-- **幂等去重**：同一 `operation_id` 重复提交（如 `legatus` 重连重发）直接复用已有记录并回放最新状态，绝不重复执行。
+- **两个数分别管什么**：“等待上限”管的是已收下但还没开始执行的请求数（包括排在各管理协程队列里的）；“并发上限”管的是全机同时在执行的数量，是跨虚拟机的。管理协程要开始一个写操作前先拿所属通道的执行名额，拿不到就等，等待期间可取消。
+- **背压策略**：任一通道“执行中 + 等待中”达到上限，或请求携带的 `deadline_ms` 已过期（容忍 5 秒时钟偏差），立即返回统一错误码 `E_BUSY` / `E_TIMEOUT`，**绝不无限堆积内存**。另外每台虚拟机的写操作队列自身有上限（默认 16），防止单台虚拟机的请求占满整条通道。
+- **幂等去重**：同一 `operation_id` 重复提交（如 `legatus` 重连重发）由入口直接回放已有记录的最新状态，不会到达分发层。
 
-### 3.3 按 VM 对象互斥（解决原 D-1 并发交错，同时防止取消死锁）
+### 3.3 虚拟机管理协程（`VmActor`）
 
-实现基于异步队列的 `VmKeyLock`（按 `vm_uuid` 分桶），定义四种访问级别：
+**它持有什么**（都只有它自己能改）：
 
-| 锁级别 | 行为 | 适用 Action |
+- QMP 连接（§5.1）与连接状态、熔断状态（S-8）；
+- 这台虚拟机的运行状态与 QEMU 进程身份 `(pid, starttime)`；
+- 辅助进程登记（`petrel-vhost`、`swtpm`、`websockify`、`nbdkit`、`cdp-recorder`）；
+- 当前正在执行的写操作（至多一个）和排队中的写操作；
+- 采集的周期同步点（§5.4）、`xvirt-tools` 通道的桥接；
+- tmpfs 运行索引 `/run/lictor/vms/<uuid>.json` 的写入权（S-1）。
+
+**它处理四类输入**，按下面的先后顺序取：
+
+| 顺序 | 输入 | 来源 | 处理 |
+|---:|---|---|---|
+| 1 | **控制消息** | `poweroff_vm(force=true)`、`migrate_cancel`、`storage_mirror_cancel`、对当前操作的 `cancel_operation` | 立刻处理，不排在写操作后面 |
+| 2 | **QMP 事件与连接状态变化** | 读协程 | 更新状态、发布事件；断连时按 S-12 核实 QEMU 是否真的退出 |
+| 3 | **当前操作结束** | 它名下的子任务 | 回结果，取下一个 |
+| 4 | **写操作** | 分发层 | 只在当前没有操作在跑时才取下一个 |
+
+**到达虚拟机的四种方式**（action 注册时声明，对应 §7 表里的一列；前提是这台虚拟机的 QEMU 进程在本机）：
+
+| 方式 | 行为 | 适用 Action |
 |---|---|---|
-| **`None`（无锁）** | 直接执行 | `vm_status`、`list_vm_states`、`vm_placement_status`、`xvt_status`、`memtier_query`、`memtier_query_heat`、`start/stop_console_proxy`、`vm_screenshot` |
-| **`BypassCancel`（中断快道）** | **不排普通写锁**，直接发往 QMP/触发取消 | `cancel_operation`、`migrate_cancel`、`storage_mirror_cancel` |
-| **`Write`（单 VM 排他）** | 同一 `vm_uuid` 串行执行，不同 VM 完全并发 | `start_vm`、优雅 `poweroff_vm(force=false)`、热插拔、`snapshot_*`、`migrate_*`、`storage_mirror_*`、`aegis_cbt_*`、`memtier_disable` |
-| **`ForcePreempt`（强制断电抢占）** | 不排在同 VM 的 `Write` 任务后面等，按下面的规则抢占，确保 `force=true` 紧急断电不被普通慢任务永久挡死 | `poweroff_vm(force=true)` |
+| **读状态** | 不经管理协程的队列。管理协程把最新状态发布到一张全机状态表（每台一个 `watch` 通道），查询直接读表；需要问 QEMU 的只读查询通过该虚拟机的 QMP 连接直接发，带短超时，与正在跑的写操作互不等待 | `vm_status`、`list_vm_states`、`vm_placement_status`、`xvt_status`、`memtier_query`、`memtier_query_heat`、`cdp_capture_status` |
+| **写操作** | 进这台虚拟机的写操作队列，同一台串行，不同虚拟机完全并发 | `start_vm`、优雅 `poweroff_vm(force=false)`、热插拔、`snapshot_*`、`migrate_*`、`storage_mirror_*`、`aegis_cbt_*`、`memtier_disable`、`cdp_capture_set` |
+| **控制消息** | 走优先通道，作用于当前操作 | `migrate_cancel`、`storage_mirror_cancel`、`cancel_operation` |
+| **强制断电** | 走优先通道，按下面的规则处理 | `poweroff_vm(force=true)` |
 
-**`ForcePreempt` 的完整规则**：
+另有一类**旁路操作**不改虚拟机状态，也不经队列，由分发层直接执行：`start_console_proxy`、`stop_console_proxy`、`vm_screenshot`、`xvt_exec`/`attach`/`detach`。不带 `vm_uuid` 的 action（`petrel_delete_vols`、`clone_release`、`host_passthrough_devices`、`release_pci_passthrough`）同样由分发层直接执行，各自按卷或设备互斥。
 
-1. **同 VM 没有 `Write` 任务在跑**：等同 `Write`，直接执行。
-2. **持锁任务不在临界区**：向它发取消信号，等一个短宽限（默认 5s）。宽限内它退出了，强制断电拿到锁正常执行。
-3. **宽限到期它还没退出**：强制断电不再等锁，直接执行。强制断电只需要 `pidfd` 发信号，不依赖 QMP，也不依赖被抢占任务让出什么。执行前先把该 VM 标为 `killing` 并递增代数（§5.2）。此后被抢占任务的 QMP 调用会以“连接已断”或“代数已变”失败，它必须把这两种失败当作终局：只做本机清理（删临时文件、终止自己起的辅助进程），不再发任何 QMP，不上报 `shutoff`（由强制断电任务上报），以 `failed`（原因 `preempted by force poweroff`）结束。写锁仍由被抢占任务持有到它退出，后来的 `Write` 任务排在它之后，不会和它的清理交错。
-4. **持锁任务在不可取消临界区**（`migrate_finish`、`storage_mirror_complete_all` 等）：强制断电**等临界区结束**再执行，不抢占。理由：迁移切换中途杀源端 QEMU，目的端可能还没接手，会丢虚拟机。为此每个临界区必须自带硬超时（默认上限 60s），超时即按失败收口并退出临界区；强制断电最多等这么久。这一条是取舍，列为 §10 第 6 项待确认。
-5. 两个 `ForcePreempt` 同时到：第二个发现已是 `killing`，直接等第一个的结果并返回相同结局。
+**写操作怎么跑**：管理协程不亲自执行长操作。它把写操作作为名下的一个子任务启动，交给它一个操作句柄（能发 QMP 命令、能等 QMP 事件、带取消令牌、能声明进入和退出临界区），自己继续处理事件、控制消息和状态发布。迁移或快照跑几分钟期间，这台虚拟机的状态查询、取消、强制断电都照常响应。
 
-> **关键约束**：`VmKeyLock` 仅锁定内存异步等待队列，绝不与磁盘 IO 锁或 `MonitorManager` 全局锁形成交叉加锁顺序；锁字典随 VM 删除或空闲 GC 回收，杜绝只增不减。
+**强制断电的规则**（由管理协程自己判断，规则只在这一处）：
 
-### 3.4 协作式取消与进度汇报（对齐 `docs/task-concurrency-control.md` §4）
+1. 当前没有写操作：直接执行。强制断电只需要按 `pidfd` 发信号，不依赖 QMP。
+2. 当前写操作不在临界区：触发它的取消令牌，等一个短宽限（默认 5s）。宽限内它结束了就接着断电；没结束也断电，不再等。断电后它的操作句柄上所有 QMP 调用都会以“虚拟机已不在”失败，它必须把这当作终局：只做本机清理（删临时文件、终止自己起的辅助进程），以 `failed`（原因 `preempted by force poweroff`）结束。`shutoff` 由管理协程上报，子任务不上报。
+3. 当前写操作在不可取消临界区（`migrate_finish`、`storage_mirror_complete_all` 等）：**等临界区结束**再断电。理由：迁移切换中途杀源端 QEMU，目的端可能还没接手，会丢虚拟机。为此每个临界区必须自带硬超时（默认上限 60s），超时即按失败收口并退出临界区；强制断电最多等这么久。这一条是取舍，列为 §10 第 6 项待确认。
+4. 断电进行中又来一个强制断电：挂到同一个结果上，返回相同结局。
+5. 排队中的其余写操作：QEMU 退出、管理协程结束时，把队列里剩下的请求交还分发层，分发层按“这台虚拟机已不在本机运行”重新处理（需要运行中虚拟机的直接报错返回，`start_vm` 新建管理协程，离线操作按无状态操作执行）。
 
-- 每个运行中任务绑定 `tokio_util::sync::CancellationToken`：
-  - **排队中取消**：直接移出队列，置 `canceled` 并回复 `ack` + 终态 `update_operation`。
-  - **运行中取消**：置 `canceling`，触发 `token.cancel()`，**不强杀业务协程**；业务在检查点检测到取消后有序收尾（发 `migrate_cancel` / `block-job-cancel` / 终止 `snapshot-helper` 并回滚临时产物），按真实结局返回 `canceled` / `success`（`cancel arrived too late`）/ `failed`。
+**管理协程的存在周期**：只在本机有这台虚拟机的 QEMU 进程时存在。
+
+- **创建**：三种情况。本机收到 `start_vm` 或 `migrate_incoming`（即将在本机拉起 QEMU）；`lictord` 重启接管；周期扫描发现本机有不是自己拉起的 QEMU。创建是按 `vm_uuid` 原子的，同一台虚拟机的第二个 `start_vm` 会进到已有管理协程的队列里，得到“已在运行或正在启动”，这就是本机防双启的地方。
+- **结束**：按 S-12 确证 QEMU 进程已退出并做完清理（tap、辅助进程、运行索引）后立即结束，从状态表里摘除。启动失败同样结束。不保留“已关机虚拟机”的管理协程。
+- **为什么不管已关机的虚拟机**：虚拟机关机后可以在别的主机上启动，磁盘在共享存储上。本机 `lictor` 为它保留一个管理协程，只能挡住本机的并发，挡不住别的主机，反而让人误以为有保护。`lictor` 只对“本机的 QEMU 进程”负责。
+- **崩溃隔离**：管理协程或它的子任务 panic 只影响这一台。监督者发现后按运行索引重建管理协程并重新接管 QMP（同 §5.2 的接管流程），QEMU 不受影响；被打断的操作按 §3.4 的持久化记录收口。
+
+**虚拟机不在本机运行时的操作（无状态操作）**：离线快照的创建、回滚、删除、`snapshot_reconcile`、`petrel_clone_disks` 等，在本机没有这台虚拟机的管理协程时由分发层直接作为一次性任务执行，不创建管理协程，执行完不留状态。
+
+- 同一个 action 在线和离线走不同路径：分发层先查状态表，有管理协程就作为写操作投给它，没有就走无状态路径。
+- 无状态路径开始前核一次“本机确实没有这台虚拟机的 QEMU 进程”（查运行索引和 pidfile，不扫存储）。
+- **`lictor` 不负责离线操作之间、离线操作与开机之间的互斥**，包括同一台主机上的。这由上层保证：`ferrovirt` 的任务并发控制按虚拟机对象互斥（`docs/task-concurrency-control.md`），它看得到全集群。存储层的保护（QEMU 镜像锁、fulmar 的写入权）是最后一道。经 `concilium` 的 HA 开机是否也受这层互斥约束，需要核对，列为 §10 第 10 项。
+
+**在线迁移时的管理协程**：`lictor` 之间不互连（只绑 127.0.0.1），迁移由 `ferrovirt` 经两端的 `legatus` 分步下发，两端的管理协程各由本机收到的请求创建，没有“源端 `lictor` 到目的端创建虚拟机”这回事。这一点和 libvirt 的点对点迁移不同，接近 libvirt 由客户端分步驱动两端的方式。
+
+| 步骤（执行端） | 源主机 | 目的主机 |
+|---|---|---|
+| 迁移前 | 管理协程已存在（虚拟机在运行） | 没有管理协程 |
+| `migrate_export`（源） | 写操作：导出 `config.xml` 与 `petrel-disks.json` | — |
+| `migrate_incoming`（目的） | — | **创建管理协程**：落配置，以接收迁移的方式拉起 QEMU，写“迁入中”标记，状态为“等待迁入” |
+| `migrate_out`（源） | 写操作：发起内存迁移并等它完成，可取消。完成后源端 QEMU 停在“已迁出”状态，不退出 | 管理协程收 QMP 事件 |
+| `migrate_finish`（目的） | — | 临界区：等迁入完成，恢复运行，清标记，上报运行中 |
+| `migrate_cleanup`（源） | 须持有“迁出中”标记才执行：结束源端 QEMU，清理，**管理协程结束** | — |
+| `migrate_abort`（目的） | — | 须持有“迁入中”标记才执行：结束等待迁入的 QEMU，清理，管理协程结束 |
+| `migrate_resume_source`（源） | 仅当目的端确认已死且源端停在“已迁出”状态时，恢复源端运行，管理协程保留 | — |
+
+迁移期间同一台虚拟机在两台主机上各有一个管理协程，各自只管本机的 QEMU 进程。哪一端算“这台虚拟机现在在哪”由 `ferrovirt` 的迁移流水决定，`lictor` 不判断。
+
+**约束**：
+
+- 管理协程本身不做任何可能长时间阻塞的事（不直接等外部命令、不直接等慢 QMP），这些都放在子任务里。它每一步处理都应在毫秒级结束。
+- 目前清单里没有同时改本机两台运行中虚拟机的 action（克隆类只带源虚拟机的 `vm_uuid`）。将来若出现，由发起方按 `vm_uuid` 排序依次向两个管理协程申请占用，不允许一个管理协程等另一个。
+- 全机范围的查询（`list_vm_states`、指标采集）只读状态表，不向任何管理协程发消息，所以单台卡死不会拖慢它们。
+
+### 3.4 取消、超时与操作记录（对齐 `docs/task-concurrency-control.md` §4）
+
+- 取消信号由入口提供（每个请求一个 `CancellationToken`），随请求传到管理协程：
+  - **排队中取消**：从队列里移出，回 `canceled`。
+  - **运行中取消**：置 `canceling`，触发令牌，**不强杀子任务**；业务在检查点检测到取消后有序收尾（发 `migrate_cancel` / `block-job-cancel` / 终止 `snapshot-helper` 并回滚临时产物），按真实结局返回 `canceled` / `success`（`cancel arrived too late`）/ `failed`。
   - **不可取消临界区**：`migrate_finish`、`storage_mirror_complete_all` 等切换提交点忽略取消，保证原子一致。
-- **进度汇报有界非阻塞**：进度更新通过有界 mpsc 发给 `lictor-zmq` 线程（进度帧采用“最新覆盖”策略，终态帧保证投递），彻底消除原 Python `operation_callback` 无超时 `future.result()` 死等风险。
-- **操作记录有界与轻量持久化**：
-  - 内存操作表保留最近 2000 条终态记录（LRU + 30 分钟 TTL）；
-  - 复合长任务（`snapshot_create`、`migrate_*`、`storage_mirror_*`）的状态元信息写入 `/run/lictor/ops/<op_id>.json`（tmpfs 原子写），`lictord` 崩溃重启后自动核对 QEMU 实际 job 状态并收口，响应 `legatus` 的 `query_operation`。
+- **超时**：入口到时间后先触发取消令牌，过一段宽限仍未结束会强制中止处理函数。在本架构里处理函数只是在等管理协程的回复，中止它不会打断真正的操作：操作仍由管理协程名下的子任务按取消流程收尾，不会停在临界区中间。对发起方报超时，真实结局写进操作记录，可用 `query_operation` 查到。
+- **进度汇报有界非阻塞**：进度经入口回传，过于频繁的进度由入口合并，终态保证投递，彻底消除原 Python `operation_callback` 无超时 `future.result()` 死等风险。
+- **操作记录**：
+  - 入口在内存里保留已结束操作的记录供查询（条数与保留时间可配，`lictor` 取 2000 条、30 分钟）；
+  - 复合长操作（`snapshot_create`、`migrate_*`、`storage_mirror_*`）由管理协程把状态元信息写入 `/run/lictor/ops/<op_id>.json`（tmpfs 原子写）。`lictord` 崩溃重启后，新建的管理协程核对 QEMU 实际 job 状态并收口，再响应 `legatus` 的 `query_operation`。
+- **`lictord` 正常停止**：不取消进行中的操作，也不动虚拟机。管理协程把各自的操作状态落到 `/run/lictor/ops/` 后退出，由下一个 `lictord` 接管（§5.2）。
 
-### 3.5 与 `legatus-core` 现状的差距
+### 3.5 为什么不沿用 `legatus` 的“任务 + 按键互斥”
 
-`legatus-core` 现有约 6700 行。对照 §3.2–§3.4 与 §4.1 的要求，三块要改框架本身：
+`legatus` 的工作基本是无状态的一次性操作，“排成任务、按键互斥、执行、回结果”正合适。`lictor` 套这个模型会有三处别扭，v0.2 的写法里都出现了：
 
-| 模块 | 现状 | 本方案需要 | 改法 |
-|---|---|---|---|
-| `scheduler.rs` / `registry.rs` | 四类固定信号量（`Query` / `Normal` / `Heavy` / `Relay`），已有 `deadline_ms` 检查与 `E_BUSY` | 五条通道，每条有各自的并发上限**和排队上限**；`Control` 在调度循环内直返 | 把“类别”改成由使用方声明的通道表（名字、并发上限、排队上限），`legatus` 用原来四类填表，行为不变 |
-| `keylock.rs` | 按键互斥，多键按排序取锁（119 行）；没有访问级别 | `None` / `BypassCancel` / `Write` / `ForcePreempt` 四级，后者要能看到持锁任务、向它发取消、知道它是否在临界区 | 锁槽里记录持锁任务的取消令牌和临界区标记；新增抢占入口。`legatus` 只用 `Write`，不受影响 |
-| `process.rs` | 自成进程组、超时后杀整组、`Drop` 时杀；回收是 `child.wait()` 限时 5s，没有 D 态判定 | S-3：有界等待 2s、读 `/proc/<pid>/stat` 判 D 态、移交后台按句柄回收、被移交数量上限 | 直接改 `process.rs`，`legatus` 同样受益（它也会调 `qemu-img`、`zfs` 等会卡在坏盘上的命令） |
+1. 强制断电要“抢占持锁任务”，等于用锁去模拟“这台虚拟机现在该听谁的”，规则散在锁、调度、业务三处。
+2. QMP 连接、运行状态、熔断、辅助进程、代数都是同一台虚拟机的状态，却分属不同模块，靠代数栅栏防止互相误操作。
+3. 要给 `legatus-core` 的按键互斥加访问级别和临界区标记，而 `legatus` 自己完全用不上。
 
-另有两项是 `lictor` 自己加的，不进共享框架：进度帧“最新覆盖”、操作记录写 `/run/lictor/ops/`。
+改成管理协程后：互斥来自“一次只取一个写操作”，不需要锁；强制断电是它自己处理的一条消息；断连是它自己的状态变化，不存在别人来误清理；单台卡死只卡它自己。
 
-**这些改动会同时改到 `legatus`**，所以框架怎么共享必须在 M1 开工前定（§10 第 1 项）。本方案建议把 `legatus-core` 抽成独立共享仓，`legatus` 与 `lictor` 都按版本引用：三处改动里有两处 `legatus` 用不到新能力但要跟着改接口，一处它直接受益，分叉成两份以后只会越离越远。抽仓和三处改动在 M1 的头一周做完，并以 `legatus` 现有单测与 `PIPE-FS-LEGATUS-CI` 全过作为这一步的门禁。
+### 3.6 `legatus-core` 怎么用
+
+把 `legatus-core` 当库引用，只用它的入口部分，**不为 `lictor` 改它的调度和互斥**：
+
+| 模块 | 用法 |
+|---|---|
+| `transport`、`protocol` | 原样用。帧格式、`update_operation` / `error` / `ack`、`query_operation` / `cancel_operation` 与现行 Python `lictor` 是同一套协议，`legatus` 作为对端已经在用 |
+| `scheduler`、`registry`、`task` | 原样用其中的过期拒绝、操作号去重、进度合并、取消令牌、超时、已结束记录保留。action 全部按不声明互斥键注册；并发类别的上限在 `lictor` 的配置里调高，真正的限流由分发层按 §3.2 做 |
+| `events`、`periodic`、`errcodes`、`error` | 原样用 |
+| `keylock` | 不用 |
+| `peer` | 只在 `placement_admit` 反调 `legatus` 时用（S-14） |
+| `process` | **要改**：加 S-3 的有界等待、D 态判定、移交后台按句柄回收与数量上限。这是对 `legatus` 也有益的改动（它同样会调 `qemu-img`、`zfs` 等会卡在坏盘上的命令） |
+| `config` | 现在从 `LEGATUS_*` 环境变量读。`lictor` 自己构造配置（字段都是公开的），环境变量用 `LICTOR_*`，不改框架 |
+
+所以对 `legatus` 的影响只有 `process.rs` 一处，以它现有的单测和 `PIPE-FS-LEGATUS-CI` 全过为门禁。`lictor` 怎么引用 `legatus-core`（路径依赖、git 依赖还是抽成共享仓）见 §10 第 1 项，不再卡 M1。
+
+有一点要在 M1 第一周验证：入口的并发类别只有“执行中”的上限，没有按类别的等待上限。本方案靠把类别上限调高、由分发层自己计数来绕开；如果验证下来入口的 `pending` / `running` 状态因此对发起方不准确（请求在管理协程队列里等的时候入口已经报 `running`），就给框架加一个可选的“由处理函数声明自己仍在排队”的接口，默认不启用，不影响 `legatus`。
 
 ---
 
@@ -228,7 +308,7 @@ QMP / xvt / 任务 ──▶ 有界事件总线 ──▶ 限频聚合器 ──
 |---|---|---|
 | **S-6** | **QMP / `xvirt-tools` 写缓冲满导致 `drain()` 永久锁死** | `QMPConnection` 与 `XvirtToolsClient` 的连接、握手、写发送（`write_all` + `flush`）与响应等待**全部纳入同一个 `tokio::time::timeout`**。一旦握手失败或写超时，立即 `shutdown` + `drop` Unix socket 释放 fd 并触发连接断开状态机，杜绝 fd 泄漏和占死 QEMU 单客户端 QMP 槽位。 |
 | **S-7** | **大包 QMP 响应超 64 KiB 崩断读循环** | QMP 异步行读取器支持动态缓冲至 **`8 MiB`**（`xvirt-tools` 维持 `1 MiB` 协议上限）；单帧超限按协议错误隔离丢弃或重连，不产生无界内存分配。 |
-| **S-8** | **单台卡死 VM 拖垮全机查询、接管与监控** | 1) `list_vm_states`、`scan_and_reconcile`、`xvt refresh` 全部并发执行（`Semaphore` 限并发 + 单台短超时 + 总截止时间），单台卡死不影响其他 VM 返回；<br>2) 每台 VM 维护 QMP **熔断器**：连续超时 3 次标记为 `Degraded/Stalled` 并进入指数退避（10s → 30s → 60s），指标采集跳过该 VM 的 QMP 块统计（仍通过 cgroup/sysfs 上报 CPU/内存/网卡），同时发布一次带限频的 `vm.qmp_unresponsive` 告警事件，避免卡死 VM 拖垮全机监控。 |
+| **S-8** | **单台卡死 VM 拖垮全机查询、接管与监控** | 1) `list_vm_states`、`scan_and_reconcile`、`xvt refresh` 全部并发执行（`Semaphore` 限并发 + 单台短超时 + 总截止时间），单台卡死不影响其他 VM 返回；<br>2) 每台 VM 的管理协程维护 QMP **熔断器**：连续超时 3 次标记为 `Degraded/Stalled` 并进入指数退避（10s → 30s → 60s），指标采集跳过该 VM 的 QMP 块统计（仍通过 cgroup/sysfs 上报 CPU/内存/网卡），同时发布一次带限频的 `vm.qmp_unresponsive` 告警事件，避免卡死 VM 拖垮全机监控。 |
 | **S-9** | **系统时钟跳变引发全机误判超时** | 全部超时、心跳（`xvirt-tools` ping/pong）、熔断退避、限频窗口一律使用单调时钟 `tokio::time::Instant`，绝不用墙上时钟 `SystemTime`。 |
 
 ### 4.3 虚拟机事件可靠性保证
@@ -252,7 +332,7 @@ QMP / xvt / 任务 ──▶ 有界事件总线 ──▶ 限频聚合器 ──
 
 ### 5.1 异步 QMP 引擎（`crates/lictor-qmp`）
 
-每个运行中的 VM 对应一个 `QmpConnection` 实例，运行在 Tokio 上：
+每个运行中的 VM 对应一个 `QmpConnection` 实例，由这台虚拟机的管理协程（§3.3）持有，运行在 Tokio 上。事件和断连通知只送给它的管理协程：
 
 - **全双工拆分**：`UnixStream` 拆分为 `OwnedReadHalf`（独立读协程 `qmp-read-<uuid>`）与 `OwnedWriteHalf`（由异步 `Mutex` 保护并受每次调用的 `timeout` 约束）。
 - **命令与响应匹配**：自增 `id` 映射 `HashMap<u64, oneshot::Sender<QmpResponse>>`；调用方取消或超时时自动 `Drop` 清理条目，不泄漏内存。
@@ -267,18 +347,20 @@ QMP / xvt / 任务 ──▶ 有界事件总线 ──▶ 限频聚合器 ──
     - `MEMTIER_SWAPIN_ERROR` / `MEMTIER_BACKING_FULL` → 立即发 `vm.state_changed(paused, io-error)` + `critical` 告警。
 - **核心 QMP 命令集覆盖**：完整覆盖现有全部 50+ QMP 命令，包括生命周期（`cont`/`stop`/`quit`/`system_powerdown`/`system_reset`/`query-status`）、设备热插拔（`device_add`/`device_del`/`blockdev-add`/`blockdev-del`/`netdev_add`/`netdev_del`/`object-add`/`object-del`/`chardev-add`/`chardev-remove`/`set_link`/`block_resize`/`block_set_io_throttle`/`blockdev-change-medium`/`blockdev-open-tray`/`blockdev-remove-medium`）、快照/迁移/块作业（`migrate`/`migrate_cancel`/`migrate-set-capabilities`/`query-migrate`/`drive-mirror`/`block-job-complete`/`block-job-cancel`/`query-block-jobs`/`getfd`）、查询与控制台（`query-cpus-fast`/`query-iothreads`/`query-hotpluggable-cpus`/`query-memory-devices`/`query-memory-size-summary`/`query-block`/`query-blockstats`/`query-named-block-nodes`/`query-pci`/`qom-list`/`qom-get`/`query-vnc`/`set_password`/`expire_password`/`screendump`）、自研扩展（`x-memtier-enable/disable/query/query-heat/set-policy`、CBT 位图导出导入、CDP 采集用的 `cdp-attach/detach/checkpoint/resume/query-cdp`）。
 
-### 5.2 重启无损重连与代数栅栏（Generation Fence）
+### 5.2 重启无损重连
 
 **不变量**：任何时刻杀掉或重启 `lictord`，正在运行的 VM 零感知；`lictord` 启动后自动接管全部存量 VM。
 
 1. **进程隔离**：QEMU 在 `exec` 前经 `systemd-run --scope` 放入独立 `vm-<uuid>.scope`（浮动 VM 挂 `machine-shared.slice`，绑核/独占 VM 挂 `machine.slice`）；`xvirt-lictor.service` 设 `KillMode=process`。
-2. **代数栅栏（`vm_gen: u64`）**：
-   - `begin_launch(uuid)` 递增代数并置 `launching` 标记；
-   - 旧连接的 `_on_conn_close` 触发时，若连接携带的 `gen != current_gen` 或处于 `launching`，立即静默放弃清理与 `shutoff` 上报，杜绝重启/快速重拉起时的旧连接误清理新实例。
+2. **管理协程与 QEMU 进程身份绑定**（替代 Python 版的代数栅栏）：
+   - Python 版用 `vm_gen` 防止“旧连接的关闭回调清理掉新拉起的实例”。在本架构里连接关闭只通知持有它的管理协程，而拉起新实例也是同一个管理协程做的，两件事在它那里有确定的先后，不会交错，所以不需要栅栏。
+   - 管理协程记着当前 QEMU 的 `(pid, starttime)`。任何清理动作之前先按 S-12 核实“这个身份的进程确实已退出”；身份对不上（已经是新进程）就不清理。
+   - 交给写操作子任务的操作句柄绑定在拉起它时的进程身份上。虚拟机被断电或重新拉起后，旧句柄上的调用一律失败，子任务不会把命令发给新实例。
+   - 运行索引里保留一个递增的启动序号，只用于日志和排障时区分同一台虚拟机的前后几次启动。
 3. **重启接管流程（非阻塞后台执行）**：
    - **Step 1**：`lictord` 先完成 `:5560` / `:5561` 绑定并投入请求响应；
-   - **Step 2**：读取 `/run/lictor/vms/*.json` 与扫描 `/var/lib/libvirt/qemu/domain-*/monitor.sock`（tmpfs / 本地 `/var/lib`，带超时），并发（`Semaphore(16)`）对每台 VM 执行 QMP `attach(connect_timeout=2s)`；
-   - **Step 3**：每台重连成功的 VM 独立异步执行对账：
+   - **Step 2**：读取 `/run/lictor/vms/*.json` 与扫描 `/var/lib/libvirt/qemu/domain-*/monitor.sock`（tmpfs / 本地 `/var/lib`，带超时），为每台 VM 创建管理协程，由它并发（全机 `Semaphore(16)`）执行 QMP `attach(connect_timeout=2s)`；
+   - **Step 3**：每台重连成功的 VM 由各自的管理协程独立对账：
      - `query-status`：若处于 `-no-shutdown` 的 `shutdown` 态，自动完成 CBT 导出并 `quit`；
      - `query-named-block-nodes`：不碰磁盘即可重建内存 CBT 注册表；
      - 读取 `/run/lictor/console/<uuid>.json` 验证并重新接管存量 `websockify` 进程；
@@ -358,23 +440,25 @@ QMP / xvt / 任务 ──▶ 有界事件总线 ──▶ 限频聚合器 ──
 
 覆盖现行 Python `lictor` 已注册的 5 组 Controller（`vm`、`device`、`xvirt_tools`、`snapshot`、`aegis`）中仍有调用方的全部 Action。调用方清单以 `legatus` 的 `modules/vm.rs`（`FORWARDED` 表与三个电源动作）、`device/mod.rs`、`aegis/mod.rs`、`dr/capture.rs`、`memtier_ctrl` 为准，M0 再核一遍 `ferrovirt`、`praesidium` 有没有绕过 `legatus` 的调用：
 
-| 业务域 | Action 清单 | 并发 Lane | VM 锁级别 | 支持取消 |
+| 业务域 | Action 清单 | 并发 Lane | 到达虚拟机的方式（§3.3） | 支持取消 |
 |---|---|---|---|---|
-| **状态与查询** | `vm_status`、`list_vm_states`、`vm_placement_status`、`memtier_query`、`memtier_query_heat`、`xvt_status`、`cdp_capture_status` | `FastQuery` | `None` | 否（短操作） |
-| **电源与生命周期** | `start_vm`、`poweroff_vm`、`stop_vm`、`shutdown_vm`、`reset_vm`、`suspend_vm`、`resume_vm` | `Lifecycle` | `Write`（`force=true` 为 `ForcePreempt`） | 排队中可取消 |
-| **在线改配与热插拔** | `update_vm_live`、`vm_live_preflight`、`vm_disk_attach`、`vm_disk_detach`、`vm_disk_resize`、`vm_disk_throttle`、`vm_cdrom_change`、`vm_nic_attach`、`vm_nic_detach`、`vm_nic_set_link`、`vm_nic_bandwidth`、`vm_cpu_hotplug`、`vm_mem_hotplug`、`vm_hostdev_attach`、`vm_hostdev_detach` | `MutateLive` | `Write` | 排队中可取消 |
-| **放置与内存分层** | `vm_placement_set`、`vm_pin_vcpus`、`vm_unpin_vcpus`、`vm_apply_placement`、`memtier_set_policy`、`memtier_disable` | `MutateLive` | `Write` | 排队中可取消 |
-| **控制台与截图** | `start_console_proxy`、`stop_console_proxy`、`vm_screenshot` | `MutateLive` | `None` | 否（短操作） |
-| **快照与克隆** | `snapshot_create`、`snapshot_revert`、`snapshot_delete`、`snapshot_reconcile`、`petrel_clone_disks`、`petrel_delete_vols`、`clone_release` | `HeavyJob` | `Write` | `snapshot_create`（内存写盘阶段）支持运行中取消并回滚 |
-| **在线迁移** | `migrate_export`、`migrate_incoming`、`migrate_out`、`migrate_finish`、`migrate_cleanup`、`migrate_abort`、`migrate_resume_source` | `HeavyJob` | `Write` | `migrate_out` 支持运行中取消；`migrate_finish` 临界不可取消 |
-| **迁移/镜像取消** | `migrate_cancel`、`storage_mirror_cancel` | `MutateLive` | **`BypassCancel`** | — |
-| **存储镜像迁移** | `storage_mirror_start`、`storage_mirror_pause_snapshot`、`storage_mirror_complete`、`storage_mirror_complete_all` | `HeavyJob` | `Write` | `storage_mirror_start` 支持运行中取消；`complete_all` 临界不可取消 |
-| **Guest 工具** | `xvt_attach`、`xvt_detach`、`xvt_exec` | `MutateLive` | `None` | 支持超时 |
-| **备份 CBT** | `aegis_cbt_live_enable`、`aegis_cbt_live_remove`、`aegis_cbt_live_export`、`aegis_cbt_live_clear`、`aegis_cbt_live_checkpoint` | `MutateLive` | `Write`（含 per-VM CBT 序列保护） | 排队中可取消 |
-| **直通设备** | `host_passthrough_devices`、`release_pci_passthrough`（`legatus` 的 `device` 模块仍转给 `lictor`；去留见 §10 第 5 项） | `FastQuery` / `MutateLive` | 按设备 | 否（短操作） |
-| **容灾 CDP 采集** | `cdp_capture_set`（写配置，运行中立即开启或关闭）、`cdp_capture_status`（§5.4） | `MutateLive` / `FastQuery` | `Write` / `None` | 排队中可取消 |
+| **状态与查询** | `vm_status`、`list_vm_states`、`vm_placement_status`、`memtier_query`、`memtier_query_heat`、`xvt_status`、`cdp_capture_status` | `FastQuery` | 读状态 | 否（短操作） |
+| **电源与生命周期** | `start_vm`、`poweroff_vm`、`stop_vm`、`shutdown_vm`、`reset_vm`、`suspend_vm`、`resume_vm` | `Lifecycle` | 写操作（`force=true` 为强制断电） | 排队中可取消 |
+| **在线改配与热插拔** | `update_vm_live`、`vm_live_preflight`、`vm_disk_attach`、`vm_disk_detach`、`vm_disk_resize`、`vm_disk_throttle`、`vm_cdrom_change`、`vm_nic_attach`、`vm_nic_detach`、`vm_nic_set_link`、`vm_nic_bandwidth`、`vm_cpu_hotplug`、`vm_mem_hotplug`、`vm_hostdev_attach`、`vm_hostdev_detach` | `MutateLive` | 写操作 | 排队中可取消 |
+| **放置与内存分层** | `vm_placement_set`、`vm_pin_vcpus`、`vm_unpin_vcpus`、`vm_apply_placement`、`memtier_set_policy`、`memtier_disable` | `MutateLive` | 写操作 | 排队中可取消 |
+| **控制台与截图** | `start_console_proxy`、`stop_console_proxy`、`vm_screenshot` | `MutateLive` | 旁路 | 否（短操作） |
+| **快照与克隆** | `snapshot_create`、`snapshot_revert`、`snapshot_delete`、`snapshot_reconcile`、`petrel_clone_disks`、`petrel_delete_vols`、`clone_release` | `HeavyJob` | 写操作（`petrel_delete_vols`、`clone_release` 不带 `vm_uuid`，由分发层直接执行） | `snapshot_create`（内存写盘阶段）支持运行中取消并回滚 |
+| **在线迁移** | `migrate_export`、`migrate_incoming`、`migrate_out`、`migrate_finish`、`migrate_cleanup`、`migrate_abort`、`migrate_resume_source` | `HeavyJob` | 写操作 | `migrate_out` 支持运行中取消；`migrate_finish` 临界不可取消 |
+| **迁移/镜像取消** | `migrate_cancel`、`storage_mirror_cancel` | `MutateLive` | **控制消息** | — |
+| **存储镜像迁移** | `storage_mirror_start`、`storage_mirror_pause_snapshot`、`storage_mirror_complete`、`storage_mirror_complete_all` | `HeavyJob` | 写操作 | `storage_mirror_start` 支持运行中取消；`complete_all` 临界不可取消 |
+| **Guest 工具** | `xvt_attach`、`xvt_detach`、`xvt_exec` | `MutateLive` | 旁路 | 支持超时 |
+| **备份 CBT** | `aegis_cbt_live_enable`、`aegis_cbt_live_remove`、`aegis_cbt_live_export`、`aegis_cbt_live_clear`、`aegis_cbt_live_checkpoint` | `MutateLive` | 写操作（同一台串行，CBT 序列由此保证） | 排队中可取消 |
+| **直通设备** | `host_passthrough_devices`、`release_pci_passthrough`（`legatus` 的 `device` 模块仍转给 `lictor`；去留见 §10 第 5 项） | `FastQuery` / `MutateLive` | 分发层直接执行，按设备互斥 | 否（短操作） |
+| **容灾 CDP 采集** | `cdp_capture_set`（写配置，运行中立即开启或关闭）、`cdp_capture_status`（§5.4） | `MutateLive` / `FastQuery` | 写操作 / 读状态 | 排队中可取消 |
 
 **不移植的 Action**（Python 版里注册了，但调用方已不经过 `lictor`）：`create_vm`、`update_vm`、`delete_vm`、`probe_iso`、`build_answer_file`、`pack_oem_iso`、`scan_storage_adapters`、`scan_storage_devices`、`scan_device`。它们由 `legatus` 本地处理（§2.2）。Rust `lictord` 收到这些名字按未知 action 返回错误。
+
+**在线与离线**：快照、克隆等 action 在虚拟机运行于本机时是“写操作”，不在本机运行时按无状态操作执行（§3.3），表里只写了前一种。
 
 **受保护或回迁中虚拟机的拦截**：上表中的 `migrate_export`、`migrate_out`、`storage_mirror_start`、`vm_disk_detach`、`vm_disk_resize`、`snapshot_create`、`snapshot_revert` 在进入业务前先查 §5.4 的拦截表。
 
@@ -382,21 +466,23 @@ QMP / xvt / 任务 ──▶ 有界事件总线 ──▶ 限频聚合器 ──
 
 ## 8. 代码结构与 Crate 分层
 
-独立仓库（或沿用 `lictor` 仓库新建 Rust workspace，过渡期共存，切换后归档 Python 源码），以 `legatus-core` 为基础（差距与共享方式见 §3.5）并保持单向依赖：
+独立仓库（或沿用 `lictor` 仓库新建 Rust workspace，过渡期共存，切换后归档 Python 源码），协议入口引用 `legatus-core`（用法见 §3.6），并保持单向依赖：
 
 ```text
 lictor/
   Cargo.toml
   crates/
-    lictor-core/          # 共享框架之上的薄包装（或共享仓本身，见 §3.5）：ZMQ 收发线程、协议信封、分桶调度、
-                          # VmKeyLock、CancellationToken、ManagedProcess(抗 D 态)、
-                          # 限频 EventBus、atomic_write、tmpfs 运行索引、errcodes.rs
+    lictor-core/          # 引用 legatus-core 作协议入口；自己的部分：分发层与通道限流、
+                          # 限频 EventBus、atomic_write、tmpfs 运行索引、进程身份核验(pidfd/stat)
     lictor-xml/           # 纯函数：libvirt Domain XML 解析/写回、QEMU argv 构建、路径守卫、
                           # 黄金对拍测试套件（零系统副作用）
     lictor-qmp/           # 全异步 QMP 客户端、SCM_RIGHTS fd 透传、EventWaiter、
-                          # MonitorManager、代数栅栏、熔断器、EventRouter
+                          # 熔断器、EventRouter（事件与断连只通知持有连接的管理协程）
     lictor-xvt/           # 全异步 xvirt-tools 客户端、单调时钟心跳、管理器与事件桥接
     lictor-vm/            # 核心业务模块：
+      ├── actor.rs        #   VmActor：四类输入的处理循环、状态发布、强制断电规则；随 QEMU 进程存亡
+      ├── registry.rs     #   全机状态表、按 vm_uuid 查找/创建管理协程、监督与崩溃重建
+      ├── op.rs           #   操作句柄（QMP 调用、事件等待、取消令牌、临界区）、/run/lictor/ops 持久化
       ├── lifecycle.rs    #   launch_vm / poweroff / stop / reset / suspend / resume / status / list_vm_states
       ├── live_ops.rs     #   14 种在线热插拔预检、执行与失败原子回滚
       ├── snapshot.rs     #   在线/离线/内存/分层/Petrel/Fulmar 快照与回滚
@@ -425,7 +511,7 @@ lictor/
 ```
 
 **分层与工程规范**：
-- 依赖严格单向：`bins/*` → `lictor-vm` / `lictor-metrics` → `lictor-qmp` / `lictor-xvt` / `lictor-xml` → `lictor-core`；**`lictor-qmp` 绝不反向依赖 `lictor-vm`**（退出清理通过注册异步回调 trait 注入，彻底解决原 D-7 循环依赖）。
+- 依赖严格单向：`bins/*` → `lictor-vm` / `lictor-metrics` → `lictor-qmp` / `lictor-xvt` / `lictor-xml` → `lictor-core`；**`lictor-qmp` 绝不反向依赖 `lictor-vm`**（连接只把事件和断连通过通道交给持有它的管理协程，退出清理由管理协程做，彻底解决原 D-7 循环依赖）。
 - 错误码接入 `ferrostack/errcodes/gen.py`，直接生成 `crates/lictor-core/src/errcodes.rs`，保证 8 位数字错误码与 `ferrovirt`/`legatus`/`xvirt-client` 单一真源一致。
 - 接入 `ferrostack/tools/arch-audit/collect.py` 静态门禁：单文件 ≤ 1500 行、单函数 ≤ 150 行、生产路径禁 `unwrap()`/`expect()`、禁同步 `std::process::Command` 绕过 `ManagedProcess`、无界 channel 为 0。
 
@@ -437,14 +523,14 @@ lictor/
 
 | 阶段 | 预计周期 | 交付内容 | 退出门禁 |
 |---|---:|---|---|
-| **M0：基线与 CLI 先行** | 1–2 周 | 1) 冻结接口契约：按 §7 的调用方清单核对，并查 `ferrovirt`、`praesidium` 有没有绕过 `legatus` 调 `lictor` 的路径；<br>2) 查清 `QemuLauncher.build()` 的副作用，从 Python `lictor` 导出 50+ 黄金 XML→argv 样例；<br>3) 交付独立 Rust **`lictor` CLI**（替代 `lictor/cli.py`）；<br>4) 把 `xvirt-vm` RA 脚本从 `hyper-agent` 包迁到 `xvirt-lictor` 包（§2.3）；<br>5) 定下 §10 第 1 项（框架共享方式） | Rust `lictor` CLI 在实机对接 Python `lictord` 与 `concilium` RA 通过，`concilium` 单次状态探活降至 < 5 ms；RA 由 `xvirt-lictor` 包安装后 HA 启停回归通过 |
-| **M1：核心框架与抗故障底座** | 3 周 | 第 1 周：按 §3.5 抽出共享框架并完成调度、按键互斥、子进程三处改动；<br>其后：`lictor-core`（异步日志、tmpfs 运行索引含辅助进程）、`lictor-qmp`（含 `SCM_RIGHTS`、断连重连、熔断、事件限频）、`lictor-xvt`、`lictor-metrics`（Rust `kestrel`） | `legatus` 单测与 `PIPE-FS-LEGATUS-CI` 在框架改动后全过；`lictor` 单元测试全过；用 Mock 卡死 QEMU、64 KiB+ 大帧、事件洪泛、`kill -9` 重连压测全部通过 |
+| **M0：基线与 CLI 先行** | 1–2 周 | 1) 冻结接口契约：按 §7 的调用方清单冻结（`ferrovirt`、`praesidium` 已核对，没有绕过 `legatus` 的调用，见 §10 第 2 项）；`hyper-agent` 仍在的环境里它也会转 action 给 `lictor`，核对它转了哪些；<br>2) 查清 `QemuLauncher.build()` 的副作用，从 Python `lictor` 导出 50+ 黄金 XML→argv 样例；<br>3) 交付独立 Rust **`lictor` CLI**（替代 `lictor/cli.py`）；<br>4) 把 `xvirt-vm` RA 脚本从 `hyper-agent` 包迁到 `xvirt-lictor` 包（§2.3）；<br>5) `xvirt-autotest` 的 `stage_77_memtier_e2e.py` 现在在主机上直接 `import lictor.cli` 调私有函数 `_call`，改成调 `lictor` CLI | Rust `lictor` CLI 在实机对接 Python `lictord` 与 `concilium` RA 通过，`concilium` 单次状态探活降至 < 5 ms；RA 由 `xvirt-lictor` 包安装后 HA 启停回归通过 |
+| **M1：管理协程骨架与抗故障底座** | 3 周 | 第 1 周：用 `legatus-core` 搭起入口和分发层，验证 §3.6 末尾提到的 `pending` / `running` 状态问题，改 `process.rs` 的 D 态处理；<br>其后：`VmActor`（四类输入、状态表、强制断电规则、随 QEMU 进程创建与结束、崩溃重建）、`lictor-qmp`（含 `SCM_RIGHTS`、断连重连、熔断、事件限频）、`lictor-xvt`、`lictor-metrics`（Rust `kestrel`）、tmpfs 运行索引含辅助进程 | `legatus` 单测与 `PIPE-FS-LEGATUS-CI` 在 `process.rs` 改动后全过；`lictor` 单元测试全过；**管理协程层的故障注入测试提前到本阶段**：用 fake-QEMU 验证单台卡死不影响其他虚拟机的查询与事件、长操作期间强制断电的三种情形（§3.3）、管理协程 panic 后重建接管、`kill -9 lictord` 重连、64 KiB+ 大帧、事件洪泛 |
 | **M2：XML 兼容与 VM 生命周期** | 4 周 | `lictor-xml`（对应 `guest_config.py` + `qemu_command.py` 约 4600 行）+ `lifecycle` + `placement` + `net` + `console` + `memtier`（含 Petrel 后端）+ `host_shutdown` + `cdp_restore`（开机路径上的回迁盘接入） | 50+ 黄金 XML→argv 对拍 **100% 通过**，往返测试逐字节一致；实机跑通开机/关机/强制断电/绑核/大页/vNUMA/memtier/noVNC/截图/`kestrel` 指标/宿主机关机排空/回迁中磁盘开机 |
 | **M3a：热插拔、快照与 CBT** | 3 周 | `live_ops`（14 类热插拔）、`snapshot`（磁盘/内存/分层/Petrel/Fulmar，现行 2340 行）、`cbt` | 覆盖全部失败回滚路径单测；实机跑通热插拔、快照建/回滚/删、Aegis 增量备份 |
 | **M3b：迁移与 CDP 采集** | 3 周 | `migration`、`storage_mig`、`cdp_capture`（现行 1178 行）、采集/回迁拦截表；补齐 §9.2 登记的 Python 侧新增改动 | 实机跑通在线迁移、存储迁移、受保护虚拟机开机挂接/周期同步点/关机收尾；`legatus` 的 `dr` 模块对接通过 |
-| **M4：混沌验收与灰度切换** | 2 周 | 1) 执行 §9.1 全部极端故障注入验收；<br>2) 跑通 `xvirt-autotest` 全量回归；<br>3) 打新 `xvirt-lictor` deb 包（保留 `xvirt-lictor-py` 一版本回退能力），资源压测对标后默认切换并最终卸载 `hyper-agent` 包 | 混沌验收 100% 通过；全量回归 0 回归；空闲线程 ≤ 8、RSS ≤ 20 MiB；Python ↔ Rust 跨主机在线迁移双向通过；`hyper-agent` 包卸载后 HA 与内存分层回归通过 |
+| **M4：混沌验收与灰度切换** | 2 周 | 1) 执行 §9.1 全部极端故障注入验收；<br>2) 跑通 `xvirt-autotest` 全量回归；<br>3) 打新 `xvirt-lictor` deb 包（保留 `xvirt-lictor-py` 一版本回退能力），资源压测对标后默认切换并最终卸载 `hyper-agent` 包；<br>4) 删掉 `xvirt-init` 里对 5560:5561/tcp 的防火墙放行（`lictor` 只绑 127.0.0.1，这条没有用处） | 混沌验收 100% 通过；全量回归 0 回归；空闲线程 ≤ 8、RSS ≤ 20 MiB；Python ↔ Rust 跨主机在线迁移双向通过；`hyper-agent` 包卸载后 HA 与内存分层回归通过 |
 
-合计 16–17 周（v0.1 估的是 8–11 周）。上调的原因：CDP 采集与回迁原先没算进去；框架要先改；`guest.py`（4130 行）、`snapshot.py`、XML 与命令行三块各自都要实机跑通才算过，每块 2–3 周不够。去掉不移植的离线与扫描类 action 省下的量已经算在内。
+合计 16–17 周（v0.1 估的是 8–11 周）。上调的原因：CDP 采集与回迁原先没算进去；管理协程这一层是新写的核心，没有实机跑过的底子，M1 要留出故障注入测试的时间；`guest.py`（4130 行）、`snapshot.py`、XML 与命令行三块各自都要实机跑通才算过，每块 2–3 周不够。去掉不移植的离线与扫描类 action 省下的量已经算在内。
 
 ### 9.1 极端场景混沌验收清单（M4 必须实机通过）
 
@@ -480,11 +566,13 @@ lictor/
 
 ## 10. 立项前待确认决策项
 
-1. **仓库组织方式与框架共享**（M1 开工前必须定）：`lictor` 的 Rust 代码放哪（新建 `lictor-rs`，或原 `lictor` 仓的 `rust/` 目录）？`legatus-core` 是否抽成独立共享仓？**建议**：抽成共享仓，理由见 §3.5；`lictor` 代码放原仓 `rust/` 目录，过渡期与 Python 源码共存、同一条流水线出两个包。
-2. ~~离线与扫描类 Action 清理边界~~ **已有结论**：核对 `legatus` 代码，`create_vm`、`update_vm`、`delete_vm`、`probe_iso`、`build_answer_file`、`pack_oem_iso` 由 `vm_offline` 模块本地处理，三个 `scan_*` 由 `device` 模块本地处理，Rust `lictor` 不再实现（§2.2、§7）。剩余动作：M0 核一遍 `ferrovirt`、`praesidium` 没有绕过 `legatus` 的调用。
+1. **仓库组织方式与 `legatus-core` 的引用方式**：`lictor` 的 Rust 代码放哪（新建 `lictor-rs`，或原 `lictor` 仓的 `rust/` 目录）？`legatus-core` 怎么引用（git 依赖指向 `legatus` 仓，或抽成独立共享仓）？v0.3 起 `lictor` 不再要求改框架的调度和互斥，只改 `process.rs` 一处（§3.6），所以这一项**不再卡 M1**。**建议**：代码放原仓 `rust/` 目录，过渡期与 Python 源码共存；先用 git 依赖引用 `legatus-core`，等两边对框架的改动多起来再考虑抽仓。
+2. ~~离线与扫描类 Action 清理边界~~ **已有结论**：核对 `legatus` 代码，`create_vm`、`update_vm`、`delete_vm`、`probe_iso`、`build_answer_file`、`pack_oem_iso` 由 `vm_offline` 模块本地处理，三个 `scan_*` 由 `device` 模块本地处理，Rust `lictor` 不再实现（§2.2、§7）。`ferrovirt`（`126b19a`）与 `praesidium`（`8f565c9`）已静态核对：前者对主机只连主机代理的 5556 / 5557 / 5558 和节点通道 5570，后者只有到管理中心和对端站点的 HTTP，都没有直接调 `lictor` 的路径。全工作区直接连 5560 / 5561 的只有 `legatus`、`hyper-agent`（待退役）和经 CLI 的 `xvirt-vm` RA。有两处文件级约定要保持：`ferrovirt` 写 `/etc/xvirt/kestrel.conf` 供 `lictor` 重读；`praesidium` 的 `shipcfg.rs` 拼缓存目录的规则必须与 `lictor` 一致。
 3. **`memtier` Petrel 后端（SYS-36）归属**：收归 `legatus` 在 `start_vm` 前后编排，还是迁入 `lictor-vm/memtier.rs`？**建议**：放进 `lictor`。它和 QEMU 启停严格同步（现行 `vm/guest.py` 两处调用都在启停路径上），交给 `legatus` 会多出一段跨进程时序，`legatus` 重启时还会和在途的开机交错。
 4. **`systemd-run --scope` 超时降级策略**：**建议**默认严格失败（保护管理面 cgroup 与防双启），只对确实没有 systemd 的环境保留显式环境变量开关，不做自动降级。
 5. **两个直通设备 action 的去留**（新增）：`host_passthrough_devices`、`release_pci_passthrough` 现在仍由 `legatus` 转给 `lictor`。前者是纯主机枚举，和 `scan_*` 同类；后者要解绑 vfio，需要确认设备没被运行中的虚拟机占用。**建议**：枚举迁到 `legatus`，解绑留在 `lictor`（只有它知道哪些设备正被 QEMU 持有）。
-6. **强制断电遇到迁移切换临界区**（新增，§3.3 第 4 条）：等临界区结束（上限 60s）再断电，还是无条件立即杀？本方案取前者，代价是紧急断电最坏要等 60s。HA 隔离（fencing）场景如果要求更短，需要另给一个不等待的入口，并接受该虚拟机可能需要人工处置。
+6. **强制断电遇到迁移切换临界区**（§3.3 强制断电规则第 3 条）：等临界区结束（上限 60s）再断电，还是无条件立即杀？本方案取前者，代价是紧急断电最坏要等 60s。HA 隔离（fencing）场景如果要求更短，需要另给一个不等待的入口，并接受该虚拟机可能需要人工处置。
 7. **重构期间 Python 版新功能冻结到什么程度**（新增，§9.2）：容灾线（采集后续几期、在线切换）与性能线都还有改 `lictor` 的计划。是按 §9.2 第 2 条“默认不进、例外登记”，还是先把这些做完再启动重构？前者工期可控但两边要对账，后者重构起点更稳但整体推后。
 8. **工期**（新增）：§9 重估为 16–17 周，是否接受；不接受的话优先砍哪一块（候选：M4 的 Python ↔ Rust 双向互迁改为只保证 Python → Rust 单向）。
+9. **内部架构改为每台虚拟机一个管理协程**（v0.3 新增，§3）：方向已于 2026-12-09 确认。留待 M1 第一周验证的是 §3.6 末尾那一点：不改框架的前提下，入口报给发起方的 `pending` / `running` 状态是否准确；不准确则给框架加一个默认不启用的小接口。
+10. **离线操作与开机的互斥由谁保证**（v0.3 新增，§3.3）：`lictor` 不管已关机的虚拟机，离线快照、回滚、克隆与开机之间的互斥交给上层。需要核对两件事：`ferrovirt` 的任务并发控制是否覆盖了全部离线操作与开机的组合；经 `concilium` 的 HA 开机不经过 `ferrovirt` 的任务队列，它与正在进行的离线操作靠什么互斥。核对前这是一个已知缺口（现行 Python 版同样没有这层保护，不是重构引入的）。
