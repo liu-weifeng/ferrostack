@@ -1,0 +1,61 @@
+{
+ "id": "PIPE-FS-CDP-DEB",
+ "name": "cdp-deb · 持续数据保护组件打包 (xvirt-cdp)",
+ "description": "在离线构建容器里编译 cdp-recorder（C）与 cdplog、cdplog-shipd（Rust），用 xvirt 仓的打包脚本（ONLY=xvirt-cdp）打成 xvirt-cdp 的 deb，放到 apt-repo 卷的 cdp/ 目录下供测试机下载。不签名、不进 APT 索引、不进 ISO；并入正式的 deb-xvirt 流水线要另行批准。",
+ "capability_id": "CAP-FS-DEPLOY",
+ "components": [
+  "cdp"
+ ],
+ "enabled": true,
+ "spec": {
+  "runner_labels": [
+   "linux",
+   "amd64"
+  ],
+  "container": {
+   "image": "ferrostack-ci-builder:26.04.1",
+   "network": "none",
+   "caches": [
+    "cargo:/cache/cargo"
+   ],
+   "host_volumes": [
+    "apt-repo:/aptout"
+   ]
+  },
+  "sources": [
+   {
+    "alias": "xvirt",
+    "url": "git@kairos.xve-vt.com:local/xvirt.git",
+    "checkout_dir": "xvirt",
+    "default_ref": "main",
+    "ref_param": "XVIRT_BRANCH"
+   },
+   {
+    "alias": "cdp",
+    "url": "git@kairos.xve-vt.com:local/cdp.git",
+    "checkout_dir": "cdp",
+    "default_ref": "main",
+    "ref_param": "CDP_BRANCH"
+   }
+  ],
+  "artifacts": [
+   {
+    "name": "xvirt-cdp-deb",
+    "kind": "deb",
+    "base_dir": "workspace",
+    "glob": "xvirt/build-deb-xvirt/out/xvirt-cdp_*.deb",
+    "url_prefix": "/apt/cdp"
+   }
+  ],
+  "preserve_dirs": [
+   "cdp/cdplog/target"
+  ],
+  "steps": [
+   {
+    "name": "Build & package xvirt-cdp",
+    "run": "set -euo pipefail\ngit config --global --add safe.directory '*' || true\nexport CARGO_HOME=/cache/cargo\nexport PATH=\"/cache/cargo/bin:$PATH\"\nmkdir -p /aptout/cdp\n\necho \">>> sources\"\ngit -C /workspace/xvirt log --oneline -1\ngit -C /workspace/cdp log --oneline -1\n\necho \">>> build dependencies of cdp-recorder\"\nfor m in glib-2.0 libcurl; do\n  pkg-config --exists \"$m\" || { echo \"ERROR: $m development files are not in the builder image\" >&2; exit 1; }\ndone\n[ -f /usr/include/libaio.h ] || { echo \"ERROR: libaio development files are not in the builder image\" >&2; exit 1; }\n\ncd /workspace/xvirt/build-deb-xvirt\nrm -rf out\nONLY=xvirt-cdp XVIRT_SKIP_SIGN=1 ./build-xvirt-debs.sh\n\ndeb=\"$(ls out/xvirt-cdp_*.deb)\"\necho \">>> package\"\ndpkg-deb -I \"$deb\"\ndpkg-deb -c \"$deb\"\n\necho \">>> the binaries run\"\nx=\"$(mktemp -d)\"\ndpkg-deb -x \"$deb\" \"$x\"\n\"$x/usr/bin/cdp-recorder\" -v\n\"$x/usr/bin/cdplog\" 2>&1 | head -5 || true\n\"$x/usr/bin/cdplog\" archive 2>&1 | head -3 || true\nldd \"$x/usr/bin/cdp-recorder\"\nrm -rf \"$x\"\n\necho \">>> publish\"\nrm -f /aptout/cdp/xvirt-cdp_*.deb\ncp -f \"$deb\" /aptout/cdp/\n( cd /aptout/cdp && sha256sum xvirt-cdp_*.deb | tee SHA256SUMS && ls -l )\n",
+    "timeout_minutes": 30
+   }
+  ]
+ }
+}
