@@ -1,6 +1,6 @@
 # lictor Rust 重构设计方案
 
-> 版本：v0.3（2026-12-09，内部架构改为以虚拟机为中心，待评审）  
+> 版本：v0.4（2026-12-09，§10 决策项全部定案）  
 > 范围：`lictor`（L3 宿主机 QEMU/QMP 执行器）由 Python 重构为 Rust 的整体架构、并发调度、极端场景稳定性保障、libvirt XML 兼容、QMP 重连与分阶段切换方案。  
 > 关联文档：
 > - 整体架构基线：[`docs/architecture/system-architecture.md`](architecture/system-architecture.md)
@@ -18,6 +18,7 @@
 | v0.1 | 2026-12-09 | 初稿 |
 | v0.2 | 2026-12-09 | 对照 `lictor` / `legatus` / `hyper-agent` 现有代码核对后修订：<br>1) CDP 采集与回迁由“预留”改为正式移植范围，action 名改为现有的 `cdp_capture_set` / `cdp_capture_status`（新增 §5.4）；<br>2) 写明 `legatus-core` 现状与本方案的三处差距，不再写“直接复用”（当时的 §3.5，v0.3 已由 §3.6 替代）；<br>3) 已由 `legatus` 本地处理的离线与扫描类 action 不再移植，`delete_vm` 移出清单（§2.2、§7）；<br>4) 生产用 `xvirt-vm` RA 脚本从 `hyper-agent` 包迁出（§2.3、§9）；<br>5) S-3 去掉 `waitpid(-1)` 收割器；S-4 的进程身份核验扩到 `petrel-vhost`、`nbdkit`、`cdp-recorder`；<br>6) 补全强制断电在临界区和宽限期后的行为（§3.3）；<br>7) §6.2 改为保留原始 XML 树、只改已识别节点；<br>8) 新增重构期间 Python 版的改动规则（§9.2），工期按实际移植量重估；<br>9) §10 待确认项更新：原第 2 项已有结论，新增三项。 |
 | v0.3 | 2026-12-09 | 内部架构由“任务 + 按键互斥”改为**每台虚拟机一个管理协程**（§3 重写）：<br>1) 互斥、强制断电、取消、断连处理都收进虚拟机管理协程，取消 `VmKeyLock` 与四种锁级别；<br>2) `legatus-core` 只当对外协议的入口，原样使用，不再为 `lictor` 改它的调度和互斥（§3.6，替代 v0.2 的 §3.5）；唯一的框架改动是子进程的 D 态处理；<br>3) 状态查询改读管理协程发布的状态，不经操作队列（§3.4）；<br>4) §5.2 的代数栅栏简化为管理协程与 QEMU 进程身份的绑定；<br>5) §7 的“VM 锁级别”一列改为“到达虚拟机的方式”；<br>6) M1 去掉“先改框架”一周，改为管理协程层的设计与故障注入测试；<br>7) §10 第 1 项不再卡 M1；M0 核对结论写入第 2 项，并补上核对中发现的三处依赖（§9 M0、M4）；<br>9) 客户机自己关机时记停止原因、`status` 带原因、收尾期间的停止请求等收尾结束（§3.3）；<br>8) 管理协程只在本机有这台虚拟机的 QEMU 进程时存在，不管已关机的虚拟机（它可能在别的主机上启动）；离线操作按无状态操作执行，互斥由上层负责（§3.3、§10 第 10 项）；写明在线迁移时两端管理协程各由本机请求创建，`lictor` 之间不互连（§3.3）。 |
+| v0.4 | 2026-12-09 | §10 的决策项全部定案（第 1、3–8 项按建议定，第 10 项的平台侧规则已在任务并发控制文档 v0.5 定案），结论写回正文：<br>1) 代码放原 `lictor` 仓 `rust/` 目录，`legatus-core` 用 git 依赖引用（§8）；<br>2) `memtier` 的 Petrel 后端收进 `lictor`（§2.2）；<br>3) `systemd-run --scope` 超时默认严格失败（S-13）；<br>4) 直通设备枚举迁到 `legatus`，解绑留在 `lictor`（§7、§9 M2）；<br>5) 强制断电遇临界区等它结束，上限 60s（§3.3）；<br>6) 重构期间 Python 版新功能默认不进、例外登记（§9.2）；<br>7) 工期 16–17 周（§9）。剩一项 M1 第一周的验证（§10 第 9 项）。 |
 
 ---
 
@@ -97,7 +98,7 @@
   - 不接 `ferrovirt` 请求，不读写数据库，不做跨主机编排；
   - 不实现已由 `legatus` 本地处理的离线与扫描类 action：`create_vm`、`update_vm`、`delete_vm`、`probe_iso`、`build_answer_file`、`pack_oem_iso`（`legatus` 的 `vm_offline` 模块），`scan_storage_adapters`、`scan_storage_devices`、`scan_device`（`legatus` 的 `device` 模块）。`legatus` 删除虚拟机时只向 `lictor` 查 `list_vm_states` 确认已关机；
   - 不管主机存储池、物理网桥/bond/DVS、硬件拓扑扫描、文件传输（`:5557`）与 Prometheus exporter（均归 `legatus`）；
-  - 不引入对 Python 或 `hyper-agent` 的任何运行时依赖（彻底消除 SYS-36，现存两处在 `vm/guest.py` 对 `hyper_agent.support.memtier_backing` 的 import；Petrel ublk 的 setup/teardown 建议收进 `lictor`，见 §10 第 3 项）。
+  - 不引入对 Python 或 `hyper-agent` 的任何运行时依赖（彻底消除 SYS-36，现存两处在 `vm/guest.py` 对 `hyper_agent.support.memtier_backing` 的 import；Petrel ublk 的 setup/teardown 收进 `lictor-vm/memtier.rs`，见 §10 第 3 项）。
 
 ### 2.3 交付二进制清单
 
@@ -207,7 +208,7 @@ VmActor ──▶ 有界事件总线 ──▶ 限频聚合器 ──▶ [lictor
 
 1. 当前没有写操作：直接执行。强制断电只需要按 `pidfd` 发信号，不依赖 QMP。
 2. 当前写操作不在临界区：触发它的取消令牌，等一个短宽限（默认 5s）。宽限内它结束了就接着断电；没结束也断电，不再等。断电后它的操作句柄上所有 QMP 调用都会以“虚拟机已不在”失败，它必须把这当作终局：只做本机清理（删临时文件、终止自己起的辅助进程），以 `failed`（原因 `preempted by force poweroff`）结束。`shutoff` 由管理协程上报，子任务不上报。
-3. 当前写操作在不可取消临界区（`migrate_finish`、`storage_mirror_complete_all` 等）：**等临界区结束**再断电。理由：迁移切换中途杀源端 QEMU，目的端可能还没接手，会丢虚拟机。为此每个临界区必须自带硬超时（默认上限 60s），超时即按失败收口并退出临界区；强制断电最多等这么久。这一条是取舍，列为 §10 第 6 项待确认。
+3. 当前写操作在不可取消临界区（`migrate_finish`、`storage_mirror_complete_all` 等）：**等临界区结束**再断电。理由：迁移切换中途杀源端 QEMU，目的端可能还没接手，会丢虚拟机。为此每个临界区必须自带硬超时（默认上限 60s），超时即按失败收口并退出临界区；强制断电最多等这么久。这一条是取舍，已定（§10 第 6 项）。
 4. 断电进行中又来一个强制断电：挂到同一个结果上，返回相同结局。
 5. 排队中的其余写操作：QEMU 退出、管理协程结束时，把队列里剩下的请求交还分发层，分发层按“这台虚拟机已不在本机运行”重新处理（需要运行中虚拟机的直接报错返回，`start_vm` 新建管理协程，离线操作按无状态操作执行）。
 
@@ -288,7 +289,7 @@ VmActor ──▶ 有界事件总线 ──▶ 限频聚合器 ──▶ [lictor
 | `process` | **要改**：加 S-3 的有界等待、D 态判定、移交后台按句柄回收与数量上限。这是对 `legatus` 也有益的改动（它同样会调 `qemu-img`、`zfs` 等会卡在坏盘上的命令） |
 | `config` | 现在从 `LEGATUS_*` 环境变量读。`lictor` 自己构造配置（字段都是公开的），环境变量用 `LICTOR_*`，不改框架 |
 
-所以对 `legatus` 的影响只有 `process.rs` 一处，以它现有的单测和 `PIPE-FS-LEGATUS-CI` 全过为门禁。`lictor` 怎么引用 `legatus-core`（路径依赖、git 依赖还是抽成共享仓）见 §10 第 1 项，不再卡 M1。
+所以对 `legatus` 的影响只有 `process.rs` 一处，以它现有的单测和 `PIPE-FS-LEGATUS-CI` 全过为门禁。`lictor` 用 git 依赖引用 `legatus` 仓里的 `legatus-core`，暂不抽共享仓（§10 第 1 项）。
 
 有一点要在 M1 第一周验证：入口的并发类别只有“执行中”的上限，没有按类别的等待上限。本方案靠把类别上限调高、由分发层自己计数来绕开；如果验证下来入口的 `pending` / `running` 状态因此对发起方不准确（请求在管理协程队列里等的时候入口已经报 `running`），就给框架加一个可选的“由处理函数声明自己仍在排队”的接口，默认不启用，不影响 `legatus`。
 
@@ -329,7 +330,7 @@ VmActor ──▶ 有界事件总线 ──▶ 限频聚合器 ──▶ [lictor
 
 | 编号 | 场景与风险 | 强制设计方案 |
 |---|---|---|
-| **S-13** | **OOM 误杀、磁盘满破坏配置、僵尸子进程与端口耗尽** | 1) `xvirt-lictor.service` 强制配置 `OOMScoreAdjust=-900`、`MemoryLow=64M`、`KillMode=process`、`LimitNOFILE=65536`；<br>2) 全部 sidecar 与 `config.xml` 写入统一走 `atomic_write`（同目录带随机后缀临时文件 → 写完 `sync_all()` → `rename` → 父目录 `sync_all()`），磁盘满 `ENOSPC` 原文件完好无损；<br>3) 所有脱钩子进程（QEMU、`petrel-vhost`、`swtpm`、`websockify`、`nbdkit`）均通过独立 scope 或双 fork + PID 文件管理，`websockify` 映射持久化至 `/run/lictor/console/<uuid>.json`，重启后可接管和回收 6900–6999 端口，杜绝僵尸与端口泄漏；<br>4) `systemd-run --scope` 超时时先核验 pidfile / scope 是否已建出（防双启），**禁止静默降级裸启进入管理面 cgroup** 导致 VM 反向饿死管理面（降级仅允许在主机确实无 systemd 的环境下显式触发）。 |
+| **S-13** | **OOM 误杀、磁盘满破坏配置、僵尸子进程与端口耗尽** | 1) `xvirt-lictor.service` 强制配置 `OOMScoreAdjust=-900`、`MemoryLow=64M`、`KillMode=process`、`LimitNOFILE=65536`；<br>2) 全部 sidecar 与 `config.xml` 写入统一走 `atomic_write`（同目录带随机后缀临时文件 → 写完 `sync_all()` → `rename` → 父目录 `sync_all()`），磁盘满 `ENOSPC` 原文件完好无损；<br>3) 所有脱钩子进程（QEMU、`petrel-vhost`、`swtpm`、`websockify`、`nbdkit`）均通过独立 scope 或双 fork + PID 文件管理，`websockify` 映射持久化至 `/run/lictor/console/<uuid>.json`，重启后可接管和回收 6900–6999 端口，杜绝僵尸与端口泄漏；<br>4) `systemd-run --scope` 超时时先核验 pidfile / scope 是否已建出（防双启），**禁止静默降级裸启进入管理面 cgroup** 导致 VM 反向饿死管理面。已定（§10 第 4 项）：超时默认严格失败，不做自动降级；只有主机确实没有 systemd 时，才允许用显式环境变量 `LICTOR_ALLOW_NO_SCOPE=1` 裸启，并在每次启动时打告警日志。 |
 | **S-14** | **批量 HA 开机时反调 `legatus` 准入引发自激拥塞** | `placement_admit` 对本机 `legatus` 调用设置严格短超时（如 3s）与并发限制，返回 `E_BUSY` 或超时时按策略快速回退到现有 `placement.json` sidecar 而不持锁长时间等待；并允许 `legatus` 在发 `start_vm` 时直接随 `params` 附带预计算的 `placement` 提示，省去一次反向 RPC 回路。 |
 
 ---
@@ -459,7 +460,7 @@ VmActor ──▶ 有界事件总线 ──▶ 限频聚合器 ──▶ [lictor
 | **存储镜像迁移** | `storage_mirror_start`、`storage_mirror_pause_snapshot`、`storage_mirror_complete`、`storage_mirror_complete_all` | `HeavyJob` | 写操作 | `storage_mirror_start` 支持运行中取消；`complete_all` 临界不可取消 |
 | **Guest 工具** | `xvt_attach`、`xvt_detach`、`xvt_exec` | `MutateLive` | 旁路 | 支持超时 |
 | **备份 CBT** | `aegis_cbt_live_enable`、`aegis_cbt_live_remove`、`aegis_cbt_live_export`、`aegis_cbt_live_clear`、`aegis_cbt_live_checkpoint` | `MutateLive` | 写操作（同一台串行，CBT 序列由此保证） | 排队中可取消 |
-| **直通设备** | `host_passthrough_devices`、`release_pci_passthrough`（`legatus` 的 `device` 模块仍转给 `lictor`；去留见 §10 第 5 项） | `FastQuery` / `MutateLive` | 分发层直接执行，按设备互斥 | 否（短操作） |
+| **直通设备** | `host_passthrough_devices`、`release_pci_passthrough`（已定，§10 第 5 项：`host_passthrough_devices` 是纯主机枚举，迁到 `legatus` 本地实现，Rust `lictor` 不实现；`release_pci_passthrough` 留在 `lictor`，由它核对设备没有被运行中的虚拟机占用后解绑） | `FastQuery` / `MutateLive` | 分发层直接执行，按设备互斥 | 否（短操作） |
 | **容灾 CDP 采集** | `cdp_capture_set`（写配置，运行中立即开启或关闭）、`cdp_capture_status`（§5.4） | `MutateLive` / `FastQuery` | 写操作 / 读状态 | 排队中可取消 |
 
 **不移植的 Action**（Python 版里注册了，但调用方已不经过 `lictor`）：`create_vm`、`update_vm`、`delete_vm`、`probe_iso`、`build_answer_file`、`pack_oem_iso`、`scan_storage_adapters`、`scan_storage_devices`、`scan_device`。它们由 `legatus` 本地处理（§2.2）。Rust `lictord` 收到这些名字按未知 action 返回错误。
@@ -472,7 +473,7 @@ VmActor ──▶ 有界事件总线 ──▶ 限频聚合器 ──▶ [lictor
 
 ## 8. 代码结构与 Crate 分层
 
-独立仓库（或沿用 `lictor` 仓库新建 Rust workspace，过渡期共存，切换后归档 Python 源码），协议入口引用 `legatus-core`（用法见 §3.6），并保持单向依赖：
+Rust 代码放在原 `lictor` 仓的 `rust/` 目录（已定，§10 第 1 项），过渡期与 Python 源码共存、同一条流水线出两个包，切换后归档 Python 源码。协议入口以 git 依赖引用 `legatus-core`（用法见 §3.6），并保持单向依赖。下面的目录树以 `rust/` 为根：
 
 ```text
 lictor/
@@ -531,12 +532,12 @@ lictor/
 |---|---:|---|---|
 | **M0：基线与 CLI 先行** | 1–2 周 | 1) 冻结接口契约：按 §7 的调用方清单冻结（`ferrovirt`、`praesidium` 已核对，没有绕过 `legatus` 的调用，见 §10 第 2 项）；`hyper-agent` 仍在的环境里它也会转 action 给 `lictor`，核对它转了哪些；<br>2) 查清 `QemuLauncher.build()` 的副作用，从 Python `lictor` 导出 50+ 黄金 XML→argv 样例；<br>3) 交付独立 Rust **`lictor` CLI**（替代 `lictor/cli.py`）；<br>4) 把 `xvirt-vm` RA 脚本从 `hyper-agent` 包迁到 `xvirt-lictor` 包（§2.3）；<br>5) `xvirt-autotest` 的 `stage_77_memtier_e2e.py` 现在在主机上直接 `import lictor.cli` 调私有函数 `_call`，改成调 `lictor` CLI | Rust `lictor` CLI 在实机对接 Python `lictord` 与 `concilium` RA 通过，`concilium` 单次状态探活降至 < 5 ms；RA 由 `xvirt-lictor` 包安装后 HA 启停回归通过 |
 | **M1：管理协程骨架与抗故障底座** | 3 周 | 第 1 周：用 `legatus-core` 搭起入口和分发层，验证 §3.6 末尾提到的 `pending` / `running` 状态问题，改 `process.rs` 的 D 态处理；<br>其后：`VmActor`（四类输入、状态表、强制断电规则、随 QEMU 进程创建与结束、崩溃重建）、`lictor-qmp`（含 `SCM_RIGHTS`、断连重连、熔断、事件限频）、`lictor-xvt`、`lictor-metrics`（Rust `kestrel`）、tmpfs 运行索引含辅助进程 | `legatus` 单测与 `PIPE-FS-LEGATUS-CI` 在 `process.rs` 改动后全过；`lictor` 单元测试全过；**管理协程层的故障注入测试提前到本阶段**：用 fake-QEMU 验证单台卡死不影响其他虚拟机的查询与事件、长操作期间强制断电的三种情形（§3.3）、管理协程 panic 后重建接管、`kill -9 lictord` 重连、64 KiB+ 大帧、事件洪泛 |
-| **M2：XML 兼容与 VM 生命周期** | 4 周 | `lictor-xml`（对应 `guest_config.py` + `qemu_command.py` 约 4600 行）+ `lifecycle` + `placement` + `net` + `console` + `memtier`（含 Petrel 后端）+ `host_shutdown` + `cdp_restore`（开机路径上的回迁盘接入） | 50+ 黄金 XML→argv 对拍 **100% 通过**，往返测试逐字节一致；实机跑通开机/关机/强制断电/绑核/大页/vNUMA/memtier/noVNC/截图/`kestrel` 指标/宿主机关机排空/回迁中磁盘开机 |
+| **M2：XML 兼容与 VM 生命周期** | 4 周 | `lictor-xml`（对应 `guest_config.py` + `qemu_command.py` 约 4600 行）+ `lifecycle` + `placement` + `net` + `console` + `memtier`（含 Petrel 后端）+ `host_shutdown` + `cdp_restore`（开机路径上的回迁盘接入）；`legatus` 侧本地实现 `host_passthrough_devices`（§10 第 5 项） | 50+ 黄金 XML→argv 对拍 **100% 通过**，往返测试逐字节一致；实机跑通开机/关机/强制断电/绑核/大页/vNUMA/memtier/noVNC/截图/`kestrel` 指标/宿主机关机排空/回迁中磁盘开机 |
 | **M3a：热插拔、快照与 CBT** | 3 周 | `live_ops`（14 类热插拔）、`snapshot`（磁盘/内存/分层/Petrel/Fulmar，现行 2340 行）、`cbt` | 覆盖全部失败回滚路径单测；实机跑通热插拔、快照建/回滚/删、Aegis 增量备份 |
 | **M3b：迁移与 CDP 采集** | 3 周 | `migration`、`storage_mig`、`cdp_capture`（现行 1178 行）、采集/回迁拦截表；补齐 §9.2 登记的 Python 侧新增改动 | 实机跑通在线迁移、存储迁移、受保护虚拟机开机挂接/周期同步点/关机收尾；`legatus` 的 `dr` 模块对接通过 |
 | **M4：混沌验收与灰度切换** | 2 周 | 1) 执行 §9.1 全部极端故障注入验收；<br>2) 跑通 `xvirt-autotest` 全量回归；<br>3) 打新 `xvirt-lictor` deb 包（保留 `xvirt-lictor-py` 一版本回退能力），资源压测对标后默认切换并最终卸载 `hyper-agent` 包；<br>4) 删掉 `xvirt-init` 里对 5560:5561/tcp 的防火墙放行（`lictor` 只绑 127.0.0.1，这条没有用处） | 混沌验收 100% 通过；全量回归 0 回归；空闲线程 ≤ 8、RSS ≤ 20 MiB；Python ↔ Rust 跨主机在线迁移双向通过；`hyper-agent` 包卸载后 HA 与内存分层回归通过 |
 
-合计 16–17 周（v0.1 估的是 8–11 周）。上调的原因：CDP 采集与回迁原先没算进去；管理协程这一层是新写的核心，没有实机跑过的底子，M1 要留出故障注入测试的时间；`guest.py`（4130 行）、`snapshot.py`、XML 与命令行三块各自都要实机跑通才算过，每块 2–3 周不够。去掉不移植的离线与扫描类 action 省下的量已经算在内。
+合计 16–17 周（已定，§10 第 8 项；v0.1 估的是 8–11 周）。上调的原因：CDP 采集与回迁原先没算进去；管理协程这一层是新写的核心，没有实机跑过的底子，M1 要留出故障注入测试的时间；`guest.py`（4130 行）、`snapshot.py`、XML 与命令行三块各自都要实机跑通才算过，每块 2–3 周不够。去掉不移植的离线与扫描类 action 省下的量已经算在内。
 
 ### 9.1 极端场景混沌验收清单（M4 必须实机通过）
 
@@ -566,23 +567,21 @@ lictor/
 4. **对外契约冻结**：M0 冻结之后，action 的名字、参数、返回与事件格式的改动必须两边同时改，或推迟到切换之后。
 5. M4 切换前做一次清点：Python 仓自 M0 冻结点以来的全部提交逐条对照，确认每条都已在 Rust 侧落地或明确不需要。
 
-新功能冻结到什么程度是取舍，列为 §10 第 7 项待确认。
+新功能冻结到什么程度是取舍，已定为按上面第 2 条执行（§10 第 7 项）。
 
 ---
 
-## 10. 立项前待确认决策项
+## 10. 决策项（已全部定案）
 
-1. **仓库组织方式与 `legatus-core` 的引用方式**：`lictor` 的 Rust 代码放哪（新建 `lictor-rs`，或原 `lictor` 仓的 `rust/` 目录）？`legatus-core` 怎么引用（git 依赖指向 `legatus` 仓，或抽成独立共享仓）？v0.3 起 `lictor` 不再要求改框架的调度和互斥，只改 `process.rs` 一处（§3.6），所以这一项**不再卡 M1**。**建议**：代码放原仓 `rust/` 目录，过渡期与 Python 源码共存；先用 git 依赖引用 `legatus-core`，等两边对框架的改动多起来再考虑抽仓。
+第 1、3–8 项于 2026-12-09 按建议定下；第 2、9、10 项此前已有结论。只剩第 9 项里的一处 M1 验证。
+
+1. **仓库组织方式与 `legatus-core` 的引用方式**：**已定。** Rust 代码放原 `lictor` 仓的 `rust/` 目录，过渡期与 Python 源码共存；`legatus-core` 用 git 依赖引用 `legatus` 仓，暂不抽共享仓。等两边对框架的改动多起来再考虑抽仓。
 2. ~~离线与扫描类 Action 清理边界~~ **已有结论**：核对 `legatus` 代码，`create_vm`、`update_vm`、`delete_vm`、`probe_iso`、`build_answer_file`、`pack_oem_iso` 由 `vm_offline` 模块本地处理，三个 `scan_*` 由 `device` 模块本地处理，Rust `lictor` 不再实现（§2.2、§7）。`ferrovirt`（`126b19a`）与 `praesidium`（`8f565c9`）已静态核对：前者对主机只连主机代理的 5556 / 5557 / 5558 和节点通道 5570，后者只有到管理中心和对端站点的 HTTP，都没有直接调 `lictor` 的路径。全工作区直接连 5560 / 5561 的只有 `legatus`、`hyper-agent`（待退役）和经 CLI 的 `xvirt-vm` RA。有两处文件级约定要保持：`ferrovirt` 写 `/etc/xvirt/kestrel.conf` 供 `lictor` 重读；`praesidium` 的 `shipcfg.rs` 拼缓存目录的规则必须与 `lictor` 一致。
-3. **`memtier` Petrel 后端（SYS-36）归属**：收归 `legatus` 在 `start_vm` 前后编排，还是迁入 `lictor-vm/memtier.rs`？**建议**：放进 `lictor`。它和 QEMU 启停严格同步（现行 `vm/guest.py` 两处调用都在启停路径上），交给 `legatus` 会多出一段跨进程时序，`legatus` 重启时还会和在途的开机交错。
-4. **`systemd-run --scope` 超时降级策略**：**建议**默认严格失败（保护管理面 cgroup 与防双启），只对确实没有 systemd 的环境保留显式环境变量开关，不做自动降级。
-5. **两个直通设备 action 的去留**（新增）：`host_passthrough_devices`、`release_pci_passthrough` 现在仍由 `legatus` 转给 `lictor`。前者是纯主机枚举，和 `scan_*` 同类；后者要解绑 vfio，需要确认设备没被运行中的虚拟机占用。**建议**：枚举迁到 `legatus`，解绑留在 `lictor`（只有它知道哪些设备正被 QEMU 持有）。
-6. **强制断电遇到迁移切换临界区**（§3.3 强制断电规则第 3 条）：等临界区结束（上限 60s）再断电，还是无条件立即杀？本方案取前者，代价是紧急断电最坏要等 60s。HA 隔离（fencing）场景如果要求更短，需要另给一个不等待的入口，并接受该虚拟机可能需要人工处置。
-7. **重构期间 Python 版新功能冻结到什么程度**（新增，§9.2）：容灾线（采集后续几期、在线切换）与性能线都还有改 `lictor` 的计划。是按 §9.2 第 2 条“默认不进、例外登记”，还是先把这些做完再启动重构？前者工期可控但两边要对账，后者重构起点更稳但整体推后。
-8. **工期**（新增）：§9 重估为 16–17 周，是否接受；不接受的话优先砍哪一块（候选：M4 的 Python ↔ Rust 双向互迁改为只保证 Python → Rust 单向）。
+3. **`memtier` Petrel 后端（SYS-36）归属**：**已定：放进 `lictor`**（`lictor-vm/memtier.rs`）。它和 QEMU 启停严格同步（现行 `vm/guest.py` 两处调用都在启停路径上），交给 `legatus` 会多出一段跨进程时序，`legatus` 重启时还会和在途的开机交错。
+4. **`systemd-run --scope` 超时降级策略**：**已定：默认严格失败**，不做自动降级；只对确实没有 systemd 的环境保留显式环境变量开关（S-13）。
+5. **两个直通设备 action 的去留**：**已定。** `host_passthrough_devices`（纯主机枚举）迁到 `legatus` 本地实现；`release_pci_passthrough`（解绑 vfio）留在 `lictor`，只有它知道哪些设备正被 QEMU 持有。
+6. **强制断电遇到迁移切换临界区**（§3.3 强制断电规则第 3 条）：**已定：等临界区结束再断电**，临界区硬超时上限 60s，非临界区的取消宽限 5s。代价是紧急断电最坏要等 60s。本版不提供不等待的入口；HA 隔离场景如果以后要求更短，再另议。
+7. **重构期间 Python 版新功能冻结到什么程度**：**已定：按 §9.2 第 2 条**，新功能默认不进 Python 版，确实等不了的可以进，但要登记“Rust 侧同步”待办并在 M3b 核销。不等容灾线和性能线做完再启动重构。
+8. **工期**：**已定：接受 16–17 周**，不削减范围，M4 仍保证 Python ↔ Rust 双向在线迁移。
 9. **内部架构改为每台虚拟机一个管理协程**（v0.3 新增，§3）：方向已于 2026-12-09 确认。留待 M1 第一周验证的是 §3.6 末尾那一点：不改框架的前提下，入口报给发起方的 `pending` / `running` 状态是否准确；不准确则给框架加一个默认不启用的小接口。
-10. **离线操作与开机的互斥**（§3.3）：**已定（2026-12-09）：由 `ferrovirt` 保证，`lictor` 不管。** 依据是平台的一条规则：对一台虚拟机的操作一律发到它的所属主机（运行中是所在主机，关机后是上次运行的主机；迁移或 HA 会改变所属主机）。`ferrovirt` 现有的 `resolve_vm_target` 就是这样选主机的。主机与管理平台断网但存储和 `concilium` 集群正常时，主机不被隔离，虚拟机照常运行，`ferrovirt` 发不出任务，对这台虚拟机的操作没有主机执行，也就不会和它在别处冲突。这条规则成立还需要平台侧守住下面几点，都不属于本文档范围，已写入 [`docs/task-concurrency-control.md`](task-concurrency-control.md) 第 12 节，并登记为 OBS-01M9D1JZZY139GZ34STQ52CBBE（结果未知时放锁）、OBS-01M9D1K7S5V5QTXR89XQPPFPX5（原主机不可达即改所属主机）、OBS-01M9D1KETDJW7XN89S7G2WMRZB（本机入口绕过互斥）、OBS-01M9D1KNXN7PC50475VV74NGJJ（缺集群状态上报）：
-    - 所属主机只能以三种方式改变：在线迁移完成（要原主机配合）、HA 接管（要原主机已被确认隔离）、对关机虚拟机的改挂（要原主机配合，或原主机已被确认隔离）。不能仅因为管理平台连不上原主机就改。
-    - **任务下发后与主机断连、结果未知时，这台虚拟机的互斥不能释放**，要等连上主机查到结果，或主机被确认隔离。**已核实，现状做不到**：`ferrovirt` 发出请求后只等到该 action 的超时，超时即把任务记为失败并释放对象锁，同时尽力发一次 `cancel_operation`；连接断开本身不会被发现（没有连接状态监听）；全仓没有使用 `query_operation`，断连恢复后不会去查那次操作的真实结局。只有在线迁移、快照迁移、CBT 检查点三处把“超时或主机不可达”当作“可能已执行”单独处理。主机这一侧也没有兜底：`legatus` 转给 `lictor` 的虚拟机 action 都没有声明互斥键。
-    - **集群状态由计算节点主动上报**（已定，2026-12-09）：每个计算节点上报它看到的集群成员状态和各虚拟机的运行状态、运行主机，所有节点上报的内容应当一致，`ferrovirt` 据此在连不上某台主机时仍知道它是否在集群里、它上面的虚拟机是否还在运行。现状：`legatus` 的 `ha_events` 已把本机 `conciliumd` 的 HA 动作事件转发出来，但只用于告警；`ferrovirt` 对账只直接问各主机的 `list_vm_states`，`concilium_status` 只在集群配置流程里用。成员状态与虚拟机归属的周期上报要新增。
-    - **断连主机上的本机入口会绕过 `ferrovirt` 的互斥**。**已核实，现状没有限制**：计算节点上跑着自己的 `ferrovirt`（8080），纳管后没有找到把它的虚拟机操作接口改为只读或禁用的逻辑，它有自己的库和自己的任务互斥，与管理中心的互不相通；root 在主机上直接用 `lictor` CLI 也能启停虚拟机。需要定规则：纳管后本机入口对虚拟机只读，或只在确认与管理中心断连时开放并在恢复后对账。
+10. **离线操作与开机的互斥**（§3.3）：**已定（2026-12-09）：由 `ferrovirt` 保证，`lictor` 不管。** 依据是平台的一条规则：对一台虚拟机的操作一律发到它的所属主机（运行中是所在主机，关机后是上次运行的主机；迁移或 HA 会改变所属主机）。`ferrovirt` 现有的 `resolve_vm_target` 就是这样选主机的。主机与管理平台断网但存储和 `concilium` 集群正常时，主机不被隔离，虚拟机照常运行，`ferrovirt` 发不出任务，对这台虚拟机的操作没有主机执行，也就不会和它在别处冲突。这条规则成立还需要平台侧守住的几点（所属主机的改变、任务结果未知时不放互斥、集群状态上报、纳管后本机入口只读）已在 [`docs/task-concurrency-control.md`](task-concurrency-control.md) v0.5 第 12 节全部定案（D-11 到 D-21），实施排在该文档第 10 节的 H 阶段，不属于本文档范围。
