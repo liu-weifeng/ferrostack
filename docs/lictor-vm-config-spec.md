@@ -263,7 +263,7 @@
 | `index` | `@index` | 字符串 | 无 | — |
 | `model` | `@model` | 字符串 | 无 | — |
 | `ports` | `@ports` | 字符串 | 无 | — |
-| `driver_iommu` | `driver/@iommu` | 字符串 | 无 | — |
+| `driver_iommu` | `driver/@iommu` | 布尔 | 否 | on 为真 |
 | `model_name` | `model/@name` | 字符串 | 无 | — |
 | `target_chassis` | `target/@chassis` | 字符串 | 无 | — |
 | `target_port` | `target/@port` | 字符串 | 无 | — |
@@ -562,6 +562,8 @@ Rust 版读出来的对象，字段名和取值与 Python 版（`lictor/support/
 | 磁盘 `driver_iothreads`、`driver_queues` | 字符串 | 整数，写错报错 | 要参与计算 |
 | `cpuset`、NUMA 节点的 `cpus` | 集合 | 升序列表 | 结果确定，便于比较 |
 | `features` | 对象列表 | 名字列表 | 对象里只有名字 |
+| 控制器 `driver_iommu` | 读控制器元素上的 `driver-iommu` 属性（写出时却是 `driver/@iommu`，所以读不回来） | 读 `driver/@iommu`，布尔 | Python 版的缺陷，已登记 |
+| `perf_events` | 读到启用的事件即崩溃 | 正常读取 | Python 版的缺陷，已登记 |
 | 控制器 | 按类型分成几个类 | 一个结构，靠 `type`、`model` 区分 | 字段完全相同 |
 | 直通网卡的宿主机地址缺项 | 运行时异常 | 取值错误 | 同第一行 |
 | 没有 `name` 的 `<initenv>` | 以空名收下 | 跳过 | 空名没有意义 |
@@ -589,4 +591,4 @@ Rust 版读出来的对象，字段名和取值与 Python 版（`lictor/support/
 
 ## 10. 当前状态
 
-代码已写完，尚未编译和运行（开发机不编译），需推送后由流水线验证。与 Python 版的对拍是第一次执行，可能暴露本文没有列出的差异；届时逐条判断是改代码还是补进第 7 节。
+代码已在流水线 PIPE-FS-LICTOR-CI 里编译并通过测试；与 Python 版的对拍已执行，全字段样例上除第 7 节列出的差异外逐字段一致。对拍过程中发现 Python 版的两个缺陷（见第 7 节），已登记为 OBS-01M9DFTR3H44KS0JXG778F3YM0 和 OBS-01M9DG47408VEREKVHTQBMT6SM。尚未用真实环境里的配置文件验证。
