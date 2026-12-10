@@ -1,0 +1,42 @@
+{
+ "id": "PIPE-FS-PRAESIDIUM-CI",
+ "name": "praesidium-ci · 容灾管理服务编译与单元测试",
+ "description": "在离线构建容器里对 praesidium 执行 cargo test 与 cargo build --release。只验证能编译、单测通过，不出制品、不连数据库。源码直接取自 kairos（内网镜像没有 praesidium）。离线目录缺锁文件里的版本时，流水线会按离线目录重新解析依赖（不回写仓库），所以测的依赖版本可能与 Cargo.lock 略有出入，日志里会列出差别。",
+ "capability_id": "CAP-FS-DEPLOY",
+ "components": [
+  "praesidium"
+ ],
+ "enabled": true,
+ "spec": {
+  "runner_labels": [
+   "linux",
+   "amd64"
+  ],
+  "container": {
+   "image": "ferrostack-ci-builder:26.04.1",
+   "network": "none",
+   "caches": [
+    "cargo:/cache/cargo"
+   ]
+  },
+  "sources": [
+   {
+    "alias": "praesidium-src",
+    "url": "ssh://git@kairos.xve-vt.com/local/praesidium",
+    "checkout_dir": "praesidium",
+    "default_ref": "main",
+    "ref_param": "PRAESIDIUM_BRANCH"
+   }
+  ],
+  "preserve_dirs": [
+   "praesidium/target"
+  ],
+  "steps": [
+   {
+    "name": "cargo test & build praesidium",
+    "run": "set -euo pipefail\ngit config --global --add safe.directory '*' || true\nexport CARGO_HOME=/cache/cargo\nexport PATH=\"/cache/cargo/bin:$PATH\"\nif [ -d /cache/cargo/vendor ]; then\ncat > /cache/cargo/config.toml <<'EOF'\n[net]\noffline = true\n[source.crates-io]\nreplace-with = \"vendored-sources\"\n[source.vendored-sources]\ndirectory = \"/cache/cargo/vendor\"\nEOF\nfi\n\necho \">>> source\"\ngit -C /workspace/praesidium log --oneline -1\n\ncd /workspace/praesidium\nrustc --version\ncargo --version\n# 构建机没有外网，依赖只能来自预置的离线目录。praesidium 的 Cargo.lock 里有几个版本那里没有，\n# 所以这里按离线目录里有的版本重新解析一份锁文件（只在工作区里，不回写仓库），并把与仓库锁文件的差别打出来。\ncp Cargo.lock /tmp/Cargo.lock.repo\nif ! cargo metadata --offline --locked --format-version 1 >/dev/null 2>&1; then\n  echo \">>> Cargo.lock does not resolve from the offline vendor directory; resolving again from what is vendored\"\n  rm -f Cargo.lock\n  cargo generate-lockfile --offline\n  diff <(grep -A1 '^name = ' /tmp/Cargo.lock.repo | paste - - - | sort) <(grep -A1 '^name = ' Cargo.lock | paste - - - | sort) || true\nfi\necho \">>> cargo test\"\ncargo test --offline --no-fail-fast\necho \">>> cargo build --release\"\ncargo build --offline --release\nls -lh target/release/praesidium\n",
+    "timeout_minutes": 30
+   }
+  ]
+ }
+}
