@@ -630,7 +630,7 @@ en = "Data protection"
 zh = "数据保护"
 ja = "データ保護"
 ko = "데이터 보호"
-owners = ["ferrovirt", "legatus", "lictor", "aegis"]
+owners = ["ferrovirt", "legatus", "lictor", "aegis", "praesidium"]
 
 [[submodule]]
 module = 60
@@ -667,6 +667,15 @@ en = "Changed block tracking"
 zh = "变更块跟踪"
 ja = "変更ブロック追跡 (CBT)"
 ko = "변경 블록 추적 (CBT)"
+
+[[submodule]]
+module = 60
+id = 4
+name = "srm"
+en = "Disaster recovery (SRM)"
+zh = "站点容灾 (SRM)"
+ja = "ディザスタリカバリ (SRM)"
+ko = "재해 복구 (SRM)"
 
 # --- Module 70: Monitoring & Alerts ---
 
@@ -1690,6 +1699,215 @@ en = "Changed block tracking (CBT) is not enabled on virtual machine {vm}"
 zh = "虚拟机 {vm} 未开启变更块跟踪（CBT）"
 ja = "仮想マシン {vm} で変更ブロック追跡 (CBT) が有効になっていません"
 ko = "가상 머신 {vm}에서 변경 블록 추적(CBT)이 활성화되지 않았습니다"
+
+# === Disaster Recovery / SRM (60 04) ===
+
+[[code]]
+code = 60041001
+name = "SRM_BAD_REQUEST"
+params = []
+en = "Invalid disaster recovery request parameters"
+zh = "容灾请求参数不合法"
+ja = "ディザスタリカバリのリクエストパラメータが不正です"
+ko = "재해 복구 요청 매개변수가 올바르지 않습니다"
+
+[[code]]
+code = 60041002
+name = "SRM_CONFIRM_NAME_MISMATCH"
+params = ["plan"]
+en = "Confirmation name does not match recovery plan {plan}"
+zh = "确认名称与恢复计划 {plan} 不匹配"
+ja = "確認名がリカバリプラン {plan} と一致しません"
+ko = "확인 이름이 복구 계획 {plan}과(와) 일치하지 않습니다"
+
+[[code]]
+code = 60041003
+name = "SRM_INVALID_PLAN"
+params = ["plan"]
+en = "Recovery plan {plan} definition is invalid"
+zh = "恢复计划 {plan} 定义不合法"
+ja = "リカバリプラン {plan} の定義が不正です"
+ko = "복구 계획 {plan} 정의가 올바르지 않습니다"
+
+[[code]]
+code = 60041004
+name = "SRM_INVALID_IP_REWRITE"
+params = ["vm"]
+en = "Guest IP rewrite configuration for virtual machine {vm} is invalid"
+zh = "虚拟机 {vm} 的客户机网络改写配置不合法"
+ja = "仮想マシン {vm} のゲスト IP 書き換え設定が不正です"
+ko = "가상 머신 {vm}의 게스트 IP 재작성 구성이 올바르지 않습니다"
+
+[[code]]
+code = 60042001
+name = "SRM_NOT_FOUND"
+params = ["resource"]
+en = "Disaster recovery resource {resource} not found"
+zh = "容灾资源 {resource} 不存在"
+ja = "ディザスタリカバリリソース {resource} が見つかりません"
+ko = "재해 복구 리소스 {resource}을(를) 찾을 수 없습니다"
+
+[[code]]
+code = 60043001
+name = "SRM_STANDBY_INSTANCE"
+params = []
+en = "This disaster recovery manager instance is on standby; retry against the active instance"
+zh = "当前容灾管理服务处于备机状态，请向主机实例发起操作"
+ja = "このディザスタリカバリ管理サービスは待機中です。アクティブなインスタンスへ再試行してください"
+ko = "이 재해 복구 관리 인스턴스는 대기 상태입니다. 활성 인스턴스로 다시 시도하십시오"
+
+[[code]]
+code = 60043002
+name = "SRM_CONFLICT"
+params = []
+en = "Disaster recovery operation conflicts with current state"
+zh = "容灾操作与当前状态冲突"
+ja = "ディザスタリカバリ操作が現在の状態と競合しています"
+ko = "재해 복구 작업이 현재 상태와 충돌합니다"
+
+[[code]]
+code = 60043003
+name = "SRM_PLAN_NOT_READY"
+params = ["plan"]
+en = "Recovery plan {plan} is not ready for execution"
+zh = "恢复计划 {plan} 未就绪，无法执行"
+ja = "リカバリプラン {plan} は実行準備ができていません"
+ko = "복구 계획 {plan}이(가) 실행 준비가 되지 않았습니다"
+
+[[code]]
+code = 60043004
+name = "SRM_DRILL_NET_NOT_ISOLATED"
+params = ["network"]
+en = "Drill network {network} must be isolated with no physical uplink"
+zh = "演练网络 {network} 必须为无物理上联的隔离网络"
+ja = "演習ネットワーク {network} は物理アップリンクのない分離ネットワークである必要があります"
+ko = "훈련 네트워크 {network}은(는) 물리적 업링크가 없는 격리 네트워크여야 합니다"
+
+[[code]]
+code = 60043005
+name = "SRM_SPLIT_BRAIN_CONFLICT"
+params = ["vm"]
+en = "Write-ownership split-brain conflict detected for virtual machine {vm}"
+zh = "检测到虚拟机 {vm} 存在写入权脑裂冲突"
+ja = "仮想マシン {vm} の書き込み権限スプリットブレイン競合が検出されました"
+ko = "가상 머신 {vm}에서 쓰기 소유권 스플릿 브레인 충돌이 감지되었습니다"
+
+[[code]]
+code = 60043006
+name = "SRM_PEER_ISOLATE_REFUSED"
+params = ["peer"]
+en = "Peer site {peer} is reachable and refused isolation; attestation cannot override"
+zh = "对端站点 {peer} 可达但拒绝隔离，不能用人工声明绕过"
+ja = "ピアサイト {peer} は到達可能ですが分離を拒否しました。手動宣言で上書きできません"
+ko = "피어 사이트 {peer}에 연결할 수 있지만 격리를 거부했습니다. 수동 선언으로 재정의할 수 없습니다"
+
+[[code]]
+code = 60043007
+name = "SRM_PAIRING_IN_USE"
+params = ["peer"]
+en = "Site pairing {peer} is still referenced by protection groups"
+zh = "站点配对 {peer} 仍被保护组引用，无法解除"
+ja = "サイトペアリング {peer} は保護グループから参照されているため解除できません"
+ko = "사이트 페어링 {peer}이(가) 보호 그룹에서 계속 참조되고 있어 해제할 수 없습니다"
+
+[[code]]
+code = 60043008
+name = "SRM_PERMISSION_DENIED"
+params = ["permission"]
+en = "Disaster recovery permission {permission} is required for this operation"
+zh = "当前账号缺少执行此操作所需的容灾权限 {permission}"
+ja = "この操作にはディザスタリカバリ権限 {permission} が必要です"
+ko = "이 작업에는 재해 복구 권한 {permission}이(가) 필요합니다"
+
+[[code]]
+code = 60043009
+name = "SRM_BACKUP_INVALID"
+params = []
+en = "Disaster recovery configuration backup failed digest or signature verification"
+zh = "容灾配置备份未通过摘要或签名校验"
+ja = "ディザスタリカバリ設定バックアップのダイジェストまたは署名検証に失敗しました"
+ko = "재해 복구 구성 백업이 다이제스트 또는 서명 검증에 실패했습니다"
+
+[[code]]
+code = 60043010
+name = "SRM_ARBITER_DENIED"
+params = ["group"]
+en = "Arbiter denied write-ownership claim for protection group {group}"
+zh = "仲裁服务拒绝了保护组 {group} 的写入权接管申请"
+ja = "アービターが保護グループ {group} の書き込み権限取得を拒否しました"
+ko = "중재자가 보호 그룹 {group}의 쓰기 소유권 요청을 거부했습니다"
+
+[[code]]
+code = 60044001
+name = "SRM_BUSY"
+params = []
+en = "Another disaster recovery operation is already in progress"
+zh = "已有另一项容灾操作正在执行中"
+ja = "別のディザスタリカバリ操作が既に実行中です"
+ko = "다른 재해 복구 작업이 이미 진행 중입니다"
+
+[[code]]
+code = 60045001
+name = "SRM_STEP_TIMEOUT"
+params = ["step", "seconds"]
+en = "Disaster recovery step {step} timed out after {seconds}s"
+zh = "容灾步骤 {step} 在 {seconds} 秒后超时"
+ja = "ディザスタリカバリ手順 {step} が {seconds} 秒後にタイムアウトしました"
+ko = "재해 복구 단계 {step}이(가) {seconds}초 후 시간 초과되었습니다"
+
+[[code]]
+code = 60046001
+name = "SRM_RUN_ABORTED"
+params = ["run"]
+en = "Disaster recovery run {run} was aborted"
+zh = "容灾运行 {run} 已中止"
+ja = "ディザスタリカバリ実行 {run} が中止されました"
+ko = "재해 복구 실행 {run}이(가) 중단되었습니다"
+
+[[code]]
+code = 60047001
+name = "SRM_CENTER_UNREACHABLE"
+params = []
+en = "Local management center is unreachable"
+zh = "本站点管理中心不可达"
+ja = "ローカル管理センターに到達できません"
+ko = "로컬 관리 센터에 연결할 수 없습니다"
+
+[[code]]
+code = 60047002
+name = "SRM_CENTER_FAILED"
+params = []
+en = "Management center operation failed"
+zh = "管理中心执行失败"
+ja = "管理センターの操作に失敗しました"
+ko = "관리 센터 작업에 실패했습니다"
+
+[[code]]
+code = 60047003
+name = "SRM_PEER_FAILED"
+params = []
+en = "Peer disaster recovery site operation failed"
+zh = "对端容灾站点操作失败"
+ja = "ピアディザスタリカバリサイトの操作に失敗しました"
+ko = "피어 재해 복구 사이트 작업에 실패했습니다"
+
+[[code]]
+code = 60047004
+name = "SRM_GUEST_REWRITE_FAILED"
+params = ["vm"]
+en = "Guest network rewrite failed on virtual machine {vm}"
+zh = "虚拟机 {vm} 客户机网络改写失败"
+ja = "仮想マシン {vm} のゲストネットワーク書き換えに失敗しました"
+ko = "가상 머신 {vm}에서 게스트 네트워크 재작성에 실패했습니다"
+
+[[code]]
+code = 60048001
+name = "SRM_INTERNAL"
+params = []
+en = "Internal disaster recovery service error"
+zh = "容灾管理服务内部错误"
+ja = "ディザスタリカバリ管理サービスの内部エラーが発生しました"
+ko = "재해 복구 관리 서비스 내부 오류가 발생했습니다"
 
 # === External Components (90) ===
 
