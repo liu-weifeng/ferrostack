@@ -154,6 +154,7 @@ L5 guest       xvirt-tools、cdp-agent
 | 层 | 组件 | 文档 |
 |---|---|---|
 | L1 | xvirt-client | `xvirt-client/docs/ARCHITECTURE.md` |
+| L1 | xvirt-dcui | `xvirt-dcui/docs/architecture.md`（另见 `xvirt-dcui/README.md`、`xvirt-dcui/packaging/xvirt-dcui.service`、`xvirt-dcui/packaging/dcui.toml.example`） |
 | L2 | ferrovirt | `ferrovirt/docs/ARCHITECTURE.md` |
 | L3 | hyper-agent | `hyper-agent/docs/ARCHITECTURE.md` |
 | L3 | legatus（已替代 hyper-agent 运行，待升级为正式组件） | `legatus/docs/ARCHITECTURE.md`，另见 [`system-architecture-legatus.md`](system-architecture-legatus.md) |
@@ -166,4 +167,4 @@ L5 guest       xvirt-tools、cdp-agent
 | L5 | xvirt-tools | `xvirt-tools/docs/ARCHITECTURE.md` |
 | 横切 | kestrel | `kestrel/docs/ARCHITECTURE.md` |
 
-暂不单独成文的：QEMU fork（遵循上游结构，自研部分见各功能设计稿）、cdp-agent、snapshot-helper、imgtools、xvirt-blockdiff、xvirt-snapmig、安装部署链；xvirt-dcui 的源码仓不在当前工作区。审计到这些组件时再决定是否补。
+暂不单独成文的：QEMU fork（遵循上游结构，自研部分见各功能设计稿）、cdp-agent、snapshot-helper、imgtools、xvirt-blockdiff、xvirt-snapmig、安装部署链。审计到这些组件时再决定是否补。
