@@ -1,0 +1,42 @@
+{
+ "id": "PIPE-FS-CDP-CI",
+ "name": "cdp-ci · 日志引擎 cdplog 单元测试",
+ "description": "在离线构建容器里对 cdp 仓的 cdplog 工作区（libcdplog、cdplog-cli、cdplog-shipd）执行 cargo test。只跑测试，不出制品；打包见 PIPE-FS-CDP-DEB。源码直接取自 kairos（内网镜像没有 cdp）。",
+ "capability_id": "CAP-FS-DEPLOY",
+ "components": [
+  "cdp"
+ ],
+ "enabled": true,
+ "spec": {
+  "runner_labels": [
+   "linux",
+   "amd64"
+  ],
+  "container": {
+   "image": "ferrostack-ci-builder:26.04.1",
+   "network": "none",
+   "caches": [
+    "cargo:/cache/cargo"
+   ]
+  },
+  "sources": [
+   {
+    "alias": "cdp-src",
+    "url": "ssh://git@kairos.xve-vt.com/local/cdp",
+    "checkout_dir": "cdp",
+    "default_ref": "main",
+    "ref_param": "CDP_BRANCH"
+   }
+  ],
+  "preserve_dirs": [
+   "cdp/cdplog/target"
+  ],
+  "steps": [
+   {
+    "name": "cargo test cdplog",
+    "run": "set -euo pipefail\ngit config --global --add safe.directory '*' || true\nexport CARGO_HOME=/cache/cargo\nexport PATH=\"/cache/cargo/bin:$PATH\"\n\necho \">>> source\"\ngit -C /workspace/cdp log --oneline -1\n\ncd /workspace/cdp/cdplog\necho \">>> cargo test (offline, whole workspace)\"\ncargo test --offline --workspace --no-fail-fast -- --test-threads=4\n",
+    "timeout_minutes": 30
+   }
+  ]
+ }
+}
