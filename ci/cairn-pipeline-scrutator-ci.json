@@ -1,0 +1,42 @@
+{
+ "id": "PIPE-FS-SCRUTATOR-CI",
+ "name": "scrutator-ci · 文件恢复组件编译、Clippy 与单元测试",
+ "description": "在离线构建容器里对 scrutator 仓（scrutator-proto、scrutator-guestfs、scrutator-worker、scrutatord）执行 cargo test、cargo clippy -D warnings 与 cargo build --release。只验证编译、静态检查与单测，不出制品；打包见 PIPE-FS-SCRUTATOR-DEB。",
+ "capability_id": "CAP-FS-DEPLOY",
+ "components": [
+  "scrutator"
+ ],
+ "enabled": true,
+ "spec": {
+  "runner_labels": [
+   "linux",
+   "amd64"
+  ],
+  "container": {
+   "image": "ferrostack-ci-builder:26.04.1",
+   "network": "none",
+   "caches": [
+    "cargo:/cache/cargo"
+   ]
+  },
+  "sources": [
+   {
+    "alias": "scrutator-src",
+    "url": "ssh://git@kairos.xve-vt.com/local/scrutator",
+    "checkout_dir": "scrutator",
+    "default_ref": "main",
+    "ref_param": "SCRUTATOR_BRANCH"
+   }
+  ],
+  "preserve_dirs": [
+   "scrutator/target"
+  ],
+  "steps": [
+   {
+    "name": "cargo test, clippy & build scrutator",
+    "run": "set -euo pipefail\ngit config --global --add safe.directory '*' || true\nexport CARGO_HOME=/cache/cargo\nexport PATH=\"/cache/cargo/bin:$PATH\"\nif [ -d /cache/cargo/vendor ]; then\ncat > /cache/cargo/config.toml <<'EOF'\n[net]\noffline = true\n[source.crates-io]\nreplace-with = \"vendored-sources\"\n[source.vendored-sources]\ndirectory = \"/cache/cargo/vendor\"\nEOF\nfi\n\necho \">>> source\"\ngit -C /workspace/scrutator log --oneline -1\n\ncd /workspace/scrutator\nrustc --version\ncargo --version\n\necho \">>> cargo test (offline, workspace, warnings-as-errors)\"\nRUSTFLAGS=\"-D warnings\" cargo test --offline --locked --workspace --no-fail-fast\n\nif cargo clippy --version >/dev/null 2>&1; then\n  echo \">>> cargo clippy (offline, workspace)\"\n  cargo clippy --offline --locked --workspace --all-targets -- -D warnings\nelse\n  echo \">>> cargo-clippy not installed in builder; enforcing RUSTFLAGS=-D warnings via cargo check --all-targets\"\n  RUSTFLAGS=\"-D warnings\" cargo check --offline --locked --workspace --all-targets\nfi\n\necho \">>> cargo build --release (offline, workspace)\"\ncargo build --offline --locked --release --workspace\nls -lh target/release/scrutatord target/release/scrutator-worker\nldd target/release/scrutator-worker | grep guestfs\n",
+    "timeout_minutes": 30
+   }
+  ]
+ }
+}
