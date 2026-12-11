@@ -64,6 +64,7 @@ git@kairos.xve-vt.com:local/<repo>.git
 | qemu | stable-11.1-dev（当前检出 memtier-heat） | kairos `7e96c87daa` | 11-20 | 自研 QEMU fork，基线 11.1.1。memtier 全套（含热度直方图、swap-cache）、CDP 采集（`cdp-*` QMP，旧 `io-redirection-*` 为 deprecated 别名）、CBT 位图导出/导入、热度 pre-copy 迁移、ram-layout、qcow2 在线缩盘、xdesk。分支见 §2.1 |
 | kestrel | main | `912e7c6` | 11-19 | Rust 推送式轻量监控框架（拟替代 VictoriaMetrics + exporter）：kestreld + Rust/Python/C SDK，按类别保留、突发片段永久保留；设计见 `docs/kestrel-design.md` v1.5；2026-11-19 在 10.8.1.195 上编译、57 个测试、端到端都过；尚无生产组件接入 |
 | praesidium | main | `7fa9abd` | 12-08 | Rust 容灾管理服务（每站一个，位于管理中心之上）：站点配对、保护组、写入权、接收分配表、给各主机的 `cdplog-shipd` 生成配置、汇总复制状态；设计见 `docs/vm-data-protection-design.md` §4、`docs/vm-dr-transfer-design.md` §4.5/§9；2026-12-08 建框架，`cargo check` 与 32 个单元测试通过，未连数据库实跑（`git@kairos.xve-vt.com:local/praesidium.git`）；管理中心接口与 legatus 侧模块为占位 |
+| scrutator | main | `fb2ec55` | 12-11 | Rust 独立组件：按时间点读取虚拟机磁盘里的文件（CDP 链、镜像或 NBD 加 libguestfs），浏览、下载、文件历史二分，供 legatus 与以后的灾备系统调用；设计见 `docs/vm-cdp-file-restore-design.md` §3.1；2026-12-11 写第一版，未编译未验证（`git@kairos.xve-vt.com:local/scrutator.git`） |
 
 ### 2.1 qemu 分支
 
