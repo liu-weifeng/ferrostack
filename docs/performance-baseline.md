@@ -2,7 +2,7 @@
 
 > 版本：v0.1（2026-12-11，初稿；**所有数值都是提议值，没有一项经过实测校准**）
 > 范围：全平台。系统（宿主机、管理面、存储、网络）的性能基线，虚拟机的性能基线，以及每一种任务对虚拟机影响的最低标准
-> 相关：[虚拟机性能设计](vm-performance-design.md) §9（虚拟机相对裸机的达成率，本文直接引用，不重复定）、[后台 IO 限速设计](io-rate-limit-design.md)、[任务并发控制](task-concurrency-control.md)、[测试用例发散设计](test-case-design.md)、[界面性能规范](ui-performance-spec.md)
+> 相关：[虚拟机性能设计](vm-performance-design.md) §9（虚拟机相对裸机的达成率，本文直接引用，不重复定）、[后台 IO 限速设计](io-rate-limit-design.md)、[任务并发控制](task-concurrency-control.md)、[测试用例发散设计](test-case-design.md)、[界面性能规范](ui-performance-spec.md)、[安全基线](security-baseline.md)（姊妹篇）
 
 ## 0. 摘要
 
