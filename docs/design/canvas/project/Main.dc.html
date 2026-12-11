@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>设计系统</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#f5f6f8}
+a{color:#1d6cd6;text-decoration:none}a:hover{color:#1659b3;text-decoration:underline}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.btn{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;background:#fff;border:1px solid #dfe3ea;border-radius:6px;color:#2b3445;font:inherit;font-size:12px;white-space:nowrap}.btn.pri{background:#1d6cd6;border-color:#1d6cd6;color:#fff}.btn.dng{color:#c22f2f}
+.tab{padding:8px 12px;font:inherit;font-size:12px;color:#5b6478;background:none;border:0;border-bottom:2px solid transparent;white-space:nowrap}.tab.on{color:#1d6cd6;border-bottom-color:#1d6cd6;font-weight:600}
+.card{background:#fff;border:1px solid #dfe3ea;border-radius:6px;box-shadow:0 1px 0 rgba(20,30,50,.04),0 1px 2px rgba(20,30,50,.05)}
+.ch{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid #e9ecf1;font-size:13px;font-weight:600;color:#1c2433;flex-wrap:wrap}
+.tbl{width:100%;border-collapse:collapse;font-size:12px}.tbl th{text-align:left;font-weight:500;color:#5b6478;background:#fafbfc;padding:6px 10px;border-bottom:1px solid #dfe3ea;white-space:nowrap}.tbl td{padding:6px 10px;border-bottom:1px solid #e9ecf1;color:#2b3445;white-space:nowrap}.tbl .n{text-align:right;font-variant-numeric:tabular-nums}
+.pill{display:inline-flex;align-items:center;gap:4px;padding:1px 7px;border-radius:9px;font-size:11px;font-weight:500;white-space:nowrap}.ok{background:#e3f5ec;color:#137a52}.warn{background:#fcf1de;color:#8f560b}.err{background:#fbe6e6;color:#b42828}.mut{background:#eef0f4;color:#5b6478}.inf{background:#e6f0fb;color:#1659b3}
+.bar{display:flex;height:16px;border-radius:4px;overflow:hidden;gap:1px;background:#e9ecf1}.bar>i{display:block;height:100%}.bar.sm{height:8px;border-radius:2px}
+.h-swap{background:repeating-linear-gradient(135deg,#f47230 0 3px,#fde3d3 3px 6px)}.h-unt{background:repeating-linear-gradient(135deg,#b3bac8 0 2px,#f1f3f6 2px 5px)}.h-thin{background:repeating-linear-gradient(135deg,#8a93a6 0 2px,#e9ecf1 2px 5px)}.h-gap{background:repeating-linear-gradient(135deg,#d93a3a 0 2px,#fbe6e6 2px 5px)}.h-bmp{background:repeating-linear-gradient(-45deg,#d98b1d 0 2px,#fcf1de 2px 5px)}.h-hf{background:repeating-linear-gradient(135deg,#3d68ad 0 2px,#c9d8ef 2px 5px)}.h-win{background:repeating-linear-gradient(90deg,#7fa8e0 0 2px,#e6f0fb 2px 4px)}.h-nd{background:repeating-linear-gradient(90deg,#dfe3ea 0 4px,#f5f6f8 4px 8px)}
+.kpi{display:flex;flex-direction:column;gap:2px;padding:10px 12px;background:#fff;border:1px solid #dfe3ea;border-radius:6px;min-width:0}.kpi .k{font-size:11px;color:#5b6478}.kpi .v{font-size:18px;font-weight:600;color:#1c2433;font-family:'JetBrains Mono',monospace}.kpi .s{font-size:11px;color:#6b7488}
+.lg{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:#5b6478;white-space:nowrap}.lg i{width:10px;height:10px;border-radius:2px;display:inline-block;flex:none}
+.sw{display:flex;flex-direction:column;gap:3px;font-size:11.5px;color:#2b3445;min-width:0}.sw>div{height:40px;border-radius:6px;border:1px solid rgba(20,30,50,.08)}.sw span{color:#6b7488;font-family:'JetBrains Mono',monospace;font-size:11px}
+.sec{font-size:11px;letter-spacing:.08em;color:#6b7488;font-weight:600;margin:0 0 10px}
+</style>
+</helmet>
+<div style="min-height:100vh;box-sizing:border-box;padding:40px clamp(16px,4vw,56px);font-family:Inter,'Noto Sans SC',sans-serif;color:#1c2433;font-size:12.5px;display:flex;flex-direction:column;gap:22px;max-width:1440px;margin:0 auto">
+<header style="display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;border-bottom:1px solid #dfe3ea;padding-bottom:18px">
+<span style="width:40px;height:40px;border-radius:8px;background:#1d6cd6;color:#fff;display:grid;place-items:center;font-weight:700;font-size:15px">XV</span>
+<div style="flex:1 1 420px;min-width:0">
+<div style="font-size:11px;letter-spacing:.08em;color:#6b7488;font-weight:600">FERROSTACK · XVIRT 管理中心</div>
+<h1 style="margin:2px 0 0;font-size:28px;font-weight:700;letter-spacing:-.01em">控制台设计系统 v1</h1>
+<p style="margin:6px 0 0;color:#5b6478;font-size:13px;max-width:760px">从 xvirt-client 的 <span class="mono">_design/styles.css</span>、<span class="mono">index.css</span>、<span class="mono">memtier.css</span> 提炼：保留高密度控制台的色板、字体与外壳，补齐内存分段、冷热五档、CDP 链图例三套数据语义色。</p>
+</div>
+<div style="display:flex;gap:6px;flex-wrap:wrap"><span class="pill inf">亮色</span><span class="pill mut">暗色映射见 tokens</span><span class="pill mut">密度 紧凑 / 标准 / 宽松</span></div>
+</header>
+
+<section style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,620px),1fr));gap:18px">
+<div class="card" style="padding:16px">
+<p class="sec">01 · 色彩 · 中性与品牌</p>
+<div style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px">
+<div class="sw"><div style="background:#f5f6f8"></div>bg<span>#f5f6f8</span></div>
+<div class="sw"><div style="background:#ffffff"></div>bg-elev<span>#ffffff</span></div>
+<div class="sw"><div style="background:#fafbfc"></div>bg-soft<span>#fafbfc</span></div>
+<div class="sw"><div style="background:#e6f0fb"></div>row-sel<span>#e6f0fb</span></div>
+<div class="sw"><div style="background:#dfe3ea"></div>bd<span>#dfe3ea</span></div>
+<div class="sw"><div style="background:#c7ced9"></div>bd-strong<span>#c7ced9</span></div>
+<div class="sw"><div style="background:#1c2433"></div>fg<span>#1c2433</span></div>
+<div class="sw"><div style="background:#2b3445"></div>fg-1<span>#2b3445</span></div>
+<div class="sw"><div style="background:#5b6478"></div>fg-2<span>#5b6478</span></div>
+<div class="sw"><div style="background:#6b7488"></div>muted<span>#6b7488</span></div>
+<div class="sw"><div style="background:#1d6cd6"></div>accent<span>#1d6cd6</span></div>
+<div class="sw"><div style="background:#1659b3"></div>accent-hover<span>#1659b3</span></div>
+</div>
+<p style="margin:12px 0 0;font-size:11.5px;color:#5b6478">小号辅助文字统一用 <b>muted #6b7488</b>（白底 4.8:1）；原 fg-3 #8a93a6 只用于图标、轴线、禁用态。</p>
+</div>
+<div class="card" style="padding:16px">
+<p class="sec">02 · 色彩 · 状态（实色用于图标与线，soft 用于底）</p>
+<div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px">
+<div class="sw"><div style="background:#1ea672"></div>ok 正常<span>#1ea672</span></div>
+<div class="sw"><div style="background:#d98b1d"></div>warn 注意<span>#d98b1d</span></div>
+<div class="sw"><div style="background:#d93a3a"></div>err 故障<span>#d93a3a</span></div>
+<div class="sw"><div style="background:#1d6cd6"></div>info 信息<span>#1d6cd6</span></div>
+<div class="sw"><div style="background:#6b7488"></div>muted 不可用<span>#6b7488</span></div>
+<div class="sw"><div style="background:#e3f5ec"></div>ok-soft<span>#e3f5ec</span></div>
+<div class="sw"><div style="background:#fcf1de"></div>warn-soft<span>#fcf1de</span></div>
+<div class="sw"><div style="background:#fbe6e6"></div>err-soft<span>#fbe6e6</span></div>
+<div class="sw"><div style="background:#e6f0fb"></div>info-soft<span>#e6f0fb</span></div>
+<div class="sw"><div style="background:#eef0f4"></div>muted-soft<span>#eef0f4</span></div>
+</div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><span class="pill ok">● 已保护</span><span class="pill warn">▲ RPO 超限</span><span class="pill err">● 预留不足</span><span class="pill inf">◐ 重建中</span><span class="pill mut">数据不可用</span></div>
+</div>
+</section>
+
+<section style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:18px">
+<div class="card" style="padding:16px">
+<p class="sec">03 · 字体</p>
+<div style="display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;align-items:baseline;gap:12px"><span class="mono" style="width:68px;color:#6b7488;font-size:11px">16 / 600</span><span style="font-size:16px;font-weight:600">页面标题 · db-core-01</span></div>
+<div style="display:flex;align-items:baseline;gap:12px"><span class="mono" style="width:68px;color:#6b7488;font-size:11px">14 / 600</span><span style="font-size:14px;font-weight:600">结论条 · 关键结论</span></div>
+<div style="display:flex;align-items:baseline;gap:12px"><span class="mono" style="width:68px;color:#6b7488;font-size:11px">13 / 600</span><span style="font-size:13px;font-weight:600">卡片标题 · 主机对比</span></div>
+<div style="display:flex;align-items:baseline;gap:12px"><span class="mono" style="width:68px;color:#6b7488;font-size:11px">12.5 / 400</span><span>正文与表格 · 已分配 1.74 TiB</span></div>
+<div style="display:flex;align-items:baseline;gap:12px"><span class="mono" style="width:68px;color:#6b7488;font-size:11px">11.5 / 400</span><span style="font-size:11.5px;color:#5b6478">辅助 · 悬停说明、图例</span></div>
+<div style="display:flex;align-items:baseline;gap:12px"><span class="mono" style="width:68px;color:#6b7488;font-size:11px">mono 18</span><span class="mono" style="font-size:18px;font-weight:600">96 / 142 GiB</span></div>
+</div>
+<p style="margin:10px 0 0;font-size:11.5px;color:#5b6478">UI：Inter + Noto Sans SC；数值：JetBrains Mono，等宽数字对齐。</p>
+</div>
+<div class="card" style="padding:16px">
+<p class="sec">04 · 密度 · 形状 · 阴影</p>
+<table class="tbl"><thead><tr><th>Token</th><th class="n">紧凑（默认）</th><th class="n">标准</th><th class="n">宽松</th></tr></thead><tbody>
+<tr><td>row-h</td><td class="n mono">28</td><td class="n mono">32</td><td class="n mono">36</td></tr>
+<tr><td>pad-x / pad-y</td><td class="n mono">12 / 8</td><td class="n mono">14 / 10</td><td class="n mono">16 / 12</td></tr>
+<tr><td>gap</td><td class="n mono">10</td><td class="n mono">12</td><td class="n mono">14</td></tr>
+<tr><td>font-size</td><td class="n mono">12.5</td><td class="n mono">13</td><td class="n mono">13.5</td></tr>
+</tbody></table>
+<div style="display:flex;gap:12px;margin-top:12px;align-items:center;flex-wrap:wrap">
+<div style="width:56px;height:40px;background:#fff;border:1px solid #dfe3ea;border-radius:4px;display:grid;place-items:center;font-size:10.5px;color:#6b7488">r 4</div>
+<div style="width:56px;height:40px;background:#fff;border:1px solid #dfe3ea;border-radius:6px;display:grid;place-items:center;font-size:10.5px;color:#6b7488">r 6</div>
+<div style="width:56px;height:40px;background:#fff;border:1px solid #dfe3ea;border-radius:10px;display:grid;place-items:center;font-size:10.5px;color:#6b7488">r 10</div>
+<div style="width:56px;height:40px;background:#fff;border-radius:6px;box-shadow:0 2px 8px rgba(20,30,50,.08),0 1px 2px rgba(20,30,50,.05);display:grid;place-items:center;font-size:10.5px;color:#6b7488">sh-2</div>
+<div style="width:56px;height:40px;background:#fff;border-radius:6px;box-shadow:0 8px 28px rgba(20,30,50,.16),0 2px 6px rgba(20,30,50,.08);display:grid;place-items:center;font-size:10.5px;color:#6b7488">sh-3</div>
+</div>
+</div>
+<div class="card" style="padding:16px">
+<p class="sec">05 · 控件</p>
+<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn pri">按建议开启分层…</button><button class="btn">浏览文件</button><button class="btn">恢复虚拟机 ▾</button><button class="btn dng">删除所选</button></div>
+<div style="display:flex;border-bottom:1px solid #dfe3ea;margin-top:14px;overflow-x:auto"><button class="tab">摘要</button><button class="tab">监控</button><button class="tab on">内存</button><button class="tab">数据保护</button><button class="tab">配置</button></div>
+<div style="display:flex;gap:0;margin-top:14px;border:1px solid #dfe3ea;border-radius:6px;overflow:hidden;width:max-content;max-width:100%"><button class="btn" style="border:0;border-radius:0;background:#e6f0fb;color:#1d6cd6;font-weight:600">1 小时</button><button class="btn" style="border:0;border-left:1px solid #dfe3ea;border-radius:0">24 小时</button><button class="btn" style="border:0;border-left:1px solid #dfe3ea;border-radius:0">7 天</button></div>
+<div style="margin-top:14px;display:flex;gap:10px;align-items:center;padding:10px 12px;border:1px solid #b8d3f0;background:#e6f0fb;border-radius:6px;font-size:12.5px;color:#1c2433;flex-wrap:wrap"><b>结论条</b><span>一句话陈述数和判断，不自动执行</span><a href="#">动作链接 →</a></div>
+</div>
+</section>
+
+<section class="card" style="padding:16px">
+<p class="sec">06 · 数据语义色 · 内存（同一套分段、同一种颜色、同一个名字）</p>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:22px">
+<div>
+<div style="font-size:12.5px;font-weight:600;margin-bottom:8px">MemoryBar · 物理内存 7 段（深 → 浅 = 越不能动 → 越能动）</div>
+<div style="position:relative;display:flex;align-items:center;gap:8px">
+<div class="bar" style="flex:1;height:20px"><i style="width:5%;background:#1b2b4a"></i><i style="width:6%;background:#2c4a7c"></i><i style="width:11%;background:#3d68ad"></i><i class="h-hf" style="width:2%"></i><i style="width:52%;background:#5b91dc"></i><i style="width:10%;background:#a6c6ee"></i><i style="width:14%;background:#e6edf7"></i></div>
+<div class="h-swap" style="width:60px;height:20px;border-radius:4px"></div>
+<div style="position:absolute;left:84%;top:-4px;bottom:-4px;width:2px;background:#d93a3a"></div>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px"><span class="lg"><i style="background:#1b2b4a"></i>内核与其他</span><span class="lg"><i style="background:#2c4a7c"></i>系统与虚拟化服务</span><span class="lg"><i style="background:#3d68ad"></i>大页·已用</span><span class="lg"><i class="h-hf"></i>大页·空闲</span><span class="lg"><i style="background:#5b91dc"></i>虚拟机</span><span class="lg"><i style="background:#a6c6ee"></i>页缓存</span><span class="lg"><i style="background:#e6edf7;border:1px solid #c7ced9"></i>空闲</span><span class="lg"><i class="h-swap"></i>已换出（不占内存，画在条外）</span><span class="lg"><i style="background:#d93a3a;width:2px"></i>应急预留线</span></div>
+<div style="font-size:12.5px;font-weight:600;margin:18px 0 8px">VmMemoryBar · 虚拟机 4 段</div>
+<div class="bar" style="height:20px"><i style="width:57%;background:#3d68ad"></i><i class="h-swap" style="width:19%"></i><i class="h-unt" style="width:24%"></i></div>
+<div style="display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px"><span class="lg"><i style="background:#3d68ad"></i>DRAM 常驻</span><span class="lg"><i class="h-swap"></i>已换出</span><span class="lg"><i class="h-unt"></i>未触碰</span><span class="lg"><i style="background:#8a93a6"></i>气球回收</span></div>
+</div>
+<div>
+<div style="font-size:12.5px;font-weight:600;margin-bottom:8px">HeatStrip · 冷热 5 档（单色系，热 → 很冷）</div>
+<div class="bar" style="height:20px"><i style="width:31%;background:#9c2f12"></i><i style="width:21%;background:#d9572a"></i><i style="width:24%;background:#f0995f"></i><i style="width:16%;background:#f8d2b0"></i><i class="h-unt" style="width:8%"></i></div>
+<div style="display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px"><span class="lg"><i style="background:#9c2f12"></i>热 &lt;5 分</span><span class="lg"><i style="background:#d9572a"></i>温 5 分–1 时</span><span class="lg"><i style="background:#f0995f"></i>冷 1 时–1 天</span><span class="lg"><i style="background:#f8d2b0"></i>很冷 ≥1 天</span><span class="lg"><i class="h-unt"></i>未触碰</span><span class="lg"><i class="h-nd"></i>无数据 / 观察未满</span></div>
+<div style="font-size:12.5px;font-weight:600;margin:18px 0 8px">NumaSplitBar · 分类色 ＋ 图表系列</div>
+<div class="bar" style="height:20px"><i style="width:62%;background:#257de0"></i><i style="width:38%;background:#f47230"></i></div>
+<div style="display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px"><span class="lg"><i style="background:#257de0"></i>node0 / 系列 1（换出）</span><span class="lg"><i style="background:#f47230"></i>node1 / 系列 2（换入）</span><span class="lg"><i style="background:#1ea672"></i>node2</span><span class="lg"><i style="background:#8a5cd1"></i>node3</span></div>
+<p style="margin:10px 0 0;font-size:11.5px;color:#5b6478">橙色对白底 2.9:1，双系列图一律配图例＋悬停数值＋表格视图（沿用 memtier.css 约定）。</p>
+</div>
+</div>
+</section>
+
+<section class="card" style="padding:16px">
+<p class="sec">07 · 数据语义色 · 备份 / CDP 链（同一条链，同一套图例）</p>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:22px">
+<div>
+<div style="font-size:12.5px;font-weight:600;margin-bottom:8px">点（时间轴“点”行）</div>
+<table class="tbl"><tbody>
+<tr><td style="width:34px;font-size:15px;color:#1c2433">●</td><td>全量 RAW 点</td><td style="color:#5b6478">链的起点：首次备份、开启 CDP、重建基线</td></tr>
+<tr><td style="font-size:15px;color:#1d6cd6">◆</td><td>RAW 恢复点（备份）</td><td style="color:#5b6478">完整盘，恢复不依赖其他点</td></tr>
+<tr><td style="font-size:15px;color:#5b6478">◇</td><td>精简段末点（待合并）</td><td style="color:#5b6478">合并后变 ◈，时间与内容不变</td></tr>
+<tr><td style="font-size:15px;color:#1d6cd6">◈</td><td>RAW 恢复点（CDP 合并）</td><td style="color:#5b6478">悬停显示合并了多少日志</td></tr>
+<tr><td style="font-size:15px;color:#d98b1d">★</td><td>命名点</td><td style="color:#5b6478">不参与精简，带微调窗口</td></tr>
+<tr><td><span style="font-size:10px;font-weight:700;color:#fff;background:#1ea672;border-radius:3px;padding:0 3px">A</span></td><td>应用一致角标</td><td style="color:#5b6478">无角标 = 崩溃一致</td></tr>
+<tr><td style="font-size:15px;color:#6b7488">◐</td><td>写入中 / 删除中</td><td style="color:#5b6478">不可恢复</td></tr>
+</tbody></table>
+</div>
+<div>
+<div style="font-size:12.5px;font-weight:600;margin-bottom:8px">区间（泳道底色）</div>
+<div style="display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;align-items:center;gap:10px"><div style="width:120px;height:14px;border-radius:2px;background:#1d6cd6"></div><span>任意点 · 原始 IO 日志，精确到一次写</span></div>
+<div style="display:flex;align-items:center;gap:10px"><div style="width:120px;height:14px;display:flex;align-items:center"><div style="width:40px;height:14px;background:#cfe0f6"></div><div style="width:16px;height:14px;background:#0f3f86"></div><div style="width:64px;height:14px;background:#cfe0f6"></div></div><span>微调窗口 · 保留点前后的原始日志</span></div>
+<div style="display:flex;align-items:center;gap:10px"><div class="h-thin" style="width:120px;height:14px;border-radius:2px"></div><span>已精简 · 段内<b>不能</b>选，段末 ◇ 可恢复</span></div>
+<div style="display:flex;align-items:center;gap:10px"><div style="width:120px;height:14px;border-radius:2px;background:#cfe0f6"></div><span>离散 · 只能选两端的点</span></div>
+<div style="display:flex;align-items:center;gap:10px"><div class="h-gap" style="width:120px;height:14px;border-radius:2px"></div><span>缺口 · 滞留日志放弃、链断</span></div>
+<div style="display:flex;align-items:center;gap:10px"><div class="h-bmp" style="width:120px;height:14px;border-radius:2px"></div><span>位图期 · 采集降级</span></div>
+<div style="display:flex;align-items:center;gap:10px"><div class="h-win" style="width:120px;height:14px;border-radius:2px"></div><span>按窗口同步（仅 SRM 目标站）</span></div>
+<div style="display:flex;align-items:center;gap:10px"><div style="width:120px;height:14px;display:flex;justify-content:center"><div style="width:2px;background:#2b3445"></div></div><span>分界 · 配置变更、恢复、站点接管</span></div>
+</div>
+</div>
+</div>
+</section>
+
+<section style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px">
+<div class="kpi"><span class="k">可腾出（保守 / 精细）</span><span class="v">96 / 142 GiB</span><span class="s">KPI 磁贴：可点击，跳到对应表并套筛选</span></div>
+<div class="kpi" style="border-color:#f3c98a;background:#fffaf1"><span class="k">预留不足</span><span class="v" style="color:#8f560b">1 台</span><span class="s">异常磁贴：warn 边框 + 浅底</span></div>
+<div class="kpi"><span class="k">N 台主机数据不可用</span><span class="v" style="color:#6b7488">—</span><span class="s">拿不到就说拿不到，不当作 0</span></div>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1600}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

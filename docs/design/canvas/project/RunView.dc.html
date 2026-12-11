@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>SRM 运行视图</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#f5f6f8}
+a{color:#1d6cd6;text-decoration:none}a:hover{color:#1659b3;text-decoration:underline}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.btn{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;background:#fff;border:1px solid #dfe3ea;border-radius:6px;color:#2b3445;font:inherit;font-size:12px;white-space:nowrap}.btn.pri{background:#1d6cd6;border-color:#1d6cd6;color:#fff}.btn.dng{color:#c22f2f}
+.tab{padding:8px 12px;font:inherit;font-size:12px;color:#5b6478;background:none;border:0;border-bottom:2px solid transparent;white-space:nowrap}.tab.on{color:#1d6cd6;border-bottom-color:#1d6cd6;font-weight:600}
+.card{background:#fff;border:1px solid #dfe3ea;border-radius:6px;box-shadow:0 1px 0 rgba(20,30,50,.04),0 1px 2px rgba(20,30,50,.05)}
+.ch{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid #e9ecf1;font-size:13px;font-weight:600;color:#1c2433;flex-wrap:wrap}
+.tbl{width:100%;border-collapse:collapse;font-size:12px}.tbl th{text-align:left;font-weight:500;color:#5b6478;background:#fafbfc;padding:6px 10px;border-bottom:1px solid #dfe3ea;white-space:nowrap}.tbl td{padding:6px 10px;border-bottom:1px solid #e9ecf1;color:#2b3445;white-space:nowrap}.tbl .n{text-align:right;font-variant-numeric:tabular-nums}
+.pill{display:inline-flex;align-items:center;gap:4px;padding:1px 7px;border-radius:9px;font-size:11px;font-weight:500;white-space:nowrap}.ok{background:#e3f5ec;color:#137a52}.warn{background:#fcf1de;color:#8f560b}.err{background:#fbe6e6;color:#b42828}.mut{background:#eef0f4;color:#5b6478}.inf{background:#e6f0fb;color:#1659b3}
+.bar{display:flex;height:16px;border-radius:4px;overflow:hidden;gap:1px;background:#e9ecf1}.bar>i{display:block;height:100%}.bar.sm{height:8px;border-radius:2px}
+.h-swap{background:repeating-linear-gradient(135deg,#f47230 0 3px,#fde3d3 3px 6px)}.h-unt{background:repeating-linear-gradient(135deg,#b3bac8 0 2px,#f1f3f6 2px 5px)}.h-thin{background:repeating-linear-gradient(135deg,#8a93a6 0 2px,#e9ecf1 2px 5px)}.h-gap{background:repeating-linear-gradient(135deg,#d93a3a 0 2px,#fbe6e6 2px 5px)}.h-bmp{background:repeating-linear-gradient(-45deg,#d98b1d 0 2px,#fcf1de 2px 5px)}.h-hf{background:repeating-linear-gradient(135deg,#3d68ad 0 2px,#c9d8ef 2px 5px)}.h-win{background:repeating-linear-gradient(90deg,#7fa8e0 0 2px,#e6f0fb 2px 4px)}.h-nd{background:repeating-linear-gradient(90deg,#dfe3ea 0 4px,#f5f6f8 4px 8px)}
+.kpi{display:flex;flex-direction:column;gap:2px;padding:10px 12px;background:#fff;border:1px solid #dfe3ea;border-radius:6px;min-width:0}.kpi .k{font-size:11px;color:#5b6478}.kpi .v{font-size:18px;font-weight:600;color:#1c2433;font-family:'JetBrains Mono',monospace}.kpi .s{font-size:11px;color:#6b7488}
+.lg{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:#5b6478;white-space:nowrap}.lg i{width:10px;height:10px;border-radius:2px;display:inline-block;flex:none}
+.sw{display:flex;flex-direction:column;gap:3px;font-size:11.5px;color:#2b3445;min-width:0}.sw>div{height:40px;border-radius:6px;border:1px solid rgba(20,30,50,.08)}.sw span{color:#6b7488;font-family:'JetBrains Mono',monospace;font-size:11px}
+.sec{font-size:11px;letter-spacing:.08em;color:#6b7488;font-weight:600;margin:0 0 10px}
+.nn{display:flex;align-items:center;gap:6px;height:28px;padding:0 10px;color:#2b3445;font-size:12px;white-space:nowrap}.nn.on{background:#e6f0fb;color:#1d6cd6;font-weight:600;box-shadow:inset 2px 0 #1d6cd6}.nn .d{width:7px;height:7px;border-radius:50%;flex:none}.nn .c{margin-left:auto;font-size:10px;color:#5b6478;background:#eef0f4;border-radius:8px;padding:0 5px}
+.box{overflow-x:auto}.sub{font-size:11.5px;color:#5b6478}.vt{display:flex;gap:2px;flex-wrap:wrap;padding:0 8px;border-bottom:1px solid #e9ecf1}
+</style>
+</helmet>
+
+<div style="min-height:100vh;display:flex;flex-direction:column;font-family:Inter,'Noto Sans SC',sans-serif;color:#1c2433;font-size:12.5px;background:#f5f6f8">
+<header style="min-height:44px;display:flex;align-items:center;gap:12px;padding:0 12px;background:#fff;border-bottom:1px solid #dfe3ea;flex-wrap:wrap">
+<div style="display:flex;align-items:center;gap:8px;font-weight:600;font-size:13px;padding-right:12px;border-right:1px solid #dfe3ea;height:44px"><span style="width:22px;height:22px;border-radius:5px;background:#1c2433;color:#fff;display:grid;place-items:center;font-size:10px;font-weight:700">SR</span>SRM<span style="color:#6b7488;font-weight:400;font-size:11.5px">容灾管理</span></div>
+<div style="flex:1;font-size:11.5px;color:#5b6478;min-width:200px"><a href="Srm.dc.html">运行记录</a> <span style="color:#b3bac8">/</span> <b style="color:#2b3445;font-weight:500">RUN-20261211-07</b></div>
+<span class="sub">每 2 秒刷新 · 关掉页面不影响运行</span>
+<button class="btn">导出报告</button>
+</header>
+<main style="flex:1;padding:14px 16px 28px;display:flex;flex-direction:column;gap:12px;box-sizing:border-box;max-width:1360px;width:100%">
+
+<section class="card" style="padding:12px 14px;display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+<span class="pill inf">演练</span>
+<h1 style="margin:0;font-size:16px;font-weight:600">恢复计划 <a href="PlanEditor.dc.html">ERP 系统</a> · 版本 7 · 在站点 B</h1>
+<span style="{{ statusStyle }}">{{ statusText }}</span>
+<span style="margin-left:auto" class="sub">执行人 ops-li · 开始 14:40:02 · 已用 <b class="mono" style="color:#2b3445">{{ elapsed }}</b></span>
+</div>
+<div style="display:flex;align-items:center;gap:10px"><div class="bar" style="flex:1;height:8px"><i style="{{ progStyle }}"></i></div><span class="mono">{{ progText }}</span></div>
+<div class="sub">演练在隔离网络 dr-test-net 中进行，不影响站点 A 生产，也不改写入权。</div>
+</section>
+
+<div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start">
+<section class="card" style="flex:999 1 620px;min-width:0">
+<div class="ch">步骤</div>
+<sc-for list="{{ steps }}" as="s" hint-placeholder-count="10">
+<div style="{{ s.rowStyle }}">
+<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+<span style="{{ s.dot }}">{{ s.icon }}</span>
+<span style="flex:1;min-width:220px">{{ s.t }}</span>
+<span class="sub" style="min-width:120px">{{ s.who }}</span>
+<span class="mono" style="width:56px;text-align:right">{{ s.dur }}</span>
+</div>
+<sc-if value="{{ s.failed }}" hint-placeholder-val="{{ false }}">
+<div style="margin:10px 0 2px 32px;display:flex;flex-direction:column;gap:8px">
+<div style="color:#b42828;font-weight:600">等待条件超时：app-02 端口 8080 在 10 分钟内不可连</div>
+<pre class="mono" style="margin:0;padding:10px 12px;background:#1c2433;color:#e6ebf5;border-radius:6px;font-size:11.5px;line-height:1.6;white-space:pre-wrap;overflow-x:auto">14:43:12  app-02 开机完成（host-b04）
+14:43:40  客户机工具就绪 · IP 改写 10.1.2.12 → 10.9.2.12 成功
+14:44:05  探测 10.9.2.12:8080 … connection refused
+14:53:40  探测 10.9.2.12:8080 … connection refused（第 58 次）
+14:53:40  超时 10 分钟，步骤失败
+提示：app-02 的服务依赖 db-01 的 DNS 名 erp-db.internal，演练网络里解析到了旧地址</pre>
+<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn pri" onClick="{{ retry }}">重试</button><button class="btn" onClick="{{ skip }}">跳过（记录决定人）</button><button class="btn dng" onClick="{{ abort }}">中止</button><span class="sub" style="align-self:center">打开 app-02 控制台 · 查看演练网络 DNS</span></div>
+</div>
+</sc-if>
+</div>
+</sc-for>
+</section>
+
+<aside style="flex:1 1 300px;min-width:0;display:flex;flex-direction:column;gap:12px">
+<section class="card">
+<div class="ch">选点</div>
+<table class="tbl"><tbody>
+<tr><td>db-01</td><td class="mono">14:39:58</td><td class="sub">共享池</td></tr>
+<tr><td>app-01</td><td class="mono">14:39:58</td><td class="sub">共享池</td></tr>
+<tr><td>app-02</td><td class="mono">14:39:58</td><td class="sub">共享池</td></tr>
+<tr><td>web-01</td><td class="mono">09:12:40</td><td><span class="pill inf">基点 B</span></td></tr>
+<tr><td>web-02</td><td class="mono">14:39:51</td><td class="sub">共享池</td></tr>
+</tbody></table>
+</section>
+<section class="card">
+<div class="ch">本次演练</div>
+<table class="tbl"><tbody>
+<tr><td style="color:#5b6478">计划 RTO</td><td class="mono">9 m</td></tr>
+<tr><td style="color:#5b6478">已用</td><td class="mono">{{ elapsed }}</td></tr>
+<tr><td style="color:#5b6478">演练副本</td><td>6 台 · 演练结束后清理</td></tr>
+<tr><td style="color:#5b6478">决定记录</td><td style="white-space:normal">{{ decision }}</td></tr>
+</tbody></table>
+</section>
+</aside>
+</div>
+
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { phase: 'failed' }; }
+  renderVals() {
+    const ph = this.state.phase;
+    const base = [
+      ['预检：映射、资源、选点、脚本', '系统', '0:12', 'ok'],
+      ['隔离演练网络 dr-test-net', '系统', '0:08', 'ok'],
+      ['在站点 B 从共享池取点，克隆 6 台演练副本', '系统', '1:40', 'ok'],
+      ['优先级 1 · db-01 开机，等客户机工具', '系统', '0:52', 'ok'],
+      ['人工确认 · DNS 已切换', 'ops-li 确认', '0:41', 'ok'],
+      ['优先级 2 · app-01 开机，等端口 8080', '系统', '0:35', 'ok'],
+      ['优先级 2 · app-02 开机，等端口 8080', '系统', '10:00', 'fail'],
+      ['脚本 · 通知 LB v3', '—', '', 'wait'],
+      ['优先级 3 · web-01、web-02 开机，等 HTTP 200', '—', '', 'wait'],
+      ['演练完成，等待确认清理', '—', '', 'wait']
+    ];
+    if (ph === 'retry') { base[6] = [base[6][0], '系统 · 第 2 次', '0:48', 'ok']; base[7] = [base[7][0], '系统', '0:06', 'ok']; base[8] = [base[8][0], '系统', '1:12', 'run']; }
+    if (ph === 'skip') { base[6] = [base[6][0], '跳过 · ops-li 14:54', '10:00', 'skip']; base[7] = [base[7][0], '系统', '0:06', 'ok']; base[8] = [base[8][0], '系统', '0:31', 'run']; }
+    if (ph === 'abort') { base[6] = [base[6][0], '系统', '10:00', 'fail']; base[7][3] = 'cancel'; base[8][3] = 'cancel'; base[9] = ['中止：开始清理演练副本', 'ops-li 14:54', '', 'run']; }
+    const look = {
+      ok: ['✓', 'background:#1ea672;color:#fff'], fail: ['✕', 'background:#d93a3a;color:#fff'], run: ['◐', 'background:#1d6cd6;color:#fff'],
+      wait: ['', 'background:#eef0f4;color:#5b6478'], skip: ['↷', 'background:#d98b1d;color:#fff'], cancel: ['—', 'background:#eef0f4;color:#6b7488']
+    };
+    const steps = base.map((b, i) => {
+      const L = look[b[3]];
+      const failed = b[3] === 'fail' && ph === 'failed';
+      return { t: b[0], who: b[1], dur: b[2], icon: L[0] || String(i + 1), failed,
+        dot: 'width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:600;flex:none;' + L[1],
+        rowStyle: 'padding:10px 12px;border-bottom:1px solid #e9ecf1;' + (failed ? 'background:#fff7f7;box-shadow:inset 3px 0 #d93a3a' : b[3] === 'run' ? 'background:#f4f8fd' : '') + (b[3] === 'wait' || b[3] === 'cancel' ? ';color:#6b7488' : '') };
+    });
+    const S = {
+      failed: ['● 失败 · 等待决定', '#fbe6e6', '#b42828', 64, '7 / 10', '13:52', '—'],
+      retry: ['◐ 运行中', '#e6f0fb', '#1659b3', 84, '9 / 10', '15:58', 'app-02 重试成功（ops-li 14:54）'],
+      skip: ['◐ 运行中 · 有跳过', '#fcf1de', '#8f560b', 84, '9 / 10', '14:29', 'ops-li 14:54 跳过 app-02 等待条件'],
+      abort: ['■ 已中止 · 清理中', '#eef0f4', '#5b6478', 100, '中止', '14:05', 'ops-li 14:54 中止演练']
+    }[ph];
+    return {
+      steps, statusText: S[0],
+      statusStyle: 'display:inline-flex;padding:2px 9px;border-radius:9px;font-size:11.5px;font-weight:600;background:' + S[1] + ';color:' + S[2],
+      progStyle: 'display:block;height:100%;width:' + S[3] + '%;background:' + (ph === 'abort' ? '#8a93a6' : '#1d6cd6'),
+      progText: S[4], elapsed: S[5], decision: S[6],
+      retry: () => this.setState({ phase: 'retry' }), skip: () => this.setState({ phase: 'skip' }), abort: () => this.setState({ phase: 'abort' })
+    };
+  }
+}
+</script>
+</body>
+</html>

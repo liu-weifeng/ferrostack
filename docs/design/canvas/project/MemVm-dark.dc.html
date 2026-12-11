@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<title>虚拟机内存视图（暗色）</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0e1220}
+a{color:#5aa1ee;text-decoration:none}a:hover{color:#7ab6f3;text-decoration:underline}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.btn{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;background:#161b2c;border:1px solid #232a40;border-radius:6px;color:#d6dceb;font:inherit;font-size:12px;white-space:nowrap}.btn.pri{background:#2a73cc;border-color:#2a73cc;color:#ffffff}.btn.dng{color:#ed5d5d}
+.tab{padding:8px 12px;font:inherit;font-size:12px;color:#99a3bd;background:none;border:0;border-bottom:2px solid transparent;white-space:nowrap}.tab.on{color:#5aa1ee;border-bottom-color:#2a73cc;font-weight:600}
+.card{background:#161b2c;border:1px solid #232a40;border-radius:6px;box-shadow:0 1px 0 rgba(0,0,0,.16),0 1px 2px rgba(0,0,0,.20)}
+.ch{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid #1d2336;font-size:13px;font-weight:600;color:#e6ebf5;flex-wrap:wrap}
+.tbl{width:100%;border-collapse:collapse;font-size:12px}.tbl th{text-align:left;font-weight:500;color:#99a3bd;background:#131829;padding:6px 10px;border-bottom:1px solid #232a40;white-space:nowrap}.tbl td{padding:6px 10px;border-bottom:1px solid #1d2336;color:#d6dceb;white-space:nowrap}.tbl .n{text-align:right;font-variant-numeric:tabular-nums}
+.pill{display:inline-flex;align-items:center;gap:4px;padding:1px 7px;border-radius:9px;font-size:11px;font-weight:500;white-space:nowrap}.ok{background:#15301f;color:#3dcb91}.warn{background:#322312;color:#f0a847}.err{background:#321414;color:#ed5d5d}.mut{background:#1d2336;color:#99a3bd}.inf{background:#1c2c4d;color:#7ab6f3}
+.bar{display:flex;height:16px;border-radius:4px;overflow:hidden;gap:1px;background:#1d2336}.bar>i{display:block;height:100%}.bar.sm{height:8px;border-radius:2px}
+.h-swap{background:repeating-linear-gradient(135deg,#e76624 0 3px,#3a2016 3px 6px)}.h-unt{background:repeating-linear-gradient(135deg,#4a526b 0 2px,#222a40 2px 5px)}.h-thin{background:repeating-linear-gradient(135deg,#6b7693 0 2px,#1d2336 2px 5px)}.h-gap{background:repeating-linear-gradient(135deg,#d93a3a 0 2px,#321414 2px 5px)}.h-bmp{background:repeating-linear-gradient(-45deg,#d98b1d 0 2px,#322312 2px 5px)}.h-hf{background:repeating-linear-gradient(135deg,#5a83c4 0 2px,#26314d 2px 5px)}.h-win{background:repeating-linear-gradient(90deg,#7fa8e0 0 2px,#1c2c4d 2px 4px)}.h-nd{background:repeating-linear-gradient(90deg,#232a40 0 4px,#0e1220 4px 8px)}
+.kpi{display:flex;flex-direction:column;gap:2px;padding:10px 12px;background:#161b2c;border:1px solid #232a40;border-radius:6px;min-width:0}.kpi .k{font-size:11px;color:#99a3bd}.kpi .v{font-size:18px;font-weight:600;color:#e6ebf5;font-family:'JetBrains Mono',monospace}.kpi .s{font-size:11px;color:#8f99b3}
+.lg{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:#99a3bd;white-space:nowrap}.lg i{width:10px;height:10px;border-radius:2px;display:inline-block;flex:none}
+.sw{display:flex;flex-direction:column;gap:3px;font-size:11.5px;color:#d6dceb;min-width:0}.sw>div{height:40px;border-radius:6px;border:1px solid rgba(0,0,0,.32)}.sw span{color:#8f99b3;font-family:'JetBrains Mono',monospace;font-size:11px}
+.sec{font-size:11px;letter-spacing:.08em;color:#8f99b3;font-weight:600;margin:0 0 10px}
+.nn{display:flex;align-items:center;gap:6px;height:28px;padding:0 10px;color:#d6dceb;font-size:12px;white-space:nowrap}.nn.on{background:#1c2c4d;color:#5aa1ee;font-weight:600;box-shadow:inset 2px 0 #2a73cc}.nn .d{width:7px;height:7px;border-radius:50%;flex:none}.nn .c{margin-left:auto;font-size:10px;color:#99a3bd;background:#1d2336;border-radius:8px;padding:0 5px}
+.box{overflow-x:auto}.sub{font-size:11.5px;color:#99a3bd}.vt{display:flex;gap:2px;flex-wrap:wrap;padding:0 8px;border-bottom:1px solid #1d2336}
+html{color-scheme:dark}input,select,textarea{background:#1a2034;color:#e6ebf5;border-color:#303a58}
+</style>
+</helmet>
+
+<div style="min-height:100vh;display:flex;flex-direction:column;font-family:Inter,'Noto Sans SC',sans-serif;color:#e6ebf5;font-size:12.5px;background:#0e1220">
+<header style="min-height:44px;display:flex;align-items:center;gap:12px;padding:0 12px;background:#161b2c;border-bottom:1px solid #232a40;flex-wrap:wrap">
+<div style="display:flex;align-items:center;gap:8px;font-weight:600;font-size:13px;padding-right:12px;border-right:1px solid #232a40;height:44px"><span style="width:22px;height:22px;border-radius:5px;background:#2a73cc;color:#ffffff;display:grid;place-items:center;font-size:10px;font-weight:700">XV</span>xvirt<span style="color:#8f99b3;font-weight:400;font-size:11.5px">管理中心</span></div>
+<div style="flex:1;font-size:11.5px;color:#99a3bd;min-width:200px">DC-1 <span style="color:#4a526b">/</span> 生产-A <span style="color:#4a526b">/</span> host-03 <span style="color:#4a526b">/</span> <b style="color:#d6dceb;font-weight:500">web-01</b></div>
+<a href="MemCluster-dark.dc.html" class="btn">← 集群内存</a>
+</header>
+<div style="display:flex;flex-wrap:wrap;flex:1">
+<aside style="flex:1 1 200px;max-width:240px;background:#161b2c;border-right:1px solid #232a40;padding:6px 0 16px">
+<div style="padding:8px 12px 6px;font-size:10.5px;letter-spacing:.08em;color:#8f99b3;font-weight:600">资源</div>
+<div class="nn">▾ 集群 生产-A</div>
+<div class="nn" style="padding-left:22px">▾ host-03</div>
+<div class="nn" style="padding-left:38px"><span class="d" style="background:#1ea672"></span>db-core-01</div>
+<div class="nn on" style="padding-left:38px"><span class="d" style="background:#d98b1d"></span>web-01</div>
+<div class="nn" style="padding-left:38px"><span class="d" style="background:#1ea672"></span>web-02</div>
+<div class="nn" style="padding-left:38px"><span class="d" style="background:#1ea672"></span>app-01</div>
+<div class="nn" style="padding-left:22px">▸ host-05</div>
+<div class="nn" style="padding-left:22px">▸ host-01</div>
+</aside>
+<main style="flex:999 1 560px;min-width:0;display:flex;flex-direction:column">
+<div style="background:#161b2c;border-bottom:1px solid #232a40;padding:10px 16px 0">
+<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+<span style="width:32px;height:32px;border-radius:7px;background:#1c2c4d;color:#5aa1ee;display:grid;place-items:center;font-weight:700;font-size:12px">VM</span>
+<div style="flex:1;min-width:200px"><div style="font-size:10.5px;color:#8f99b3;letter-spacing:.06em">虚拟机 · 运行中 · host-03</div><h1 style="margin:0;font-size:16px;font-weight:600;display:flex;gap:8px;align-items:center">web-01 <span class="pill err">颠簸</span></h1></div>
+<button class="btn">编辑模板</button><button class="btn dng">在线关闭分层</button>
+</div>
+<nav style="display:flex;margin-top:8px;overflow-x:auto"><button class="tab">摘要</button><button class="tab">监控</button><button class="tab on">内存</button><a href="Cdp-dark.dc.html" class="tab" style="text-decoration:none">数据保护</a><button class="tab">快照</button><button class="tab">配置</button></nav>
+</div>
+<div style="padding:14px 16px 28px;display:flex;flex-direction:column;gap:12px;max-width:1240px;width:100%;box-sizing:border-box">
+
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:12px">
+<section class="card">
+<div class="ch">内存构成<span class="sub" style="font-weight:400">VmMemoryBar · 宿主机视角</span><span class="mono" style="margin-left:auto;font-size:13px">16 GiB 配置</span></div>
+<div style="padding:12px">
+<div class="bar" style="height:22px"><i style="width:57.5%;background:#5a83c4"></i><i class="h-swap" style="width:19.4%"></i><i class="h-unt" style="width:23.1%"></i></div>
+<div style="display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:9px"><span class="lg"><i style="background:#5a83c4"></i>DRAM 常驻 9.2 GiB</span><span class="lg"><i class="h-swap"></i>已换出 3.1 GiB</span><span class="lg"><i class="h-unt"></i>未触碰 3.7 GiB</span></div>
+<div style="display:flex;gap:24px;margin-top:12px;flex-wrap:wrap"><div><div class="sub">DRAM 比例</div><div class="mono" style="font-size:18px;font-weight:600">75%</div></div><div><div class="sub">分层比例</div><div class="mono" style="font-size:18px;font-weight:600">25%</div></div><div><div class="sub">安全 / 自动比例</div><div class="mono" style="font-size:18px;font-weight:600">20% / 20%</div></div></div>
+<div style="margin-top:12px;padding:10px;border-radius:6px;background:#131829;border:1px solid #1d2336">
+<div style="font-weight:600;font-size:12px;margin-bottom:4px">客户机内部 <span class="sub" style="font-weight:400">来自客户机工具 · 口径不同，不与上面混算</span></div>
+<div style="display:flex;gap:18px;flex-wrap:wrap"><span>已用 <b class="mono">7.8 GiB</b></span><span>可用 <b class="mono">7.6 GiB</b></span><span>交换区 <b class="mono">0</b></span><span class="sub">无气球设备</span></div>
+</div>
+</div>
+</section>
+<section class="card">
+<div class="ch">NUMA 分布<span class="sub" style="font-weight:400">NumaSplitBar · numa_maps</span><a href="#" style="margin-left:auto;font-size:12px;font-weight:400">在资源规划中调整 →</a></div>
+<div style="padding:12px">
+<div class="bar" style="height:22px"><i style="width:88%;background:#338ced"></i><i style="width:12%;background:#e76624"></i></div>
+<div style="display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:9px"><span class="lg"><i style="background:#338ced"></i>node0 8.1 GiB</span><span class="lg"><i style="background:#e76624"></i>node1 1.1 GiB</span></div>
+<table class="tbl" style="margin-top:10px"><tbody>
+<tr><td style="color:#99a3bd;width:120px">vCPU 所在节点</td><td>node0（vCPU 0–7）</td></tr>
+<tr><td style="color:#99a3bd">绑定方式</td><td>单节点 node0</td></tr>
+<tr><td style="color:#99a3bd">远端内存比例</td><td><span class="mono">12%</span> <span class="pill warn">溢出 · 绑单节点却有 &gt;10% 在别处</span></td></tr>
+<tr><td style="color:#99a3bd">远端带宽比例</td><td class="mono">7%</td></tr>
+</tbody></table>
+</div>
+</section>
+</div>
+
+<section class="card">
+<div class="ch">冷热<span class="pill inf">观察 3 天 · 未覆盖周周期</span><span style="margin-left:auto;display:flex;border:1px solid #232a40;border-radius:6px;overflow:hidden"><button class="btn" style="border:0;border-radius:0;height:24px;background:#1c2c4d;color:#5aa1ee">36 桶</button><button class="btn" style="border:0;border-left:1px solid #232a40;border-radius:0;height:24px">5 档</button></span></div>
+<div style="padding:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:20px">
+<div>
+<div class="bar" style="height:18px"><i style="width:30%;background:#ff7a4d"></i><i style="width:22%;background:#d9572a"></i><i style="width:26%;background:#a8441f"></i><i style="width:8%;background:#6b2e17"></i><i class="h-nd" style="width:14%"></i></div>
+<div style="display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:9px"><span class="lg"><i style="background:#ff7a4d"></i>热 3.7</span><span class="lg"><i style="background:#d9572a"></i>温 2.7</span><span class="lg"><i style="background:#a8441f"></i>冷 3.2</span><span class="lg"><i style="background:#6b2e17"></i>很冷 1.0</span><span class="lg"><i class="h-nd"></i>观察满 7 天才有数据</span></div>
+<p style="margin:12px 0 0;font-size:14px"><b>约 4.2 GiB 超过 1 小时没被访问。</b></p>
+<p class="sub" style="margin:4px 0 0">已换出的内存按原来的年龄计入对应档；单位 GiB，4K 粒度。</p>
+</div>
+<div>
+<div style="display:flex;align-items:flex-end;gap:2px;height:110px;border-bottom:1px solid #303a58">
+<sc-for list="{{ buckets }}" as="b" hint-placeholder-count="36"><div style="{{ b.style }}" title="{{ b.tip }}"></div></sc-for>
+</div>
+<div class="mono" style="display:flex;justify-content:space-between;font-size:10px;color:#8f99b3;margin-top:4px"><span>30 秒</span><span>5 分</span><span>1 时</span><span>1 天</span><span>7 天</span><span>30 天</span></div>
+</div>
+</div>
+</section>
+
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:12px">
+<section class="card">
+<div class="ch">分层建议<span class="pill mut">生效模板：智能 · 继承集群默认</span></div>
+<div style="padding:12px;display:flex;flex-direction:column;gap:10px">
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
+<div class="kpi"><span class="k">几乎无影响 · 保守</span><span class="v">2.1 GiB</span></div>
+<div class="kpi"><span class="k">几乎无影响 · 精细</span><span class="v">约 3.4</span><span class="s">±0.4 GiB</span></div>
+<div class="kpi"><span class="k">轻微影响</span><span class="v">4.0 / 4.8</span><span class="s">GiB</span></div>
+</div>
+<div style="padding:10px 12px;border-radius:6px;background:#321414;border:1px solid #6b2626;font-size:12.5px"><b style="color:#ed5d5d">正在颠簸：</b>缺页 1.8k/s，换入 42 MB/s。智能比例已于 14:02 由 35% 收紧到 20%，持续 33 分钟。</div>
+<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn pri">按建议设置比例…</button><button class="btn">查看调整记录</button><span class="sub" style="align-self:center">观察不足 7 天，建议值可能偏大</span></div>
+</div>
+</section>
+<section class="card">
+<div class="ch">换入换出<span style="margin-left:auto;display:flex;border:1px solid #232a40;border-radius:6px;overflow:hidden"><button class="btn" style="border:0;border-radius:0;height:24px;background:#1c2c4d;color:#5aa1ee">1 时</button><button class="btn" style="border:0;border-left:1px solid #232a40;border-radius:0;height:24px">24 时</button><button class="btn" style="border:0;border-left:1px solid #232a40;border-radius:0;height:24px">7 天</button></span></div>
+<div style="padding:12px">
+<svg viewBox="0 0 480 160" role="img" aria-label="1 小时换出与换入速率" style="width:100%;height:auto;display:block">
+<g stroke="#1d2336"><line x1="30" y1="15" x2="476" y2="15"/><line x1="30" y1="60" x2="476" y2="60"/><line x1="30" y1="105" x2="476" y2="105"/><line x1="30" y1="145" x2="476" y2="145"/></g>
+<g font-size="10" fill="#8f99b3" font-family="JetBrains Mono"><text x="0" y="19">60</text><text x="0" y="64">40</text><text x="0" y="109">20</text><text x="30" y="158">13:35</text><text x="430" y="158">14:35</text></g>
+<polyline fill="none" stroke="#338ced" stroke-width="1.8" points="30,130 80,126 130,118 180,110 230,92 280,104 300,128 340,136 400,138 476,140"/>
+<polyline fill="none" stroke="#e76624" stroke-width="1.8" points="30,142 80,141 130,139 180,136 230,128 280,96 300,70 340,58 400,52 476,50"/>
+<line x1="280" y1="10" x2="280" y2="145" stroke="#d6dceb" stroke-dasharray="3 3"/><text x="284" y="22" font-size="10" fill="#d6dceb">14:02 收紧 35→20%</text>
+</svg>
+<div style="display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:6px"><span class="lg"><i style="background:#338ced"></i>换出 MB/s</span><span class="lg"><i style="background:#e76624"></i>换入 MB/s · 当前 42</span><span class="sub">p99 换入延迟 1.9 ms</span><a href="#" style="font-size:11.5px;margin-left:auto">表格视图</a></div>
+</div>
+</section>
+</div>
+
+<section class="card">
+<div class="ch">参数来源<span class="sub" style="font-weight:400">谁定的这个值</span></div>
+<div class="box"><table class="tbl"><thead><tr><th>参数</th><th>生效值</th><th>来源</th><th>下发状态</th></tr></thead><tbody>
+<tr><td>模式</td><td>智能</td><td>集群 生产-A 默认模板</td><td><span class="pill ok">已生效</span></td></tr>
+<tr><td>比例上限</td><td class="mono">35%</td><td>模板“智能”</td><td><span class="pill ok">已生效</span></td></tr>
+<tr><td>当前比例</td><td class="mono">20%</td><td>智能调整 · 颠簸</td><td><span class="pill ok">已生效 14:02</span></td></tr>
+<tr><td>后端盘</td><td class="mono">nvme1n1 · tier-pool</td><td>主机 host-03</td><td><span class="pill warn">写入预算 86%</span></td></tr>
+</tbody></table></div>
+</section>
+
+</div>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1260}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const h = [40,62,78,88,92,80,70,64,58,52,47,42,38,36,34,40,46,44,40,36,30,26,22,18,22,26,20,14,10,8,0,0,0,0,0,0];
+    const col = (i) => i < 9 ? '#ff7a4d' : i < 15 ? '#d9572a' : i < 24 ? '#a8441f' : i < 30 ? '#6b2e17' : null;
+    const buckets = h.map((v, i) => {
+      const c = col(i);
+      const bg = c ? 'background:' + c : 'background:repeating-linear-gradient(90deg,#232a40 0 3px,#0e1220 3px 6px)';
+      const hh = c ? v : 100;
+      return { style: 'flex:1;height:' + hh + '%;border-radius:2px 2px 0 0;' + bg, tip: c ? ('桶 ' + (i + 1)) : '观察未满，无数据' };
+    });
+    return { buckets };
+  }
+}
+</script>
+</body>
+</html>

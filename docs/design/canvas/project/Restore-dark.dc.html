@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<title>恢复虚拟机向导（暗色）</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0e1220}
+a{color:#5aa1ee;text-decoration:none}a:hover{color:#7ab6f3;text-decoration:underline}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.btn{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;background:#161b2c;border:1px solid #232a40;border-radius:6px;color:#d6dceb;font:inherit;font-size:12px;white-space:nowrap}.btn.pri{background:#2a73cc;border-color:#2a73cc;color:#ffffff}.btn.dng{color:#ed5d5d}
+.tab{padding:8px 12px;font:inherit;font-size:12px;color:#99a3bd;background:none;border:0;border-bottom:2px solid transparent;white-space:nowrap}.tab.on{color:#5aa1ee;border-bottom-color:#2a73cc;font-weight:600}
+.card{background:#161b2c;border:1px solid #232a40;border-radius:6px;box-shadow:0 1px 0 rgba(0,0,0,.16),0 1px 2px rgba(0,0,0,.20)}
+.ch{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid #1d2336;font-size:13px;font-weight:600;color:#e6ebf5;flex-wrap:wrap}
+.tbl{width:100%;border-collapse:collapse;font-size:12px}.tbl th{text-align:left;font-weight:500;color:#99a3bd;background:#131829;padding:6px 10px;border-bottom:1px solid #232a40;white-space:nowrap}.tbl td{padding:6px 10px;border-bottom:1px solid #1d2336;color:#d6dceb;white-space:nowrap}.tbl .n{text-align:right;font-variant-numeric:tabular-nums}
+.pill{display:inline-flex;align-items:center;gap:4px;padding:1px 7px;border-radius:9px;font-size:11px;font-weight:500;white-space:nowrap}.ok{background:#15301f;color:#3dcb91}.warn{background:#322312;color:#f0a847}.err{background:#321414;color:#ed5d5d}.mut{background:#1d2336;color:#99a3bd}.inf{background:#1c2c4d;color:#7ab6f3}
+.bar{display:flex;height:16px;border-radius:4px;overflow:hidden;gap:1px;background:#1d2336}.bar>i{display:block;height:100%}.bar.sm{height:8px;border-radius:2px}
+.h-swap{background:repeating-linear-gradient(135deg,#e76624 0 3px,#3a2016 3px 6px)}.h-unt{background:repeating-linear-gradient(135deg,#4a526b 0 2px,#222a40 2px 5px)}.h-thin{background:repeating-linear-gradient(135deg,#6b7693 0 2px,#1d2336 2px 5px)}.h-gap{background:repeating-linear-gradient(135deg,#d93a3a 0 2px,#321414 2px 5px)}.h-bmp{background:repeating-linear-gradient(-45deg,#d98b1d 0 2px,#322312 2px 5px)}.h-hf{background:repeating-linear-gradient(135deg,#5a83c4 0 2px,#26314d 2px 5px)}.h-win{background:repeating-linear-gradient(90deg,#7fa8e0 0 2px,#1c2c4d 2px 4px)}.h-nd{background:repeating-linear-gradient(90deg,#232a40 0 4px,#0e1220 4px 8px)}
+.kpi{display:flex;flex-direction:column;gap:2px;padding:10px 12px;background:#161b2c;border:1px solid #232a40;border-radius:6px;min-width:0}.kpi .k{font-size:11px;color:#99a3bd}.kpi .v{font-size:18px;font-weight:600;color:#e6ebf5;font-family:'JetBrains Mono',monospace}.kpi .s{font-size:11px;color:#8f99b3}
+.lg{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:#99a3bd;white-space:nowrap}.lg i{width:10px;height:10px;border-radius:2px;display:inline-block;flex:none}
+.sw{display:flex;flex-direction:column;gap:3px;font-size:11.5px;color:#d6dceb;min-width:0}.sw>div{height:40px;border-radius:6px;border:1px solid rgba(0,0,0,.32)}.sw span{color:#8f99b3;font-family:'JetBrains Mono',monospace;font-size:11px}
+.sec{font-size:11px;letter-spacing:.08em;color:#8f99b3;font-weight:600;margin:0 0 10px}
+.nn{display:flex;align-items:center;gap:6px;height:28px;padding:0 10px;color:#d6dceb;font-size:12px;white-space:nowrap}.nn.on{background:#1c2c4d;color:#5aa1ee;font-weight:600;box-shadow:inset 2px 0 #2a73cc}.nn .d{width:7px;height:7px;border-radius:50%;flex:none}.nn .c{margin-left:auto;font-size:10px;color:#99a3bd;background:#1d2336;border-radius:8px;padding:0 5px}
+.box{overflow-x:auto}.sub{font-size:11.5px;color:#99a3bd}.vt{display:flex;gap:2px;flex-wrap:wrap;padding:0 8px;border-bottom:1px solid #1d2336}
+html{color-scheme:dark}input,select,textarea{background:#1a2034;color:#e6ebf5;border-color:#303a58}
+</style>
+</helmet>
+
+<div style="min-height:100vh;box-sizing:border-box;display:flex;align-items:flex-start;justify-content:center;padding:48px 16px;background:rgba(0,0,0,.6);font-family:Inter,'Noto Sans SC',sans-serif;color:#e6ebf5;font-size:12.5px">
+<div role="dialog" aria-labelledby="rw-title" style="width:100%;max-width:880px;background:#161b2c;border-radius:10px;box-shadow:0 8px 28px rgba(0,0,0,.64),0 2px 6px rgba(0,0,0,.32);overflow:hidden;display:flex;flex-direction:column">
+<div style="display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid #232a40;flex-wrap:wrap">
+<h1 id="rw-title" style="margin:0;font-size:15px;font-weight:600">恢复虚拟机 web-01</h1>
+<span class="pill inf">{{ modeLabel }}</span>
+<a href="Cdp-dark.dc.html" class="btn" style="margin-left:auto" aria-label="关闭向导">✕</a>
+</div>
+<div style="display:flex;flex-wrap:wrap;flex:1">
+<nav style="flex:1 1 180px;max-width:210px;background:#131829;border-right:1px solid #1d2336;padding:14px 0;display:flex;flex-direction:column;gap:2px">
+<sc-for list="{{ steps }}" as="s" hint-placeholder-count="4"><button style="{{ s.style }}" onClick="{{ s.go }}"><span style="{{ s.dot }}">{{ s.n }}</span>{{ s.t }}</button></sc-for>
+</nav>
+<div style="flex:999 1 480px;min-width:0;padding:18px 20px;display:flex;flex-direction:column;gap:14px">
+
+<sc-if value="{{ is1 }}" hint-placeholder-val="{{ true }}">
+<div style="display:flex;flex-direction:column;gap:14px">
+<h2 style="margin:0;font-size:14px;font-weight:600">第 1 步 · 确认恢复点</h2>
+<div style="padding:12px 14px;border-radius:6px;background:#322312;border:1px solid #6b4a1a;line-height:1.6">
+<b style="color:#f0a847">⚠ 你还没有浏览这个恢复点上的文件。</b><br>
+崩溃一致的点相当于在那一刻断电：文件系统能自行恢复，但应用可能停在中途（数据库事务、正在写的文件）。建议先浏览文件，确认关键数据是你想要的版本。<br>
+这个时刻是你在时间轴上选的，不是一个计划的备份点。
+<div style="margin-top:8px"><a href="FileBrowser-dark.dc.html" class="btn">先浏览文件</a></div>
+</div>
+<table class="tbl"><tbody>
+<tr><td style="color:#99a3bd;width:110px">恢复点</td><td><b class="mono">2026-12-11 09:12:40</b> · 同步点 · 崩溃一致 · 整机 2/2 盘</td></tr>
+<tr><td style="color:#99a3bd">你选的时刻</td><td><span class="mono">09:12:44.318</span> <span class="sub">整机恢复改用最近的同步点（前 4.3 s）</span></td></tr>
+<tr><td style="color:#99a3bd">位置</td><td>备份池 backup-01</td></tr>
+<tr><td style="color:#99a3bd">盘与配置</td><td>vda 40 GiB · vdb 80 GiB · 配置版本 v14（与当前一致）</td></tr>
+</tbody></table>
+<label style="display:flex;gap:8px;align-items:center;font-size:13px"><input type="checkbox" checked="{{ ack1 }}" onChange="{{ toggleAck1 }}" style="width:16px;height:16px"> 我了解风险，不浏览直接恢复</label>
+</div>
+</sc-if>
+
+<sc-if value="{{ is2 }}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;flex-direction:column;gap:14px">
+<h2 style="margin:0;font-size:14px;font-weight:600">第 2 步 · 目标</h2>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px">
+<button onClick="{{ pickOrig }}" style="{{ origStyle }}"><b style="font-size:13px">恢复到原虚拟机</b><span class="sub">替换 web-01 的当前磁盘</span></button>
+<button onClick="{{ pickNew }}" style="{{ newStyle }}"><b style="font-size:13px">恢复为新虚拟机</b><span class="sub">原虚拟机不受影响</span></button>
+</div>
+<sc-if value="{{ isOrig }}" hint-placeholder-val="{{ true }}">
+<div style="display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:6px;background:#321414;border:1px solid #6b2626;flex-wrap:wrap"><span style="flex:1;min-width:220px"><b style="color:#ed5d5d">web-01 正在运行。</b>恢复到原虚拟机前必须先关机。</span><button class="btn">关机</button></div>
+<fieldset style="border:1px solid #1d2336;border-radius:6px;padding:10px 12px;margin:0"><legend class="sub" style="padding:0 4px">恢复内容</legend><label style="display:block;margin-bottom:4px"><input type="radio" name="what" checked> 只恢复磁盘（默认）</label><label><input type="radio" name="what"> 同时恢复配置</label></fieldset>
+<fieldset style="border:1px solid #1d2336;border-radius:6px;padding:10px 12px;margin:0"><legend class="sub" style="padding:0 4px">当前有、恢复点没有的盘</legend><label style="display:block;margin-bottom:4px"><input type="radio" name="extra" checked> 保留（默认）</label><label><input type="radio" name="extra"> 删除</label></fieldset>
+</div>
+</sc-if>
+<sc-if value="{{ isNew }}" hint-placeholder-val="{{ false }}">
+<div style="display:grid;grid-template-columns:120px minmax(0,1fr);gap:10px 12px;align-items:center">
+<label for="nn" style="color:#99a3bd">名称</label><input id="nn" value="web-01-restore-1211" style="height:28px;border:1px solid #232a40;border-radius:6px;padding:0 8px;font:inherit">
+<label for="nh" style="color:#99a3bd">目标</label><select id="nh" style="height:28px;border:1px solid #232a40;border-radius:6px;font:inherit"><option>集群 生产-A（自动选主机）</option><option>host-01</option></select>
+<span style="color:#99a3bd">存储池</span><span>vda → vm-pool-ssd · vdb → vm-pool-ssd</span>
+<label for="nw" style="color:#99a3bd">网络映射</label><select id="nw" style="height:28px;border:1px solid #232a40;border-radius:6px;font:inherit"><option>web-net → web-net</option><option>web-net → isolated-test</option></select>
+<span style="color:#99a3bd">MAC 地址</span><span>重新生成（原虚拟机存在，不允许保留）</span>
+</div>
+</sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{ is3 }}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;flex-direction:column;gap:14px">
+<h2 style="margin:0;font-size:14px;font-weight:600">第 3 步 · 保护</h2>
+<sc-if value="{{ isOrig }}" hint-placeholder-val="{{ true }}">
+<div style="display:flex;flex-direction:column;gap:14px">
+<label style="display:flex;gap:8px;align-items:flex-start;line-height:1.5"><input type="checkbox" checked style="width:16px;height:16px;margin-top:2px"><span>恢复前先打一个命名点“恢复前 12-11 14:40”<br><span class="sub">恢复后的写从新一代开始记录；被放弃的那段历史保留到期，仍可浏览、可恢复为新虚拟机。</span></span></label>
+<div style="padding:12px 14px;border-radius:6px;border:1px solid #2a4374;background:#17223a;line-height:1.7">
+<b>异地复制的影响</b><br>
+web-01 属于保护组 web-front（站点 A → 站点 B）。恢复到 12-11 09:12:40 之后，异地复制将以两站共有的点为基础重建：
+<table class="tbl" style="margin:8px 0;background:#161b2c"><tbody>
+<tr><td style="color:#99a3bd;width:90px">基点 B</td><td>12-11 09:12:40（同步点，目标站共享池有）→ 无需传差异</td></tr>
+<tr><td style="color:#99a3bd">目标站</td><td>回退到 B；之后的历史保留为“回退前的历史”到 12-18</td></tr>
+<tr><td style="color:#99a3bd">重建期间</td><td>目标站能接管的最新点停在 B；实际 RPO 将超限约 5 分钟</td></tr>
+</tbody></table>
+<label style="display:flex;gap:8px;align-items:center;font-size:13px"><input type="checkbox" checked="{{ ack3 }}" onChange="{{ toggleAck3 }}" style="width:16px;height:16px"> 我了解恢复后异地副本也将回到这个点</label>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ isNew }}" hint-placeholder-val="{{ false }}">
+<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" style="width:16px;height:16px"> 恢复后套用原虚拟机的保护策略（标准-CDP）</label>
+<p class="sub" style="margin:0">新虚拟机默认不受保护，也不属于任何 SRM 保护组。</p>
+</sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{ is4 }}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;flex-direction:column;gap:14px">
+<h2 style="margin:0;font-size:14px;font-weight:600">第 4 步 · 确认</h2>
+<table class="tbl"><tbody>
+<tr><td style="color:#99a3bd;width:110px">恢复点</td><td class="mono">12-11 09:12:40 · 备份池 backup-01</td></tr>
+<tr><td style="color:#99a3bd">方式</td><td>{{ modeLabel }}</td></tr>
+<tr><td style="color:#99a3bd">内容</td><td>{{ contentLine }}</td></tr>
+<tr><td style="color:#99a3bd">保护</td><td>{{ protectLine }}</td></tr>
+<tr><td style="color:#99a3bd">浏览记录</td><td><span class="pill mut">未浏览 · 已确认风险</span></td></tr>
+</tbody></table>
+<sc-if value="{{ isOrig }}" hint-placeholder-val="{{ true }}">
+<div style="display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-radius:6px;background:#321414;border:1px solid #6b2626">
+<b style="color:#ed5d5d">原虚拟机的当前磁盘将被替换。</b>
+<label for="cf" style="font-size:12.5px">输入虚拟机名称 <b class="mono">web-01</b> 以确认</label>
+<input id="cf" value="{{ typed }}" onChange="{{ onType }}" placeholder="web-01" class="mono" style="height:30px;max-width:260px;border:1px solid #6b2626;border-radius:6px;padding:0 8px;font-size:13px;background:#161b2c">
+</div>
+</sc-if>
+</div>
+</sc-if>
+
+</div>
+</div>
+<div style="display:flex;align-items:center;gap:8px;padding:12px 18px;border-top:1px solid #232a40;background:#131829;flex-wrap:wrap">
+<span class="sub" style="flex:1;min-width:200px">{{ hint }}</span>
+<a href="Cdp-dark.dc.html" class="btn">取消</a>
+<sc-if value="{{ hasPrev }}" hint-placeholder-val="{{ false }}"><button class="btn" onClick="{{ prev }}">上一步</button></sc-if>
+<button style="{{ nextStyle }}" disabled="{{ nextDisabled }}" onClick="{{ next }}">{{ nextLabel }}</button>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":720}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { step: 1, mode: 'orig', ack1: false, ack3: false, typed: '', done: false }; }
+  renderVals() {
+    const st = this.state, s = st.step, orig = st.mode === 'orig';
+    const names = ['确认恢复点', '目标', '保护', '确认'];
+    const steps = names.map((t, i) => {
+      const n = i + 1, on = n === s, past = n < s;
+      return {
+        n: past ? '✓' : String(n), t,
+        go: () => { if (n < s) this.setState({ step: n, done: false }); },
+        style: 'display:flex;align-items:center;gap:10px;height:40px;padding:0 14px;border:0;text-align:left;font:inherit;font-size:12.5px;cursor:pointer;' + (on ? 'background:#1c2c4d;color:#5aa1ee;font-weight:600;box-shadow:inset 2px 0 #2a73cc' : 'background:none;color:' + (past ? '#d6dceb' : '#8f99b3')),
+        dot: 'width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:600;flex:none;' + (on ? 'background:#2a73cc;color:#ffffff' : past ? 'background:#3dcb91;color:#ffffff' : 'background:#1d2336;color:#99a3bd')
+      };
+    });
+    const card = (sel) => 'display:flex;flex-direction:column;gap:4px;align-items:flex-start;padding:12px 14px;border-radius:6px;font:inherit;text-align:left;cursor:pointer;background:' + (sel ? '#1c2c4d' : '#161b2c') + ';border:' + (sel ? '2px solid #2a73cc' : '1px solid #232a40');
+    let blocked = false, hint = '';
+    if (s === 1 && !st.ack1) { blocked = true; hint = '勾选“我了解风险”后才能下一步，或先浏览文件。'; }
+    if (s === 3 && orig && !st.ack3) { blocked = true; hint = '属于 SRM 保护组：需确认对异地复制的影响。'; }
+    if (s === 4 && orig && st.typed.trim() !== 'web-01') { blocked = true; hint = '输入虚拟机名称后才能开始恢复。'; }
+    if (st.done) hint = '已提交恢复任务 #48213：先关闭文件浏览会话，钉住点交给恢复任务。';
+    const last = s === 4;
+    return {
+      steps, is1: s === 1, is2: s === 2, is3: s === 3, is4: s === 4,
+      isOrig: orig, isNew: !orig,
+      modeLabel: orig ? '恢复到原虚拟机' : '恢复为新虚拟机',
+      contentLine: orig ? '只恢复磁盘 vda、vdb；多出的盘保留' : '新虚拟机 web-01-restore-1211 · 集群 生产-A · 网络 web-net',
+      protectLine: orig ? '恢复前打命名点；站点 B 以基点 09:12:40 重建传输' : '不受保护',
+      ack1: st.ack1, ack3: st.ack3, typed: st.typed, hint,
+      origStyle: card(orig), newStyle: card(!orig),
+      pickOrig: () => this.setState({ mode: 'orig' }), pickNew: () => this.setState({ mode: 'new' }),
+      toggleAck1: (e) => this.setState({ ack1: e.target.checked }),
+      toggleAck3: (e) => this.setState({ ack3: e.target.checked }),
+      onType: (e) => this.setState({ typed: e.target.value }),
+      hasPrev: s > 1,
+      prev: () => this.setState({ step: Math.max(1, s - 1), done: false }),
+      next: () => { if (blocked) return; if (last) this.setState({ done: true }); else this.setState({ step: s + 1 }); },
+      nextDisabled: blocked,
+      nextLabel: last ? (st.done ? '已提交' : '开始恢复') : '下一步',
+      nextStyle: 'display:inline-flex;align-items:center;height:30px;padding:0 16px;border-radius:6px;font:inherit;font-size:12.5px;font-weight:600;border:1px solid ' + (blocked ? '#303a58' : (last && orig ? '#c43a3a' : '#2a73cc')) + ';color:' + (blocked ? '#8f99b3' : '#ffffff') + ';background:' + (blocked ? '#1d2336' : (last && orig ? '#c43a3a' : '#2a73cc')) + ';cursor:' + (blocked ? 'not-allowed' : 'pointer')
+    };
+  }
+}
+</script>
+</body>
+</html>

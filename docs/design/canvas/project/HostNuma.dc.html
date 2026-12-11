@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>主机 NUMA 视图</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#f5f6f8}
+a{color:#1d6cd6;text-decoration:none}a:hover{color:#1659b3;text-decoration:underline}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.btn{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;background:#fff;border:1px solid #dfe3ea;border-radius:6px;color:#2b3445;font:inherit;font-size:12px;white-space:nowrap}.btn.pri{background:#1d6cd6;border-color:#1d6cd6;color:#fff}.btn.dng{color:#c22f2f}
+.tab{padding:8px 12px;font:inherit;font-size:12px;color:#5b6478;background:none;border:0;border-bottom:2px solid transparent;white-space:nowrap}.tab.on{color:#1d6cd6;border-bottom-color:#1d6cd6;font-weight:600}
+.card{background:#fff;border:1px solid #dfe3ea;border-radius:6px;box-shadow:0 1px 0 rgba(20,30,50,.04),0 1px 2px rgba(20,30,50,.05)}
+.ch{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid #e9ecf1;font-size:13px;font-weight:600;color:#1c2433;flex-wrap:wrap}
+.tbl{width:100%;border-collapse:collapse;font-size:12px}.tbl th{text-align:left;font-weight:500;color:#5b6478;background:#fafbfc;padding:6px 10px;border-bottom:1px solid #dfe3ea;white-space:nowrap}.tbl td{padding:6px 10px;border-bottom:1px solid #e9ecf1;color:#2b3445;white-space:nowrap}.tbl .n{text-align:right;font-variant-numeric:tabular-nums}
+.pill{display:inline-flex;align-items:center;gap:4px;padding:1px 7px;border-radius:9px;font-size:11px;font-weight:500;white-space:nowrap}.ok{background:#e3f5ec;color:#137a52}.warn{background:#fcf1de;color:#8f560b}.err{background:#fbe6e6;color:#b42828}.mut{background:#eef0f4;color:#5b6478}.inf{background:#e6f0fb;color:#1659b3}
+.bar{display:flex;height:16px;border-radius:4px;overflow:hidden;gap:1px;background:#e9ecf1}.bar>i{display:block;height:100%}.bar.sm{height:8px;border-radius:2px}
+.h-swap{background:repeating-linear-gradient(135deg,#f47230 0 3px,#fde3d3 3px 6px)}.h-unt{background:repeating-linear-gradient(135deg,#b3bac8 0 2px,#f1f3f6 2px 5px)}.h-thin{background:repeating-linear-gradient(135deg,#8a93a6 0 2px,#e9ecf1 2px 5px)}.h-gap{background:repeating-linear-gradient(135deg,#d93a3a 0 2px,#fbe6e6 2px 5px)}.h-bmp{background:repeating-linear-gradient(-45deg,#d98b1d 0 2px,#fcf1de 2px 5px)}.h-hf{background:repeating-linear-gradient(135deg,#3d68ad 0 2px,#c9d8ef 2px 5px)}.h-win{background:repeating-linear-gradient(90deg,#7fa8e0 0 2px,#e6f0fb 2px 4px)}.h-nd{background:repeating-linear-gradient(90deg,#dfe3ea 0 4px,#f5f6f8 4px 8px)}
+.kpi{display:flex;flex-direction:column;gap:2px;padding:10px 12px;background:#fff;border:1px solid #dfe3ea;border-radius:6px;min-width:0}.kpi .k{font-size:11px;color:#5b6478}.kpi .v{font-size:18px;font-weight:600;color:#1c2433;font-family:'JetBrains Mono',monospace}.kpi .s{font-size:11px;color:#6b7488}
+.lg{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:#5b6478;white-space:nowrap}.lg i{width:10px;height:10px;border-radius:2px;display:inline-block;flex:none}
+.sw{display:flex;flex-direction:column;gap:3px;font-size:11.5px;color:#2b3445;min-width:0}.sw>div{height:40px;border-radius:6px;border:1px solid rgba(20,30,50,.08)}.sw span{color:#6b7488;font-family:'JetBrains Mono',monospace;font-size:11px}
+.sec{font-size:11px;letter-spacing:.08em;color:#6b7488;font-weight:600;margin:0 0 10px}
+.nn{display:flex;align-items:center;gap:6px;height:28px;padding:0 10px;color:#2b3445;font-size:12px;white-space:nowrap}.nn.on{background:#e6f0fb;color:#1d6cd6;font-weight:600;box-shadow:inset 2px 0 #1d6cd6}.nn .d{width:7px;height:7px;border-radius:50%;flex:none}.nn .c{margin-left:auto;font-size:10px;color:#5b6478;background:#eef0f4;border-radius:8px;padding:0 5px}
+.box{overflow-x:auto}.sub{font-size:11.5px;color:#5b6478}.vt{display:flex;gap:2px;flex-wrap:wrap;padding:0 8px;border-bottom:1px solid #e9ecf1}
+</style>
+</helmet>
+
+<div style="min-height:100vh;display:flex;flex-direction:column;font-family:Inter,'Noto Sans SC',sans-serif;color:#1c2433;font-size:12.5px;background:#f5f6f8">
+<header style="min-height:44px;display:flex;align-items:center;gap:12px;padding:0 12px;background:#fff;border-bottom:1px solid #dfe3ea;flex-wrap:wrap">
+<div style="display:flex;align-items:center;gap:8px;font-weight:600;font-size:13px;padding-right:12px;border-right:1px solid #dfe3ea;height:44px"><span style="width:22px;height:22px;border-radius:5px;background:#1d6cd6;color:#fff;display:grid;place-items:center;font-size:10px;font-weight:700">XV</span>xvirt<span style="color:#6b7488;font-weight:400;font-size:11.5px">管理中心</span></div>
+<div style="flex:1;font-size:11.5px;color:#5b6478;min-width:200px">DC-1 <span style="color:#b3bac8">/</span> 生产-A <span style="color:#b3bac8">/</span> <b style="color:#2b3445;font-weight:500">host-05</b></div>
+<a href="MemCluster.dc.html" class="btn">← 集群内存</a>
+</header>
+<div style="display:flex;flex-wrap:wrap;flex:1">
+<aside style="flex:1 1 200px;max-width:240px;background:#fff;border-right:1px solid #dfe3ea;padding:6px 0 16px">
+<div style="padding:8px 12px 6px;font-size:10.5px;letter-spacing:.08em;color:#6b7488;font-weight:600">资源</div>
+<div class="nn">▾ 集群 生产-A<span class="c">7</span></div>
+<div class="nn" style="padding-left:22px"><span class="d" style="background:#d93a3a"></span>host-03</div>
+<div class="nn on" style="padding-left:22px"><span class="d" style="background:#d98b1d"></span>host-05<span class="c">33</span></div>
+<div class="nn" style="padding-left:22px"><span class="d" style="background:#1ea672"></span>host-01</div>
+<div class="nn" style="padding-left:22px"><span class="d" style="background:#1ea672"></span>host-02</div>
+<div class="nn" style="padding-left:22px"><span class="d" style="background:#1ea672"></span>host-04</div>
+<div class="nn" style="padding-left:22px"><span class="d" style="background:#1ea672"></span>host-06</div>
+<div class="nn" style="padding-left:22px"><span class="d" style="background:#8a93a6"></span>host-07</div>
+</aside>
+<main style="flex:999 1 560px;min-width:0;display:flex;flex-direction:column">
+<div style="background:#fff;border-bottom:1px solid #dfe3ea;padding:10px 16px 0">
+<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+<span style="width:32px;height:32px;border-radius:7px;background:#e6f0fb;color:#1d6cd6;display:grid;place-items:center;font-weight:700;font-size:12px">HO</span>
+<div style="flex:1;min-width:200px"><div style="font-size:10.5px;color:#6b7488;letter-spacing:.06em">主机 · 已连接 · 2 × Xeon 6438 · 2 NUMA 节点</div><h1 style="margin:0;font-size:16px;font-weight:600;display:flex;gap:8px;align-items:center">host-05 <span class="pill warn">NUMA 失衡</span></h1></div>
+<span class="sub">更新于 14:35:12</span><button class="btn">资源规划 → 放置</button>
+</div>
+<nav style="display:flex;margin-top:8px;overflow-x:auto"><button class="tab">摘要</button><button class="tab">监控</button><button class="tab on">内存</button><button class="tab">资源规划</button><button class="tab">虚拟机</button><button class="tab">存储</button><button class="tab">网络</button></nav>
+</div>
+<div style="padding:12px 16px 28px;display:flex;flex-direction:column;gap:12px;max-width:1240px;width:100%;box-sizing:border-box">
+
+<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+<div style="display:flex;border:1px solid #dfe3ea;border-radius:6px;overflow:hidden;background:#fff"><a href="HostMem.dc.html" class="btn" style="border:0;border-radius:0;text-decoration:none">概览</a><a href="HostNuma.dc.html" class="btn" style="border:0;border-left:1px solid #dfe3ea;border-radius:0;background:#e6f0fb;color:#1d6cd6;font-weight:600;text-decoration:none">NUMA</a><button class="btn" style="border:0;border-left:1px solid #dfe3ea;border-radius:0">冷热与分层</button></div>
+<span style="flex:1;min-width:280px;font-size:12.5px">节点间使用率差 <b>36 个百分点</b>（门槛 30）；node0 跨节点访问持续 5 分钟超过 1000 页/秒。</span>
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:12px">
+<section class="card" style="border-color:#f3c98a">
+<div class="ch">node0<span class="sub" style="font-weight:400">Socket 0 · 256 GiB · CPU 0-31,64-95</span><span class="mono" style="margin-left:auto">88%</span><span class="pill warn">高</span></div>
+<div style="padding:12px;display:flex;flex-direction:column;gap:10px">
+<div class="bar" style="height:18px"><i style="width:4%;background:#1b2b4a"></i><i style="width:5%;background:#2c4a7c"></i><i style="width:25%;background:#3d68ad"></i><i style="width:46%;background:#5b91dc"></i><i style="width:8%;background:#a6c6ee"></i><i style="width:12%;background:#e6edf7"></i></div>
+<div class="sub">内核 10 · 服务 13 · 大页已用 64 · 大页空闲 0 · 虚拟机 118 · 页缓存 20 · 空闲 31 GiB</div>
+<div style="display:flex;align-items:center;gap:10px"><span class="sub" style="width:72px">冷热（估计）</span><div class="bar sm" style="flex:1"><i style="width:44%;background:#9c2f12"></i><i style="width:24%;background:#d9572a"></i><i style="width:20%;background:#f0995f"></i><i style="width:12%;background:#f8d2b0"></i></div></div>
+<div style="display:flex;gap:18px;flex-wrap:wrap"><span>numa_miss <b class="mono" style="color:#8f560b">860/s</b></span><span>numa_foreign <b class="mono" style="color:#8f560b">540/s</b></span><span>本节点虚拟机远端内存 <b class="mono">9%</b></span></div>
+<div style="font-size:12px"><span class="sub">虚拟机（按本节点内存）</span> db-ana-02 96G · erp-db-01 38.9G · erp-app-02 22.3G · …</div>
+</div>
+</section>
+<section class="card">
+<div class="ch">node1<span class="sub" style="font-weight:400">Socket 1 · 256 GiB · CPU 32-63,96-127</span><span class="mono" style="margin-left:auto">52%</span></div>
+<div style="padding:12px;display:flex;flex-direction:column;gap:10px">
+<div class="bar" style="height:18px"><i style="width:4%;background:#1b2b4a"></i><i style="width:5%;background:#2c4a7c"></i><i style="width:12%;background:#3d68ad"></i><i class="h-hf" style="width:12%"></i><i style="width:19%;background:#5b91dc"></i><i style="width:20%;background:#a6c6ee"></i><i style="width:28%;background:#e6edf7"></i></div>
+<div class="sub">内核 10 · 服务 13 · 大页已用 32 · 大页空闲 32 · 虚拟机 49 · 页缓存 52 · 空闲 72 GiB</div>
+<div style="display:flex;align-items:center;gap:10px"><span class="sub" style="width:72px">冷热（估计）</span><div class="bar sm" style="flex:1"><i style="width:18%;background:#9c2f12"></i><i style="width:16%;background:#d9572a"></i><i style="width:34%;background:#f0995f"></i><i style="width:32%;background:#f8d2b0"></i></div></div>
+<div style="display:flex;gap:18px;flex-wrap:wrap"><span>numa_miss <b class="mono">70/s</b></span><span>numa_foreign <b class="mono">50/s</b></span><span>本节点虚拟机远端内存 <b class="mono">3%</b></span></div>
+<div style="font-size:12px"><span class="sub">虚拟机（按本节点内存）</span> erp-app-02 18.3G · bi-report-03 16.7G · mail-01 15.8G · …</div>
+</div>
+</section>
+</div>
+<div class="sub" style="margin-top:-4px">节点冷热 = Σ 各虚拟机冷热 × 其在本节点上的内存比例，假设冷热在各节点均匀分布，是估计值。</div>
+
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:12px">
+<section class="card">
+<div class="ch">节点曲线<span class="sub" style="font-weight:400">plannode.v1</span><span style="margin-left:auto;display:flex;border:1px solid #dfe3ea;border-radius:6px;overflow:hidden"><button class="btn" style="border:0;border-radius:0;height:24px">1 时</button><button class="btn" style="border:0;border-left:1px solid #dfe3ea;border-radius:0;height:24px;background:#e6f0fb;color:#1d6cd6">24 时</button><button class="btn" style="border:0;border-left:1px solid #dfe3ea;border-radius:0;height:24px">7 天</button></span></div>
+<div style="padding:12px">
+<svg viewBox="0 0 520 160" role="img" aria-label="24 小时各节点内存使用率与跨节点访问" style="width:100%;height:auto;display:block">
+<g stroke="#e9ecf1"><line x1="34" y1="15" x2="490" y2="15"/><line x1="34" y1="60" x2="490" y2="60"/><line x1="34" y1="105" x2="490" y2="105"/><line x1="34" y1="145" x2="490" y2="145"/></g>
+<g font-size="10" fill="#6b7488" font-family="JetBrains Mono"><text x="0" y="19">100%</text><text x="6" y="64">66%</text><text x="6" y="109">33%</text><text x="494" y="19">2k/s</text><text x="34" y="158">15:00</text><text x="452" y="158">14:35</text></g>
+<polyline fill="none" stroke="#257de0" stroke-width="1.8" points="34,62 120,60 200,52 280,44 340,36 400,30 490,28"/>
+<polyline fill="none" stroke="#f47230" stroke-width="1.8" points="34,74 120,74 200,72 280,76 340,78 400,78 490,77"/>
+<polyline fill="none" stroke="#257de0" stroke-width="1.2" stroke-dasharray="4 3" points="34,140 120,138 200,130 280,118 340,96 400,82 490,80"/>
+<line x1="34" y1="80" x2="490" y2="80" stroke="#d93a3a" stroke-width="1" stroke-dasharray="2 3"/><text x="380" y="92" font-size="10" fill="#b42828">1000 页/s 门槛</text>
+</svg>
+<div style="display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:6px"><span class="lg"><i style="background:#257de0"></i>node0 使用率</span><span class="lg"><i style="background:#f47230"></i>node1 使用率</span><span class="lg"><i style="border-top:2px dashed #257de0;height:0;border-radius:0"></i>node0 miss+foreign（右轴）</span><a href="#" style="font-size:11.5px;margin-left:auto">表格视图</a></div>
+</div>
+</section>
+<section class="card">
+<div class="ch">节点距离<span class="sub" style="font-weight:400">同资源规划节点健康板</span></div>
+<div style="padding:12px">
+<table class="tbl" style="width:auto"><thead><tr><th></th><th class="n">node0</th><th class="n">node1</th></tr></thead><tbody>
+<tr><th style="background:none">node0</th><td class="n mono" style="background:#e6f0fb">10</td><td class="n mono">21</td></tr>
+<tr><th style="background:none">node1</th><td class="n mono">21</td><td class="n mono" style="background:#e6f0fb">10</td></tr>
+</tbody></table>
+<p class="sub" style="margin:12px 0 0;line-height:1.6">放置的编辑只在“资源规划”页。在线 NUMA 迁移（REQ-RES-022）上线后，“错位”行可加“迁到 vCPU 所在节点”。</p>
+</div>
+</section>
+</div>
+
+<section class="card">
+<div class="ch">虚拟机分布<span class="sub" style="font-weight:400">numa_maps 实际内存 · 33 台</span><span style="margin-left:auto;display:flex;gap:6px"><button class="btn" style="background:#e6f0fb;color:#1d6cd6;border-color:#b8d3f0">只看有标记的 3</button><button class="btn">全部</button></span></div>
+<div class="box"><table class="tbl"><thead><tr><th>虚拟机</th><th class="n">内存</th><th>各节点分布</th><th>vCPU 节点</th><th>绑定方式</th><th class="n">远端内存</th><th class="n">远端带宽</th><th>标记</th><th></th></tr></thead><tbody>
+<tr><td><a href="#">erp-db-01</a></td><td class="n mono">48 G</td><td><div class="bar sm" style="width:140px"><i style="width:100%;background:#257de0"></i></div></td><td>node1</td><td>不绑</td><td class="n mono">100%</td><td class="n mono">71%</td><td><span class="pill warn">错位 · 内存与 vCPU 不在同一节点</span></td><td><a href="#">调整</a></td></tr>
+<tr><td><a href="MemVm.dc.html">erp-app-02</a></td><td class="n mono">64 G</td><td><div class="bar sm" style="width:140px"><i style="width:55%;background:#257de0"></i><i style="width:45%;background:#f47230"></i></div></td><td>node0</td><td>单节点 node0</td><td class="n mono">45%</td><td class="n mono">38%</td><td><span class="pill warn">溢出 · &gt;10% 在 node1</span></td><td><a href="#">调整</a></td></tr>
+<tr><td><a href="#">web-11</a></td><td class="n mono">16 G</td><td><div class="bar sm" style="width:140px"><i style="width:82%;background:#257de0"></i><i style="width:18%;background:#f47230"></i></div></td><td>node0</td><td>单节点 node0</td><td class="n mono">18%</td><td class="n mono">9%</td><td><span class="pill warn">溢出</span></td><td><a href="#">调整</a></td></tr>
+<tr><td><a href="#">db-ana-02</a></td><td class="n mono">96 G</td><td><div class="bar sm" style="width:140px"><i style="width:100%;background:#257de0"></i></div></td><td>node0</td><td>单节点 node0</td><td class="n mono">0%</td><td class="n mono">0%</td><td></td><td></td></tr>
+<tr><td><a href="#">mail-01</a></td><td class="n mono">32 G</td><td><div class="bar sm" style="width:140px"><i style="width:25%;background:#257de0"></i><i style="width:75%;background:#f47230"></i></div></td><td>node0 · node1</td><td>vNUMA 2 节点</td><td class="n mono">2%</td><td class="n mono">1%</td><td></td><td></td></tr>
+</tbody></table></div>
+<div style="display:flex;flex-wrap:wrap;gap:6px 14px;padding:10px 12px"><span class="lg"><i style="background:#257de0"></i>node0</span><span class="lg"><i style="background:#f47230"></i>node1</span><span class="sub">错位：内存和 vCPU 不在同一节点；溢出：绑了单节点却有 &gt;10% 的内存在别的节点。</span></div>
+</section>
+
+</div>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

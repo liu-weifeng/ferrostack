@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<title>SRM 站点与配对（暗色）</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0e1220}
+a{color:#5aa1ee;text-decoration:none}a:hover{color:#7ab6f3;text-decoration:underline}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.btn{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;background:#161b2c;border:1px solid #232a40;border-radius:6px;color:#d6dceb;font:inherit;font-size:12px;white-space:nowrap}.btn.pri{background:#2a73cc;border-color:#2a73cc;color:#ffffff}.btn.dng{color:#ed5d5d}
+.tab{padding:8px 12px;font:inherit;font-size:12px;color:#99a3bd;background:none;border:0;border-bottom:2px solid transparent;white-space:nowrap}.tab.on{color:#5aa1ee;border-bottom-color:#2a73cc;font-weight:600}
+.card{background:#161b2c;border:1px solid #232a40;border-radius:6px;box-shadow:0 1px 0 rgba(0,0,0,.16),0 1px 2px rgba(0,0,0,.20)}
+.ch{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid #1d2336;font-size:13px;font-weight:600;color:#e6ebf5;flex-wrap:wrap}
+.tbl{width:100%;border-collapse:collapse;font-size:12px}.tbl th{text-align:left;font-weight:500;color:#99a3bd;background:#131829;padding:6px 10px;border-bottom:1px solid #232a40;white-space:nowrap}.tbl td{padding:6px 10px;border-bottom:1px solid #1d2336;color:#d6dceb;white-space:nowrap}.tbl .n{text-align:right;font-variant-numeric:tabular-nums}
+.pill{display:inline-flex;align-items:center;gap:4px;padding:1px 7px;border-radius:9px;font-size:11px;font-weight:500;white-space:nowrap}.ok{background:#15301f;color:#3dcb91}.warn{background:#322312;color:#f0a847}.err{background:#321414;color:#ed5d5d}.mut{background:#1d2336;color:#99a3bd}.inf{background:#1c2c4d;color:#7ab6f3}
+.bar{display:flex;height:16px;border-radius:4px;overflow:hidden;gap:1px;background:#1d2336}.bar>i{display:block;height:100%}.bar.sm{height:8px;border-radius:2px}
+.h-swap{background:repeating-linear-gradient(135deg,#e76624 0 3px,#3a2016 3px 6px)}.h-unt{background:repeating-linear-gradient(135deg,#4a526b 0 2px,#222a40 2px 5px)}.h-thin{background:repeating-linear-gradient(135deg,#6b7693 0 2px,#1d2336 2px 5px)}.h-gap{background:repeating-linear-gradient(135deg,#d93a3a 0 2px,#321414 2px 5px)}.h-bmp{background:repeating-linear-gradient(-45deg,#d98b1d 0 2px,#322312 2px 5px)}.h-hf{background:repeating-linear-gradient(135deg,#5a83c4 0 2px,#26314d 2px 5px)}.h-win{background:repeating-linear-gradient(90deg,#7fa8e0 0 2px,#1c2c4d 2px 4px)}.h-nd{background:repeating-linear-gradient(90deg,#232a40 0 4px,#0e1220 4px 8px)}
+.kpi{display:flex;flex-direction:column;gap:2px;padding:10px 12px;background:#161b2c;border:1px solid #232a40;border-radius:6px;min-width:0}.kpi .k{font-size:11px;color:#99a3bd}.kpi .v{font-size:18px;font-weight:600;color:#e6ebf5;font-family:'JetBrains Mono',monospace}.kpi .s{font-size:11px;color:#8f99b3}
+.lg{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:#99a3bd;white-space:nowrap}.lg i{width:10px;height:10px;border-radius:2px;display:inline-block;flex:none}
+.sw{display:flex;flex-direction:column;gap:3px;font-size:11.5px;color:#d6dceb;min-width:0}.sw>div{height:40px;border-radius:6px;border:1px solid rgba(0,0,0,.32)}.sw span{color:#8f99b3;font-family:'JetBrains Mono',monospace;font-size:11px}
+.sec{font-size:11px;letter-spacing:.08em;color:#8f99b3;font-weight:600;margin:0 0 10px}
+.nn{display:flex;align-items:center;gap:6px;height:28px;padding:0 10px;color:#d6dceb;font-size:12px;white-space:nowrap}.nn.on{background:#1c2c4d;color:#5aa1ee;font-weight:600;box-shadow:inset 2px 0 #2a73cc}.nn .d{width:7px;height:7px;border-radius:50%;flex:none}.nn .c{margin-left:auto;font-size:10px;color:#99a3bd;background:#1d2336;border-radius:8px;padding:0 5px}
+.box{overflow-x:auto}.sub{font-size:11.5px;color:#99a3bd}.vt{display:flex;gap:2px;flex-wrap:wrap;padding:0 8px;border-bottom:1px solid #1d2336}
+html{color-scheme:dark}input,select,textarea{background:#1a2034;color:#e6ebf5;border-color:#303a58}
+</style>
+</helmet>
+
+<div style="min-height:100vh;display:flex;flex-direction:column;font-family:Inter,'Noto Sans SC',sans-serif;color:#e6ebf5;font-size:12.5px;background:#0e1220">
+<header style="min-height:44px;display:flex;align-items:center;gap:12px;padding:0 12px;background:#161b2c;border-bottom:1px solid #232a40;flex-wrap:wrap">
+<div style="display:flex;align-items:center;gap:8px;font-weight:600;font-size:13px;padding-right:12px;border-right:1px solid #232a40;height:44px"><span style="width:22px;height:22px;border-radius:5px;background:#3a4560;color:#ffffff;display:grid;place-items:center;font-size:10px;font-weight:700">SR</span>SRM<span style="color:#8f99b3;font-weight:400;font-size:11.5px">容灾管理</span></div>
+<div style="flex:1;display:flex;gap:14px;align-items:center;flex-wrap:wrap;font-size:12px"><b>站点 A（生产）⇄ 站点 B（灾备）</b><span><span style="color:#1ea672">●</span> 控制通道 正常</span><span><span style="color:#d98b1d">●</span> 数据通道 部分不可达</span><span class="pill inf">本站：A</span></div>
+<a href="Srm-dark.dc.html" class="btn">← 概览</a>
+</header>
+<div style="display:flex;flex-wrap:wrap;flex:1">
+<aside style="flex:1 1 180px;max-width:210px;background:#161b2c;border-right:1px solid #232a40;padding:8px 0 16px">
+<a href="Srm-dark.dc.html" class="nn" style="text-decoration:none">概览</a><div class="nn on">站点</div><a href="Mapping-dark.dc.html" class="nn" style="text-decoration:none">资源映射<span class="c" style="background:#321414;color:#ed5d5d">1</span></a><a href="PGroup-dark.dc.html" class="nn" style="text-decoration:none">保护组<span class="c">4</span></a><a href="PlanEditor-dark.dc.html" class="nn" style="text-decoration:none">恢复计划<span class="c">2</span></a><a href="RunView-dark.dc.html" class="nn" style="text-decoration:none">运行记录</a><div class="nn">脚本库</div><div class="nn">应急恢复</div><div class="nn">设置</div>
+</aside>
+<main style="flex:999 1 560px;min-width:0;padding:14px 16px 28px;display:flex;flex-direction:column;gap:12px;box-sizing:border-box;max-width:1260px">
+
+<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+<h1 style="margin:0;font-size:16px;font-weight:600">站点与配对</h1>
+<span class="sub">配对于 2026-11-02 · 证书双向认证与加密</span>
+<span style="margin-left:auto;display:flex;gap:6px"><button class="btn">运行自检</button><button class="btn">新建配对…</button></span>
+</div>
+
+<section class="card">
+<div style="display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:16px;align-items:center;padding:16px;flex-wrap:wrap">
+<div style="display:flex;flex-direction:column;gap:4px"><span class="sub">本站</span><b style="font-size:15px">站点 A · 生产</b><span class="mono sub">容灾管理服务 10.1.0.20 · v2.4.1</span><span class="sub">12 台主机 · 容灾网卡 7 台</span></div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:6px;min-width:220px">
+<div style="display:flex;align-items:center;gap:8px;width:100%"><span style="flex:1;height:2px;background:#1ea672"></span><span class="pill ok">控制通道 · 3 ms</span><span style="flex:1;height:2px;background:#1ea672"></span></div>
+<div style="display:flex;align-items:center;gap:8px;width:100%"><span style="flex:1;height:2px;background:repeating-linear-gradient(90deg,#d98b1d 0 6px,transparent 6px 10px)"></span><span class="pill warn">数据通道 · 24 / 28 对</span><span style="flex:1;height:2px;background:repeating-linear-gradient(90deg,#d98b1d 0 6px,transparent 6px 10px)"></span></div>
+</div>
+<div style="display:flex;flex-direction:column;gap:4px;text-align:right"><span class="sub">对端</span><b style="font-size:15px">站点 B · 灾备</b><span class="mono sub">容灾管理服务 10.9.0.20 · v2.4.1</span><span class="sub">4 台主机 · 容灾网卡 4 台</span></div>
+</div>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;padding:0 16px 16px">
+<div class="kpi"><span class="k">版本兼容</span><span class="v" style="font-size:15px;color:#3dcb91">✓ 一致</span><span class="s">v2.4.1 / v2.4.1</span></div>
+<div class="kpi"><span class="k">时钟偏差</span><span class="v" style="font-size:15px">0.4 s</span><span class="s">阈值 2 s · 实际 RPO 按源端时间算</span></div>
+<div class="kpi"><span class="k">证书</span><span class="v" style="font-size:15px">2027-11-02 到期</span><span class="s mono">SHA256 4F:A2:…:9C:17</span></div>
+<div class="kpi" style="border-color:#6b4a1a;background:#241c10"><span class="k">数据通道</span><span class="v" style="font-size:15px;color:#f0a847">4 对不可达</span><span class="s">host-07 ↔ 站点 B 全部主机</span></div>
+</div>
+</section>
+
+<section class="card">
+<div class="ch">连通性自检<span class="sub" style="font-weight:400">容灾网络上逐对主机的数据端口 · 数据由接收端拉取 · 14:30:12</span><a href="#" style="margin-left:auto;font-size:12px;font-weight:400">导出结果</a></div>
+<div class="box"><table class="tbl" style="text-align:center"><thead><tr><th>站点 A ＼ 站点 B</th><th style="text-align:center">host-b01</th><th style="text-align:center">host-b02</th><th style="text-align:center">host-b03</th><th style="text-align:center">host-b04</th></tr></thead><tbody>
+<sc-for list="{{ matrix }}" as="r" hint-placeholder-count="6"><tr><td style="text-align:left">{{ r.h }}</td><sc-for list="{{ r.c }}" as="x" hint-placeholder-count="4"><td style="{{ x.s }}">{{ x.t }}</td></sc-for></tr></sc-for>
+</tbody></table></div>
+<div style="padding:8px 12px 10px" class="sub">✕ host-07：管理中心也报告该主机失联（代理超时）。恢复前，它上面受保护的虚拟机无法向站点 B 传数据。</div>
+</section>
+
+<section class="card">
+<div class="ch">容灾网络<span class="sub" style="font-weight:400">站间传输只走这个网络 · 两站主机两两可达，不经网关转发</span><button class="btn" style="margin-left:auto">编辑</button></div>
+<div class="box"><table class="tbl"><thead><tr><th>站点</th><th>主机</th><th>网卡</th><th>地址</th><th>带宽上限</th><th class="n">当前</th></tr></thead><tbody>
+<tr><td>A</td><td>host-01 · 02 · 04 · 06</td><td class="mono">ens5f1</td><td class="mono">172.20.1.11–14</td><td>08:00–20:00 <b class="mono">500 MB/s</b> · 其余 <b class="mono">2 GB/s</b></td><td class="n mono">186 MB/s</td></tr>
+<tr><td>A</td><td>host-03 · 05</td><td class="mono">ens5f1</td><td class="mono">172.20.1.15–16</td><td>全天 <b class="mono">1 GB/s</b></td><td class="n mono">412 MB/s</td></tr>
+<tr style="color:#8f99b3"><td>A</td><td>host-07</td><td class="mono">ens5f1</td><td class="mono">172.20.1.17</td><td>全天 1 GB/s</td><td class="n">不可达</td></tr>
+<tr><td>B</td><td>host-b01–b04</td><td class="mono">ens6f0</td><td class="mono">172.20.9.11–14</td><td>全天 <b class="mono">2 GB/s</b>（接收端）</td><td class="n mono">598 MB/s</td></tr>
+</tbody></table></div>
+<div class="sub" style="padding:8px 12px 10px">带宽按主机设上限，可按时段设置；全站统一分配留作后续。</div>
+</section>
+
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:12px">
+<section class="card">
+<div class="ch">新建配对</div>
+<ol style="margin:0;padding:12px 12px 12px 32px;display:flex;flex-direction:column;gap:6px;line-height:1.5">
+<li>在<b>目标站</b>容灾管理服务生成一次性配对码</li>
+<li>在本站输入对端地址和配对码，两端交换证书</li>
+<li>两站各自指定每台主机的容灾网卡、地址与带宽上限</li>
+<li>自检：控制端口、逐对数据端口、时钟偏差</li>
+</ol>
+</section>
+<section class="card" style="border-color:#6b2626">
+<div class="ch" style="color:#ed5d5d">解除配对</div>
+<div style="padding:12px;display:flex;flex-direction:column;gap:10px">
+<span>解除前必须先移除该配对下的全部保护组。当前还有 <b>4 个保护组、42 台虚拟机</b>。</span>
+<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><button class="btn" disabled style="opacity:.5;color:#ed5d5d">解除配对</button><a href="PGroup-dark.dc.html" style="font-size:12px">查看保护组 →</a></div>
+</div>
+</section>
+</div>
+
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1120}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const hosts = ['host-01', 'host-02', 'host-03', 'host-04', 'host-05', 'host-06', 'host-07'];
+    const ms = [[1.1, 1.3, 1.2, 1.4], [1.2, 1.1, 1.5, 1.3], [1.3, 1.2, 1.1, 1.2], [1.4, 1.3, 1.2, 1.1], [1.2, 1.6, 1.3, 1.2], [1.1, 1.2, 1.4, 1.3]];
+    const matrix = hosts.map((h, i) => ({
+      h,
+      c: [0, 1, 2, 3].map((j) => {
+        const bad = i === 6;
+        return { t: bad ? '✕ 超时' : '✓ ' + ms[i][j] + ' ms', s: 'text-align:center;font-family:\'JetBrains Mono\',monospace;' + (bad ? 'background:#321414;color:#ed5d5d' : 'color:#3dcb91') };
+      })
+    }));
+    return { matrix };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<title>浏览文件（暗色）</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0e1220}
+a{color:#5aa1ee;text-decoration:none}a:hover{color:#7ab6f3;text-decoration:underline}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.btn{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;background:#161b2c;border:1px solid #232a40;border-radius:6px;color:#d6dceb;font:inherit;font-size:12px;white-space:nowrap}.btn.pri{background:#2a73cc;border-color:#2a73cc;color:#ffffff}.btn.dng{color:#ed5d5d}
+.tab{padding:8px 12px;font:inherit;font-size:12px;color:#99a3bd;background:none;border:0;border-bottom:2px solid transparent;white-space:nowrap}.tab.on{color:#5aa1ee;border-bottom-color:#2a73cc;font-weight:600}
+.card{background:#161b2c;border:1px solid #232a40;border-radius:6px;box-shadow:0 1px 0 rgba(0,0,0,.16),0 1px 2px rgba(0,0,0,.20)}
+.ch{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid #1d2336;font-size:13px;font-weight:600;color:#e6ebf5;flex-wrap:wrap}
+.tbl{width:100%;border-collapse:collapse;font-size:12px}.tbl th{text-align:left;font-weight:500;color:#99a3bd;background:#131829;padding:6px 10px;border-bottom:1px solid #232a40;white-space:nowrap}.tbl td{padding:6px 10px;border-bottom:1px solid #1d2336;color:#d6dceb;white-space:nowrap}.tbl .n{text-align:right;font-variant-numeric:tabular-nums}
+.pill{display:inline-flex;align-items:center;gap:4px;padding:1px 7px;border-radius:9px;font-size:11px;font-weight:500;white-space:nowrap}.ok{background:#15301f;color:#3dcb91}.warn{background:#322312;color:#f0a847}.err{background:#321414;color:#ed5d5d}.mut{background:#1d2336;color:#99a3bd}.inf{background:#1c2c4d;color:#7ab6f3}
+.bar{display:flex;height:16px;border-radius:4px;overflow:hidden;gap:1px;background:#1d2336}.bar>i{display:block;height:100%}.bar.sm{height:8px;border-radius:2px}
+.h-swap{background:repeating-linear-gradient(135deg,#e76624 0 3px,#3a2016 3px 6px)}.h-unt{background:repeating-linear-gradient(135deg,#4a526b 0 2px,#222a40 2px 5px)}.h-thin{background:repeating-linear-gradient(135deg,#6b7693 0 2px,#1d2336 2px 5px)}.h-gap{background:repeating-linear-gradient(135deg,#d93a3a 0 2px,#321414 2px 5px)}.h-bmp{background:repeating-linear-gradient(-45deg,#d98b1d 0 2px,#322312 2px 5px)}.h-hf{background:repeating-linear-gradient(135deg,#5a83c4 0 2px,#26314d 2px 5px)}.h-win{background:repeating-linear-gradient(90deg,#7fa8e0 0 2px,#1c2c4d 2px 4px)}.h-nd{background:repeating-linear-gradient(90deg,#232a40 0 4px,#0e1220 4px 8px)}
+.kpi{display:flex;flex-direction:column;gap:2px;padding:10px 12px;background:#161b2c;border:1px solid #232a40;border-radius:6px;min-width:0}.kpi .k{font-size:11px;color:#99a3bd}.kpi .v{font-size:18px;font-weight:600;color:#e6ebf5;font-family:'JetBrains Mono',monospace}.kpi .s{font-size:11px;color:#8f99b3}
+.lg{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:#99a3bd;white-space:nowrap}.lg i{width:10px;height:10px;border-radius:2px;display:inline-block;flex:none}
+.sw{display:flex;flex-direction:column;gap:3px;font-size:11.5px;color:#d6dceb;min-width:0}.sw>div{height:40px;border-radius:6px;border:1px solid rgba(0,0,0,.32)}.sw span{color:#8f99b3;font-family:'JetBrains Mono',monospace;font-size:11px}
+.sec{font-size:11px;letter-spacing:.08em;color:#8f99b3;font-weight:600;margin:0 0 10px}
+.nn{display:flex;align-items:center;gap:6px;height:28px;padding:0 10px;color:#d6dceb;font-size:12px;white-space:nowrap}.nn.on{background:#1c2c4d;color:#5aa1ee;font-weight:600;box-shadow:inset 2px 0 #2a73cc}.nn .d{width:7px;height:7px;border-radius:50%;flex:none}.nn .c{margin-left:auto;font-size:10px;color:#99a3bd;background:#1d2336;border-radius:8px;padding:0 5px}
+.box{overflow-x:auto}.sub{font-size:11.5px;color:#99a3bd}.vt{display:flex;gap:2px;flex-wrap:wrap;padding:0 8px;border-bottom:1px solid #1d2336}
+html{color-scheme:dark}input,select,textarea{background:#1a2034;color:#e6ebf5;border-color:#303a58}
+</style>
+</helmet>
+
+<div style="min-height:100vh;display:flex;flex-direction:column;font-family:Inter,'Noto Sans SC',sans-serif;color:#e6ebf5;font-size:12.5px;background:#0e1220">
+<header style="min-height:44px;display:flex;align-items:center;gap:12px;padding:0 12px;background:#161b2c;border-bottom:1px solid #232a40;flex-wrap:wrap">
+<div style="display:flex;align-items:center;gap:8px;font-weight:600;font-size:13px;padding-right:12px;border-right:1px solid #232a40;height:44px"><span style="width:22px;height:22px;border-radius:5px;background:#2a73cc;color:#ffffff;display:grid;place-items:center;font-size:10px;font-weight:700">XV</span>xvirt<span style="color:#8f99b3;font-weight:400;font-size:11.5px">管理中心</span></div>
+<h1 style="flex:1;margin:0;font-size:14px;font-weight:600;min-width:200px">web-01 · 浏览文件</h1>
+<span class="pill ok">● 会话已打开 · 3.8 s</span><span class="sub">剩余 <b class="mono" style="color:#d6dceb">28 分钟</b></span>
+<a href="Cdp-dark.dc.html" class="btn">关闭会话</a>
+</header>
+
+<div style="background:#161b2c;border-bottom:1px solid #232a40;padding:10px 16px;display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+<button class="btn" aria-label="上一个点">◀ 09:12:40 同步点</button>
+<div style="flex:1;min-width:300px;display:flex;justify-content:center;gap:10px;align-items:center;flex-wrap:wrap;padding:4px 12px;border:1px solid #2a4374;background:#1c2c4d;border-radius:6px">
+<b class="mono" style="font-size:13px">2026-12-11 09:12:44.318</b><span class="sub">空闲间隙 · 崩溃一致 · 任意点区间</span>
+</div>
+<button class="btn" aria-label="下一个点">09:13:00 ▶</button>
+</div>
+<div style="display:grid;grid-template-columns:minmax(0,1fr);gap:2px">
+<div style="position:relative;display:flex;align-items:flex-end;gap:1px;height:30px">
+<sc-for list="{{ dens }}" as="d" hint-placeholder-count="60"><i style="{{ d }}"></i></sc-for>
+<i style="position:absolute;left:53.6%;top:-4px;bottom:0;width:2px;background:#d98b1d"></i>
+<i style="position:absolute;left:50%;top:-4px;bottom:0;width:1px;background:#2a73cc"></i>
+</div>
+<div style="height:6px;border-radius:2px;background:#2a73cc"></div>
+<div class="mono" style="display:flex;justify-content:space-between;font-size:10.5px;color:#8f99b3"><span>09:11:44</span><span>← 微调 ±60 s（换点约 1 秒）→</span><span>09:13:44</span></div>
+</div>
+<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span>位置：<b>备份池 backup-01</b></span><span class="sub">只读视图 · scrutator 隔离环境 · host-03</span><span style="margin-left:auto;display:flex;gap:6px"><button class="btn">对比…</button><button class="btn">查文件历史…</button></span></div>
+</div>
+
+<div style="display:flex;flex-wrap:wrap;flex:1;min-height:0">
+<aside style="flex:1 1 200px;max-width:240px;background:#161b2c;border-right:1px solid #232a40;padding:8px 0">
+<div style="padding:6px 12px;font-size:10.5px;letter-spacing:.08em;color:#8f99b3;font-weight:600">卷</div>
+<div class="nn">▸ vda1 · ext4 · /</div>
+<div class="nn" style="color:#8f99b3">vda2 · swap（不可浏览）</div>
+<div class="nn">▾ vdb1 · xfs · /srv</div>
+<div class="nn" style="padding-left:26px">▾ app</div>
+<div class="nn on" style="padding-left:42px">config</div>
+<div class="nn" style="padding-left:42px">▸ data</div>
+<div class="nn" style="padding-left:42px">▸ logs</div>
+<div class="nn" style="padding-left:26px">▸ backup</div>
+</aside>
+<main style="flex:999 1 560px;min-width:0;padding:12px 16px;display:flex;flex-wrap:wrap;gap:12px;align-content:flex-start">
+<section class="card" style="flex:999 1 520px;min-width:0">
+<div class="ch"><span class="mono" style="font-weight:500">/srv/app/config/</span><span style="margin-left:auto;display:flex;gap:6px"><button class="btn" disabled="{{ noSel }}">下载</button><button class="btn" disabled="{{ noSel }}">写回…</button></span></div>
+<div class="box"><table class="tbl"><thead><tr><th>名称</th><th class="n">大小</th><th>修改时间</th><th>类型</th></tr></thead><tbody>
+<sc-for list="{{ files }}" as="f" hint-placeholder-count="6"><tr style="{{ f.row }}" onClick="{{ f.pick }}"><td><button style="border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer">{{ f.name }}</button></td><td class="n mono">{{ f.size }}</td><td class="mono">{{ f.mtime }}</td><td>{{ f.kind }}</td></tr></sc-for>
+</tbody></table></div>
+</section>
+<section class="card" style="flex:1 1 300px;min-width:0">
+<div class="ch">{{ selName }}</div>
+<div style="padding:12px;display:flex;flex-direction:column;gap:10px">
+<table class="tbl"><tbody>
+<tr><td style="color:#99a3bd;width:80px">大小</td><td class="mono">{{ selSize }}</td></tr>
+<tr><td style="color:#99a3bd">修改</td><td class="mono">{{ selTime }}</td></tr>
+<tr><td style="color:#99a3bd">权限</td><td class="mono">-rw-r----- app:app</td></tr>
+</tbody></table>
+<div style="font-weight:600;font-size:12px">这个文件在链上的版本</div>
+<div style="display:flex;flex-direction:column;gap:4px">
+<div style="display:flex;gap:8px;font-size:12px"><span class="mono" style="width:140px">{{ selTime }}</span><span style="flex:1">当前所看的点</span><span class="pill inf">此版</span></div>
+<div style="display:flex;gap:8px;font-size:12px"><span class="mono" style="width:140px">12-11 09:31:15</span><span style="flex:1;color:#99a3bd">之后被改写</span><button class="btn" style="height:22px">跳到</button></div>
+<div style="display:flex;gap:8px;font-size:12px"><span class="mono" style="width:140px">12-10 18:22:41</span><span style="flex:1;color:#99a3bd">前一版</span><button class="btn" style="height:22px">对比</button></div>
+</div>
+<p class="sub" style="margin:0;line-height:1.5">下载或写回单个文件后，很多场景到这里就结束，不必恢复整机。写回会在虚拟机内覆盖同名文件，需确认。</p>
+</div>
+</section>
+</main>
+</div>
+
+<footer style="display:flex;align-items:center;gap:12px;padding:12px 16px;background:#161b2c;border-top:1px solid #232a40;flex-wrap:wrap">
+<b style="font-size:13px">此点看起来正确？</b>
+<a href="Restore-dark.dc.html" class="btn pri">以此点恢复虚拟机 ▾</a>
+<span class="sub">将使用整机同步点 <b class="mono" style="color:#d6dceb">09:12:40</b>（前 4.3 s）</span>
+<button class="btn">先换到 09:12:40 看一眼</button>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":760}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { sel: 0 }; }
+  renderVals() {
+    const w = [1,1,2,1,1,3,5,4,2,1,1,1,2,1,1,1,2,3,2,1,1,1,1,2,4,6,5,3,1,1,0,0,0,1,1,2,1,1,1,2,3,5,7,5,3,2,1,1,1,2,2,1,1,1,2,3,2,1,1,1];
+    const dens = w.map((v) => 'display:block;flex:1;height:' + Math.max(4, v * 14) + '%;background:#6b7693;border-radius:1px 1px 0 0');
+    const raw = [
+      ['app.yaml', '4.1 KiB', '2026-12-11 09:10:02', '文件'],
+      ['app.yaml.bak', '4.0 KiB', '2026-12-10 18:22:41', '文件'],
+      ['db.env', '612 B', '2026-12-08 10:14:09', '文件'],
+      ['nginx.conf', '2.3 KiB', '2026-12-01 10:00:00', '文件'],
+      ['certs/', '—', '2026-12-01 10:00:00', '目录'],
+      ['feature-flags.json', '18.7 KiB', '2026-12-11 08:55:30', '文件']
+    ];
+    const sel = this.state.sel;
+    const files = raw.map((r, i) => ({
+      name: r[0], size: r[1], mtime: r[2], kind: r[3],
+      row: 'cursor:pointer;' + (i === sel ? 'background:#1c2c4d' : ''),
+      pick: () => this.setState({ sel: i })
+    }));
+    const s = raw[sel];
+    return { dens, files, selName: s[0], selSize: s[1], selTime: s[2], noSel: s[3] === '目录' };
+  }
+}
+</script>
+</body>
+</html>

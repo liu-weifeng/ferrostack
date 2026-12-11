@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>SRM 容灾管理概览</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#f5f6f8}
+a{color:#1d6cd6;text-decoration:none}a:hover{color:#1659b3;text-decoration:underline}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.btn{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;background:#fff;border:1px solid #dfe3ea;border-radius:6px;color:#2b3445;font:inherit;font-size:12px;white-space:nowrap}.btn.pri{background:#1d6cd6;border-color:#1d6cd6;color:#fff}.btn.dng{color:#c22f2f}
+.tab{padding:8px 12px;font:inherit;font-size:12px;color:#5b6478;background:none;border:0;border-bottom:2px solid transparent;white-space:nowrap}.tab.on{color:#1d6cd6;border-bottom-color:#1d6cd6;font-weight:600}
+.card{background:#fff;border:1px solid #dfe3ea;border-radius:6px;box-shadow:0 1px 0 rgba(20,30,50,.04),0 1px 2px rgba(20,30,50,.05)}
+.ch{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid #e9ecf1;font-size:13px;font-weight:600;color:#1c2433;flex-wrap:wrap}
+.tbl{width:100%;border-collapse:collapse;font-size:12px}.tbl th{text-align:left;font-weight:500;color:#5b6478;background:#fafbfc;padding:6px 10px;border-bottom:1px solid #dfe3ea;white-space:nowrap}.tbl td{padding:6px 10px;border-bottom:1px solid #e9ecf1;color:#2b3445;white-space:nowrap}.tbl .n{text-align:right;font-variant-numeric:tabular-nums}
+.pill{display:inline-flex;align-items:center;gap:4px;padding:1px 7px;border-radius:9px;font-size:11px;font-weight:500;white-space:nowrap}.ok{background:#e3f5ec;color:#137a52}.warn{background:#fcf1de;color:#8f560b}.err{background:#fbe6e6;color:#b42828}.mut{background:#eef0f4;color:#5b6478}.inf{background:#e6f0fb;color:#1659b3}
+.bar{display:flex;height:16px;border-radius:4px;overflow:hidden;gap:1px;background:#e9ecf1}.bar>i{display:block;height:100%}.bar.sm{height:8px;border-radius:2px}
+.h-swap{background:repeating-linear-gradient(135deg,#f47230 0 3px,#fde3d3 3px 6px)}.h-unt{background:repeating-linear-gradient(135deg,#b3bac8 0 2px,#f1f3f6 2px 5px)}.h-thin{background:repeating-linear-gradient(135deg,#8a93a6 0 2px,#e9ecf1 2px 5px)}.h-gap{background:repeating-linear-gradient(135deg,#d93a3a 0 2px,#fbe6e6 2px 5px)}.h-bmp{background:repeating-linear-gradient(-45deg,#d98b1d 0 2px,#fcf1de 2px 5px)}.h-hf{background:repeating-linear-gradient(135deg,#3d68ad 0 2px,#c9d8ef 2px 5px)}.h-win{background:repeating-linear-gradient(90deg,#7fa8e0 0 2px,#e6f0fb 2px 4px)}.h-nd{background:repeating-linear-gradient(90deg,#dfe3ea 0 4px,#f5f6f8 4px 8px)}
+.kpi{display:flex;flex-direction:column;gap:2px;padding:10px 12px;background:#fff;border:1px solid #dfe3ea;border-radius:6px;min-width:0}.kpi .k{font-size:11px;color:#5b6478}.kpi .v{font-size:18px;font-weight:600;color:#1c2433;font-family:'JetBrains Mono',monospace}.kpi .s{font-size:11px;color:#6b7488}
+.lg{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:#5b6478;white-space:nowrap}.lg i{width:10px;height:10px;border-radius:2px;display:inline-block;flex:none}
+.sw{display:flex;flex-direction:column;gap:3px;font-size:11.5px;color:#2b3445;min-width:0}.sw>div{height:40px;border-radius:6px;border:1px solid rgba(20,30,50,.08)}.sw span{color:#6b7488;font-family:'JetBrains Mono',monospace;font-size:11px}
+.sec{font-size:11px;letter-spacing:.08em;color:#6b7488;font-weight:600;margin:0 0 10px}
+.nn{display:flex;align-items:center;gap:6px;height:28px;padding:0 10px;color:#2b3445;font-size:12px;white-space:nowrap}.nn.on{background:#e6f0fb;color:#1d6cd6;font-weight:600;box-shadow:inset 2px 0 #1d6cd6}.nn .d{width:7px;height:7px;border-radius:50%;flex:none}.nn .c{margin-left:auto;font-size:10px;color:#5b6478;background:#eef0f4;border-radius:8px;padding:0 5px}
+.box{overflow-x:auto}.sub{font-size:11.5px;color:#5b6478}.vt{display:flex;gap:2px;flex-wrap:wrap;padding:0 8px;border-bottom:1px solid #e9ecf1}
+</style>
+</helmet>
+
+<div style="min-height:100vh;display:flex;flex-direction:column;font-family:Inter,'Noto Sans SC',sans-serif;color:#1c2433;font-size:12.5px;background:#f5f6f8">
+<header style="min-height:44px;display:flex;align-items:center;gap:12px;padding:0 12px;background:#fff;border-bottom:1px solid #dfe3ea;flex-wrap:wrap">
+<div style="display:flex;align-items:center;gap:8px;font-weight:600;font-size:13px;padding-right:12px;border-right:1px solid #dfe3ea;height:44px"><span style="width:22px;height:22px;border-radius:5px;background:#1c2433;color:#fff;display:grid;place-items:center;font-size:10px;font-weight:700">SR</span>SRM<span style="color:#6b7488;font-weight:400;font-size:11.5px">容灾管理</span></div>
+<div style="flex:1;display:flex;gap:14px;align-items:center;flex-wrap:wrap;font-size:12px"><b>站点 A（生产）⇄ 站点 B（灾备）</b><span><span style="color:#1ea672">●</span> 控制通道 正常</span><a href="Sites.dc.html" style="color:inherit"><span style="color:#d98b1d">●</span> 数据通道 部分不可达</a><span>时钟偏差 <span class="mono">0.4 s</span></span><span class="pill inf">本站：A</span></div>
+<a href="Backup.dc.html" class="btn">← 管理中心</a>
+</header>
+<div style="display:flex;flex-wrap:wrap;flex:1">
+<aside style="flex:1 1 180px;max-width:210px;background:#fff;border-right:1px solid #dfe3ea;padding:8px 0 16px">
+<div class="nn on">概览</div><a href="Sites.dc.html" class="nn" style="text-decoration:none">站点<span class="c" style="background:#fcf1de;color:#8f560b">!</span></a><a href="Mapping.dc.html" class="nn" style="text-decoration:none">资源映射<span class="c" style="background:#fbe6e6;color:#b42828">1</span></a><a href="PGroup.dc.html" class="nn" style="text-decoration:none">保护组<span class="c">4</span></a><div class="nn">恢复计划<span class="c">2</span></div><div class="nn">运行记录</div><div class="nn">脚本库</div><div class="nn">应急恢复</div><div class="nn">设置</div>
+</aside>
+<main style="flex:999 1 560px;min-width:0;padding:14px 16px 28px;display:flex;flex-direction:column;gap:12px;box-sizing:border-box;max-width:1260px">
+
+<div style="display:flex;gap:10px;align-items:center;padding:10px 14px;border:1px solid #b8d3f0;background:#e6f0fb;border-radius:6px;flex-wrap:wrap"><span class="pill inf">◐ 重建中 2 台</span><span style="flex:1;min-width:260px">web-01 在站点 A 恢复到 12-11 09:12:40，正以两站共有的基点重建传输；期间站点 B 可接管的最新点停在基点。</span><a href="#rebuild" class="btn">查看进度</a></div>
+
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px">
+<div class="kpi"><span class="k">受保护</span><span class="v">42 台</span><span class="s">4 个保护组</span></div>
+<div class="kpi"><span class="k">达到目标 RPO</span><span class="v" style="color:#137a52">39</span><span class="s">93%</span></div>
+<div class="kpi" style="border-color:#f3c98a;background:#fffaf1"><span class="k">RPO 超限</span><span class="v" style="color:#8f560b">1</span><span class="s">db-core（目标 5 m）</span></div>
+<div class="kpi" style="border-color:#b8d3f0;background:#f4f8fd"><span class="k">重建中</span><span class="v" style="color:#1659b3">2</span><span class="s">生产端恢复后</span></div>
+<div class="kpi"><span class="k">已接管未重新保护</span><span class="v">0</span><span class="s">—</span></div>
+</div>
+
+<section class="card">
+<div class="ch">保护组<a href="#" style="margin-left:auto;font-size:12px;font-weight:400">全部保护组 →</a></div>
+<div class="box"><table class="tbl"><thead><tr><th>保护组</th><th>方向</th><th class="n">成员</th><th>模式</th><th class="n">实际滞后（最大）</th><th>状态</th></tr></thead><tbody>
+<tr><td><a href="#">db-core</a></td><td>A → B</td><td class="n">6</td><td>IO 日志</td><td class="n mono" style="color:#8f560b">6 m 12 s</td><td><span class="pill warn">▲ RPO 超限（目标 5 m）</span></td></tr>
+<tr><td><a href="PGroup.dc.html">web-front</a></td><td>A → B</td><td class="n">20</td><td>实时</td><td class="n mono">22 s</td><td><span class="pill inf">◐ 重建中 1 台</span></td></tr>
+<tr><td><a href="#">test-lab</a></td><td>B → A</td><td class="n">4</td><td>IO 日志</td><td class="n mono">—</td><td><span class="pill inf">◐ 重建中 1 台</span></td></tr>
+<tr><td><a href="#">erp-prod</a></td><td>A → B</td><td class="n">12</td><td>IO 日志</td><td class="n mono">41 s</td><td><span class="pill ok">● 已保护</span></td></tr>
+</tbody></table></div>
+</section>
+
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:12px">
+<section class="card">
+<div class="ch">恢复计划</div>
+<table class="tbl"><thead><tr><th>计划</th><th>就绪</th><th>最近演练</th><th class="n">预计 RTO</th><th></th></tr></thead><tbody>
+<tr><td>全站接管</td><td><span class="pill ok">✓ 就绪</span></td><td>11-28 通过</td><td class="n mono">14 m</td><td><button class="btn">演练</button></td></tr>
+<tr><td><a href="PlanEditor.dc.html">ERP 系统</a></td><td><span class="pill warn">⚠ 变更后未演练</span></td><td>—</td><td class="n mono">9 m</td><td><button class="btn">演练</button></td></tr>
+</tbody></table>
+<div style="padding:10px 12px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn">计划切换…</button><a href="Failover.dc.html" class="btn dng">故障接管…</a><span class="sub" style="align-self:center">接管需本人重新认证签认</span></div>
+</section>
+<section class="card" id="rebuild">
+<div class="ch">传输重建 · web-01<span class="pill inf">⑥ 接新一代日志</span></div>
+<div style="padding:12px;display:flex;flex-direction:column;gap:6px">
+<sc-for list="{{ steps }}" as="s" hint-placeholder-count="7"><div style="display:flex;gap:10px;align-items:center"><span style="{{ s.dot }}">{{ s.n }}</span><span style="flex:1">{{ s.t }}</span><span class="sub mono">{{ s.r }}</span></div></sc-for>
+</div>
+</section>
+</div>
+
+<section class="card">
+<div class="ch">两站对照时间轴 · web-01<span class="sub" style="font-weight:400">选点只用于演练、接管，不提供本地恢复</span></div>
+<div style="padding:16px 12px 8px;display:grid;grid-template-columns:120px minmax(0,1fr) 110px;row-gap:10px;column-gap:10px;align-items:center">
+<span class="sub">点（源站）</span>
+<div style="position:relative;height:20px;font-size:14px"><span style="position:absolute;left:2%;color:#1d6cd6">◆</span><span style="position:absolute;left:30%;color:#1d6cd6">◆</span><span style="position:absolute;left:56%;color:#d98b1d">★</span><span style="position:absolute;left:84%;color:#1d6cd6">◆</span></div><span></span>
+<span class="sub">源 · 缓存池</span>
+<div style="position:relative;height:14px;background:#f5f6f8"><i style="position:absolute;left:56%;width:44%;top:0;bottom:0;background:#1d6cd6"></i><i style="position:absolute;left:66%;top:-5px;bottom:-5px;width:2px;background:#2b3445"></i></div><span class="sub">R 恢复分界</span>
+<span class="sub">源 · 备份池</span>
+<div style="position:relative;height:14px;background:#f5f6f8"><i style="position:absolute;left:0;width:46%;top:0;bottom:0;background:#cfe0f6"></i><i style="position:absolute;left:14%;width:1%;top:0;bottom:0;background:#0f3f86"></i><i style="position:absolute;left:30%;width:1%;top:0;bottom:0;background:#0f3f86"></i><i style="position:absolute;left:46%;width:53%;top:0;bottom:0;background:#1d6cd6"></i><i style="position:absolute;left:66%;top:-5px;bottom:-5px;width:2px;background:#2b3445"></i></div><span></span>
+<span class="sub">目标 · 接收主机</span>
+<div style="position:relative;height:14px;background:#f5f6f8"><i style="position:absolute;left:58%;width:8%;top:0;bottom:0;background:#1d6cd6"></i></div><span class="sub mono">停在 B</span>
+<span class="sub">目标 · 共享池</span>
+<div style="position:relative;height:14px;background:#f5f6f8"><i style="position:absolute;left:0;width:50%;top:0;bottom:0;background:#cfe0f6"></i><i style="position:absolute;left:50%;width:16%;top:0;bottom:0;background:#1d6cd6"></i><span style="position:absolute;left:66%;top:-14px;transform:translateX(-50%);font-size:10.5px;color:#1659b3;white-space:nowrap">基点 B 09:12:40</span><i style="position:absolute;left:66%;top:-5px;bottom:-5px;width:2px;background:#1659b3"></i></div><span></span>
+<span class="sub">回退前的历史</span>
+<div style="position:relative;height:6px"><i class="h-win" style="position:absolute;left:66%;width:22%;top:0;bottom:0"></i></div><span class="sub">保留至 12-18</span>
+<span></span>
+<div class="mono" style="display:flex;justify-content:space-between;font-size:10.5px;color:#6b7488"><span>12-11 00:00</span><span>04:00</span><span>08:00</span><span>12:00</span><span>14:35 现在</span></div><span></span>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:6px 16px;padding:8px 12px 12px;border-top:1px solid #e9ecf1"><span class="lg"><i style="background:#1d6cd6"></i>任意点</span><span class="lg"><i style="background:#cfe0f6"></i>离散</span><span class="lg"><i class="h-win"></i>按窗口 / 旧分支</span><span class="lg"><i style="background:#2b3445;width:2px"></i>恢复分界</span></div>
+</section>
+
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const S = (n, t, r, st) => {
+      const c = st === 'done' ? 'background:#1ea672;color:#fff' : st === 'run' ? 'background:#1d6cd6;color:#fff' : 'background:#eef0f4;color:#5b6478';
+      return { n, t, r, dot: 'width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:600;flex:none;' + c };
+    };
+    const steps = [
+      S('1', '源端回退已登记 · R = 09:12:40，新运行代次 G8', '14:20:03', 'done'),
+      S('2', '确定基点 B = 09:12:40（目标站共享池有），两端钉住', '14:20:05', 'done'),
+      S('3', '源站计算差异段 B→R', '无需差异', 'done'),
+      S('4', '目标站在 B 处切分支，旧分支只读保留至 12-18', '14:20:41', 'done'),
+      S('5', '传差异段（R 即共有点，跳过）', '跳过', 'done'),
+      S('6', '接新一代日志', '积压 2.1 GiB · 41%', 'run'),
+      S('7', '第一个新的共同同步点在目标站确认 → 已保护', '—', '')
+    ];
+    return { steps };
+  }
+}
+</script>
+</body>
+</html>

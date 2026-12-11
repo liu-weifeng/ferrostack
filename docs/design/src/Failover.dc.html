@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>故障接管</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+@@HELMET@@
+<div style="min-height:100vh;box-sizing:border-box;display:flex;align-items:flex-start;justify-content:center;padding:40px 16px;background:rgba(28,36,51,.45);font-family:Inter,'Noto Sans SC',sans-serif;color:#1c2433;font-size:12.5px">
+<div role="dialog" aria-labelledby="fo-title" style="width:100%;max-width:880px;background:#fff;border-radius:10px;box-shadow:0 8px 28px rgba(20,30,50,.16),0 2px 6px rgba(20,30,50,.08);overflow:hidden">
+<div style="display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid #dfe3ea;background:#fff7f7;flex-wrap:wrap">
+<span style="width:26px;height:26px;border-radius:6px;background:#d93a3a;color:#fff;display:grid;place-items:center;font-weight:700">!</span>
+<h1 id="fo-title" style="margin:0;font-size:15px;font-weight:600">故障接管 · 计划“全站接管” · 在站点 B 执行</h1>
+<a href="Srm.dc.html" class="btn" style="margin-left:auto" aria-label="关闭">✕</a>
+</div>
+<div style="padding:16px 18px;display:flex;flex-direction:column;gap:16px">
+
+<section style="display:flex;gap:12px">
+<span style="width:22px;height:22px;border-radius:50%;background:#1c2433;color:#fff;display:grid;place-items:center;font-size:11px;font-weight:600;flex:none">1</span>
+<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:8px">
+<b style="font-size:13px">现状</b>
+<div>与站点 A 最后联系：<b class="mono">14:02:17</b>（33 分钟前）<span class="pill err" style="margin-left:6px">控制通道 中断</span> <span class="pill err">数据通道 中断</span></div>
+<div class="box"><table class="tbl"><thead><tr><th>虚拟机</th><th>接收主机最新</th><th>共享池最新</th><th>估计损失（至现在）</th></tr></thead><tbody>
+<tr><td>erp-01</td><td class="mono">14:02:09</td><td class="mono">14:01:58</td><td class="mono">≥ 8 s</td></tr>
+<tr><td>db-01</td><td class="mono">14:01:40</td><td class="mono">14:01:40</td><td class="mono">≥ 37 s</td></tr>
+<tr><td>web-01</td><td class="mono">09:12:40</td><td class="mono">09:12:40</td><td><span class="pill inf">重建中 · 只能用基点 B 之前</span></td></tr>
+<tr><td class="sub">另 39 台</td><td class="sub" colspan="3">全部 ≤ 41 s　<a href="#">展开</a></td></tr>
+</tbody></table></div>
+</div>
+</section>
+
+<section style="display:flex;gap:12px">
+<span style="width:22px;height:22px;border-radius:50%;background:#1c2433;color:#fff;display:grid;place-items:center;font-size:11px;font-weight:600;flex:none">2</span>
+<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:8px">
+<b style="font-size:13px">确认旧主已停</b>
+<div style="padding:10px 12px;border-radius:6px;background:#fcf1de;border:1px solid #f3c98a;line-height:1.6">站点 A 的容灾管理服务不可达，保护组未启用仲裁，<b>平台无法证实旧主已停</b>。若站点 A 仍在写，两边会同时成为主（脑裂）。</div>
+<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" checked="{{ ack }}" onChange="{{ toggleAck }}" style="width:16px;height:16px"> 站点 A 已断电，或其业务网络已切断（我已核实）</label>
+<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">签认人：<b>ops-li</b>
+<sc-if value="{{ signed }}" hint-placeholder-val="{{ false }}"><span class="pill ok">✓ 已签认 14:35:40</span></sc-if>
+<sc-if value="{{ unsigned }}" hint-placeholder-val="{{ true }}"><button style="{{ signStyle }}" disabled="{{ signDisabled }}" onClick="{{ sign }}">重新认证以签认…</button></sc-if>
+<span class="sub">本人重新认证，不是勾选框；签认人与时间写入运行记录</span></div>
+</div>
+</section>
+
+<section style="display:flex;gap:12px">
+<span style="width:22px;height:22px;border-radius:50%;background:#1c2433;color:#fff;display:grid;place-items:center;font-size:11px;font-weight:600;flex:none">3</span>
+<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:8px">
+<b style="font-size:13px">选点</b>
+<label style="display:flex;gap:8px;align-items:flex-start"><input type="radio" name="pt" checked="{{ latest }}" onChange="{{ pickLatest }}" style="margin-top:2px"><span>每台最新整机点<br><span class="sub">先把接收主机尾部归档到共享池</span></span></label>
+<label style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><input type="radio" name="pt" checked="{{ atT }}" onChange="{{ pickT }}"> 指定时间 T <input aria-label="指定时间" value="2026-12-11 13:30:00" class="mono" style="height:26px;width:170px;border:1px solid #dfe3ea;border-radius:6px;padding:0 8px;font-size:12px"> <span class="sub">用于勒索、误删</span></label>
+<label style="display:flex;gap:8px;align-items:center;color:#5b6478"><input type="checkbox"> 使用回退前的历史（web-01：生产端已经放弃的历史）</label>
+</div>
+</section>
+
+<section style="display:flex;gap:12px">
+<span style="width:22px;height:22px;border-radius:50%;background:#1c2433;color:#fff;display:grid;place-items:center;font-size:11px;font-weight:600;flex:none">4</span>
+<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:8px">
+<b style="font-size:13px">确认</b>
+<label for="pn">输入计划名称 <b class="mono">全站接管</b> 确认</label>
+<input id="pn" value="{{ typed }}" onChange="{{ onType }}" placeholder="全站接管" style="height:30px;max-width:260px;border:1px solid #dfe3ea;border-radius:6px;padding:0 8px;font:inherit;font-size:13px">
+</div>
+</section>
+</div>
+<div style="display:flex;align-items:center;gap:8px;padding:12px 18px;border-top:1px solid #dfe3ea;background:#fafbfc;flex-wrap:wrap">
+<span class="sub" style="flex:1;min-width:220px">{{ hint }}</span>
+<a href="Srm.dc.html" class="btn">取消</a>
+<button style="{{ goStyle }}" disabled="{{ blocked }}" onClick="{{ go }}">{{ goLabel }}</button>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":940}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { ack: false, signed: false, pt: 'latest', typed: '', started: false }; }
+  renderVals() {
+    const st = this.state;
+    let hint = '';
+    if (!st.ack) hint = '先核实并勾选：站点 A 已停。';
+    else if (!st.signed) hint = '需要签认人重新认证。';
+    else if (st.typed.trim() !== '全站接管') hint = '输入计划名称后才能开始接管。';
+    if (st.started) hint = '运行已开始：在运行视图中逐步执行，每 2 秒刷新；关掉页面不影响运行。';
+    const blocked = hint !== '' && !st.started;
+    const btn = (on, red) => 'display:inline-flex;align-items:center;height:30px;padding:0 14px;border-radius:6px;font:inherit;font-size:12.5px;font-weight:600;border:1px solid ' + (on ? (red ? '#c22f2f' : '#1d6cd6') : '#c7ced9') + ';background:' + (on ? (red ? '#c22f2f' : '#fff') : '#eef0f4') + ';color:' + (on ? (red ? '#fff' : '#1d6cd6') : '#6b7488') + ';cursor:' + (on ? 'pointer' : 'not-allowed');
+    return {
+      ack: st.ack, signed: st.signed, unsigned: !st.signed,
+      latest: st.pt === 'latest', atT: st.pt === 't', typed: st.typed, hint,
+      toggleAck: (e) => this.setState({ ack: e.target.checked, signed: e.target.checked ? st.signed : false }),
+      sign: () => { if (st.ack) this.setState({ signed: true }); },
+      signDisabled: !st.ack, signStyle: btn(st.ack, false),
+      pickLatest: () => this.setState({ pt: 'latest' }), pickT: () => this.setState({ pt: 't' }),
+      onType: (e) => this.setState({ typed: e.target.value }),
+      blocked, goStyle: btn(!blocked, true),
+      goLabel: st.started ? '已开始' : '开始接管',
+      go: () => { if (!blocked) this.setState({ started: true }); }
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>SRM 资源映射</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+@@HELMET@@
+<div style="min-height:100vh;display:flex;flex-direction:column;font-family:Inter,'Noto Sans SC',sans-serif;color:#1c2433;font-size:12.5px;background:#f5f6f8">
+<header style="min-height:44px;display:flex;align-items:center;gap:12px;padding:0 12px;background:#fff;border-bottom:1px solid #dfe3ea;flex-wrap:wrap">
+<div style="display:flex;align-items:center;gap:8px;font-weight:600;font-size:13px;padding-right:12px;border-right:1px solid #dfe3ea;height:44px"><span style="width:22px;height:22px;border-radius:5px;background:#1c2433;color:#fff;display:grid;place-items:center;font-size:10px;font-weight:700">SR</span>SRM<span style="color:#6b7488;font-weight:400;font-size:11.5px">容灾管理</span></div>
+<div style="flex:1;display:flex;gap:14px;align-items:center;flex-wrap:wrap;font-size:12px"><b>站点 A（生产）⇄ 站点 B（灾备）</b><span><span style="color:#1ea672">●</span> 控制通道 正常</span><a href="Sites.dc.html" style="color:inherit"><span style="color:#d98b1d">●</span> 数据通道 部分不可达</a><span class="pill inf">本站：A</span></div>
+<a href="Srm.dc.html" class="btn">← 概览</a>
+</header>
+<div style="display:flex;flex-wrap:wrap;flex:1">
+<aside style="flex:1 1 180px;max-width:210px;background:#fff;border-right:1px solid #dfe3ea;padding:8px 0 16px">
+<a href="Srm.dc.html" class="nn" style="text-decoration:none">概览</a><a href="Sites.dc.html" class="nn" style="text-decoration:none">站点<span class="c" style="background:#fcf1de;color:#8f560b">!</span></a><div class="nn on">资源映射<span class="c" style="background:#fbe6e6;color:#b42828">1</span></div><a href="PGroup.dc.html" class="nn" style="text-decoration:none">保护组<span class="c">4</span></a><a href="PlanEditor.dc.html" class="nn" style="text-decoration:none">恢复计划<span class="c">2</span></a><a href="RunView.dc.html" class="nn" style="text-decoration:none">运行记录</a><div class="nn">脚本库</div><div class="nn">应急恢复</div><div class="nn">设置</div>
+</aside>
+<main style="flex:999 1 560px;min-width:0;padding:14px 16px 28px;display:flex;flex-direction:column;gap:12px;box-sizing:border-box;max-width:1260px">
+
+<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+<h1 style="margin:0;font-size:16px;font-weight:600">资源映射</h1>
+<div style="display:flex;border:1px solid #dfe3ea;border-radius:6px;overflow:hidden;background:#fff"><button class="btn" style="border:0;border-radius:0;background:#e6f0fb;color:#1d6cd6;font-weight:600">A → B</button><button class="btn" style="border:0;border-left:1px solid #dfe3ea;border-radius:0">B → A</button></div>
+<span class="sub">两个方向各一套 · 版本 12 · 两端一致 · 上次检查 14:35:02</span>
+<span style="margin-left:auto;display:flex;gap:6px"><button class="btn">立即检查</button><button class="btn pri">编辑映射</button></span>
+</div>
+
+<section class="card" style="border-color:#f0b4b4">
+<div class="ch">映射有效性<span class="pill err">1 项失效</span><span class="pill warn">2 项注意</span><span class="sub" style="font-weight:400;margin-left:auto">持续检查，不等到接管时才发现</span></div>
+<div style="display:flex;flex-direction:column">
+<div style="display:flex;gap:10px;align-items:center;padding:9px 12px;border-bottom:1px solid #e9ecf1;flex-wrap:wrap"><span class="pill err">失效</span><span style="flex:1;min-width:260px">虚拟机存储 vm-pool-nvme → dr-nfs-01：NFS 不支持瞬时快照，接管后不能开启 CDP，不能作为目标</span><span class="sub">影响：没有保护组使用；新建会被拒绝</span><a href="#storage">修改</a></div>
+<div style="display:flex;gap:10px;align-items:center;padding:9px 12px;border-bottom:1px solid #e9ecf1;flex-wrap:wrap"><span class="pill warn">注意</span><span style="flex:1;min-width:260px">虚拟机存储 vm-pool-hdd（Fulmar）→ dr-petrel-01（Petrel）：类型不同，允许</span><span class="sub">影响：db-core 6 台</span><a href="#storage">查看</a></div>
+<div style="display:flex;gap:10px;align-items:center;padding:9px 12px;flex-wrap:wrap"><span class="pill warn">注意</span><span style="flex:1;min-width:260px">客户机网络改写：2 台虚拟机未装 xvirt-tools，首次启动时无法写入 IP</span><span class="sub">影响：web-front 的 static-01、lb-01</span><a href="#rewrite">查看</a></div>
+</div>
+</section>
+
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,480px),1fr));gap:12px">
+<section class="card">
+<div class="ch">计算<span class="sub" style="font-weight:400">缺失时保护组不能建</span></div>
+<div class="box"><table class="tbl"><thead><tr><th>源站</th><th></th><th>目标站集群</th><th>CPU 基线</th><th class="n">受保护</th></tr></thead><tbody>
+<tr><td>集群 生产-A</td><td style="color:#6b7488">→</td><td>DR-A</td><td><span class="pill ok">✓ Icelake-Server</span></td><td class="n">34</td></tr>
+<tr><td>集群 生产-B</td><td style="color:#6b7488">→</td><td>DR-A</td><td><span class="pill ok">✓ Cascadelake 兼容</span></td><td class="n">8</td></tr>
+<tr><td>不在集群中的主机</td><td style="color:#6b7488">→</td><td class="sub">未映射</td><td>—</td><td class="n">0</td></tr>
+</tbody></table></div>
+<div class="sub" style="padding:8px 12px 10px">目标集群内由资源规划选主机。</div>
+</section>
+<section class="card">
+<div class="ch">复制落点<span class="sub" style="font-weight:400">目标站</span></div>
+<div class="box"><table class="tbl"><thead><tr><th>接收主机</th><th>缓存池</th><th>用量</th><th class="n">接收中</th></tr></thead><tbody>
+<tr><td>host-b01</td><td>cache-b01 · 本地 NVMe</td><td><div class="bar sm" style="width:90px;display:inline-flex;vertical-align:middle"><i style="width:48%;background:#1d6cd6"></i></div> <span class="mono">48%</span></td><td class="n">11</td></tr>
+<tr><td>host-b02</td><td>cache-b02 · 本地 NVMe</td><td><div class="bar sm" style="width:90px;display:inline-flex;vertical-align:middle"><i style="width:61%;background:#1d6cd6"></i></div> <span class="mono">61%</span></td><td class="n">12</td></tr>
+<tr><td>host-b03 · b04</td><td>cache-b03 · b04</td><td><div class="bar sm" style="width:90px;display:inline-flex;vertical-align:middle"><i style="width:37%;background:#1d6cd6"></i></div> <span class="mono">37%</span></td><td class="n">19</td></tr>
+</tbody></table></div>
+<div style="padding:8px 12px 10px;font-size:12px">共享备份池 <b>dr-backup-01</b> · <span class="mono">22.4 / 48 TiB</span></div>
+</section>
+</div>
+
+<section class="card" id="storage">
+<div class="ch">虚拟机存储<span class="sub" style="font-weight:400">优先提示同类型；NFS 不能作为目标</span></div>
+<div class="box"><table class="tbl"><thead><tr><th>源站存储池</th><th>类型</th><th></th><th>目标站存储池</th><th>类型</th><th>检查</th><th class="n">涉及虚拟机</th></tr></thead><tbody>
+<tr><td>vm-pool-ssd</td><td>Fulmar</td><td style="color:#6b7488">→</td><td>dr-pool-ssd</td><td>Fulmar</td><td><span class="pill ok">✓ 同类型</span></td><td class="n">32</td></tr>
+<tr><td>vm-pool-hdd</td><td>Fulmar</td><td style="color:#6b7488">→</td><td>dr-petrel-01</td><td>Petrel 3 副本</td><td><span class="pill warn">类型不同 · 允许</span></td><td class="n">6</td></tr>
+<tr style="background:#fff7f7"><td>vm-pool-nvme</td><td>Fulmar</td><td style="color:#6b7488">→</td><td>dr-nfs-01</td><td>NFS</td><td><span class="pill err">✕ NFS 不能作为目标</span></td><td class="n">0</td></tr>
+<tr><td>vm-pool-petrel</td><td>Petrel</td><td style="color:#6b7488">→</td><td>dr-petrel-01</td><td>Petrel 3 副本</td><td><span class="pill ok">✓ 同类型</span></td><td class="n">4</td></tr>
+</tbody></table></div>
+</section>
+
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,480px),1fr));gap:12px">
+<section class="card">
+<div class="ch">业务网络 · 演练网络</div>
+<div class="box"><table class="tbl"><thead><tr><th>源站网络</th><th>接管 / 计划切换</th><th>演练</th></tr></thead><tbody>
+<tr><td>erp-net</td><td>dr-erp-net</td><td>drill-vlan-3901 <span class="sub">隔离 VLAN</span></td></tr>
+<tr><td>web-net</td><td>dr-web-net</td><td class="sub">默认：每次演练新建隔离交换机</td></tr>
+<tr><td>db-net</td><td>dr-db-net</td><td>drill-vlan-3901 <span class="sub">隔离 VLAN</span></td></tr>
+<tr><td>mgmt-net</td><td>dr-mgmt-net</td><td class="sub">默认</td></tr>
+</tbody></table></div>
+<div class="sub" style="padding:8px 12px 10px;line-height:1.5">默认隔离交换机没有上联口，只在单台主机内互通；演练虚拟机跨主机互访时必须映射到预先准备的隔离 VLAN。演练虚拟机不得接入业务网络。</div>
+</section>
+<section class="card" id="rewrite">
+<div class="ch">客户机网络改写<span class="sub" style="font-weight:400">经 xvirt-tools 首次启动时写入</span></div>
+<div class="box"><table class="tbl"><thead><tr><th>项</th><th>源站</th><th></th><th>目标站</th></tr></thead><tbody>
+<tr><td>子网</td><td class="mono">10.1.2.0/24</td><td style="color:#6b7488">→</td><td class="mono">10.9.2.0/24</td></tr>
+<tr><td>子网</td><td class="mono">10.1.3.0/24</td><td style="color:#6b7488">→</td><td class="mono">10.9.3.0/24</td></tr>
+<tr><td>网关</td><td class="mono">10.1.2.1 · 10.1.3.1</td><td style="color:#6b7488">→</td><td class="mono">10.9.2.1 · 10.9.3.1</td></tr>
+<tr><td>DNS</td><td class="mono">10.1.0.53</td><td style="color:#6b7488">→</td><td class="mono">10.9.0.53</td></tr>
+</tbody></table></div>
+<div style="padding:8px 12px 10px;display:flex;flex-direction:column;gap:6px;font-size:12px">
+<span>按虚拟机覆盖：<b>3 台</b>（app-01、app-02、db-01，见恢复计划“ERP 系统”）</span>
+<span style="color:#8f560b">⚠ static-01、lb-01 未装 xvirt-tools：不改写，需两站同网段或接管后手工修改</span>
+</div>
+</section>
+</div>
+
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1040}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

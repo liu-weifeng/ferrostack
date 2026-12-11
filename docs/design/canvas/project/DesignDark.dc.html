@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>设计系统 · 暗色</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#f5f6f8}
+a{color:#1d6cd6;text-decoration:none}a:hover{color:#1659b3;text-decoration:underline}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.btn{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;background:#fff;border:1px solid #dfe3ea;border-radius:6px;color:#2b3445;font:inherit;font-size:12px;white-space:nowrap}.btn.pri{background:#1d6cd6;border-color:#1d6cd6;color:#fff}.btn.dng{color:#c22f2f}
+.tab{padding:8px 12px;font:inherit;font-size:12px;color:#5b6478;background:none;border:0;border-bottom:2px solid transparent;white-space:nowrap}.tab.on{color:#1d6cd6;border-bottom-color:#1d6cd6;font-weight:600}
+.card{background:#fff;border:1px solid #dfe3ea;border-radius:6px;box-shadow:0 1px 0 rgba(20,30,50,.04),0 1px 2px rgba(20,30,50,.05)}
+.ch{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid #e9ecf1;font-size:13px;font-weight:600;color:#1c2433;flex-wrap:wrap}
+.tbl{width:100%;border-collapse:collapse;font-size:12px}.tbl th{text-align:left;font-weight:500;color:#5b6478;background:#fafbfc;padding:6px 10px;border-bottom:1px solid #dfe3ea;white-space:nowrap}.tbl td{padding:6px 10px;border-bottom:1px solid #e9ecf1;color:#2b3445;white-space:nowrap}.tbl .n{text-align:right;font-variant-numeric:tabular-nums}
+.pill{display:inline-flex;align-items:center;gap:4px;padding:1px 7px;border-radius:9px;font-size:11px;font-weight:500;white-space:nowrap}.ok{background:#e3f5ec;color:#137a52}.warn{background:#fcf1de;color:#8f560b}.err{background:#fbe6e6;color:#b42828}.mut{background:#eef0f4;color:#5b6478}.inf{background:#e6f0fb;color:#1659b3}
+.bar{display:flex;height:16px;border-radius:4px;overflow:hidden;gap:1px;background:#e9ecf1}.bar>i{display:block;height:100%}.bar.sm{height:8px;border-radius:2px}
+.h-swap{background:repeating-linear-gradient(135deg,#f47230 0 3px,#fde3d3 3px 6px)}.h-unt{background:repeating-linear-gradient(135deg,#b3bac8 0 2px,#f1f3f6 2px 5px)}.h-thin{background:repeating-linear-gradient(135deg,#8a93a6 0 2px,#e9ecf1 2px 5px)}.h-gap{background:repeating-linear-gradient(135deg,#d93a3a 0 2px,#fbe6e6 2px 5px)}.h-bmp{background:repeating-linear-gradient(-45deg,#d98b1d 0 2px,#fcf1de 2px 5px)}.h-hf{background:repeating-linear-gradient(135deg,#3d68ad 0 2px,#c9d8ef 2px 5px)}.h-win{background:repeating-linear-gradient(90deg,#7fa8e0 0 2px,#e6f0fb 2px 4px)}.h-nd{background:repeating-linear-gradient(90deg,#dfe3ea 0 4px,#f5f6f8 4px 8px)}
+.kpi{display:flex;flex-direction:column;gap:2px;padding:10px 12px;background:#fff;border:1px solid #dfe3ea;border-radius:6px;min-width:0}.kpi .k{font-size:11px;color:#5b6478}.kpi .v{font-size:18px;font-weight:600;color:#1c2433;font-family:'JetBrains Mono',monospace}.kpi .s{font-size:11px;color:#6b7488}
+.lg{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:#5b6478;white-space:nowrap}.lg i{width:10px;height:10px;border-radius:2px;display:inline-block;flex:none}
+.sw{display:flex;flex-direction:column;gap:3px;font-size:11.5px;color:#2b3445;min-width:0}.sw>div{height:40px;border-radius:6px;border:1px solid rgba(20,30,50,.08)}.sw span{color:#6b7488;font-family:'JetBrains Mono',monospace;font-size:11px}
+.sec{font-size:11px;letter-spacing:.08em;color:#6b7488;font-weight:600;margin:0 0 10px}
+</style>
+</helmet>
+<div style="min-height:100vh;box-sizing:border-box;padding:40px clamp(16px,4vw,56px);font-family:Inter,'Noto Sans SC',sans-serif;color:#e6ebf5;font-size:12.5px;background:#0e1220;display:flex;flex-direction:column;gap:18px">
+<h1 style="margin:0;font-size:28px;font-weight:700">暗色主题</h1>
+<p style="margin:0;color:#99a3bd;font-size:13px;max-width:760px">与亮色同一套名字与分段，只换取值。中性色、状态色取自 xvirt-client 的 <span class="mono">[data-theme="dark"]</span>；数据语义色为本系统新增，深色底上重新校验过对比度。</p>
+<section style="padding:16px;border-radius:6px;background:#161b2c;border:1px solid #232a40;color:#e6ebf5">
+<p class="sec" style="color:#99a3bd">08 · 暗色主题（data-theme="dark"，沿用 styles.css 的暗色 tokens）</p>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,560px),1fr));gap:22px">
+<div><div style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px"><div class="sw" style="color:#d6dceb"><div style="background:#0e1220;border-color:rgba(255,255,255,.08)"></div>bg<span style="color:#99a3bd">#0e1220</span></div><div class="sw" style="color:#d6dceb"><div style="background:#161b2c;border-color:rgba(255,255,255,.08)"></div>bg-elev<span style="color:#99a3bd">#161b2c</span></div><div class="sw" style="color:#d6dceb"><div style="background:#131829;border-color:rgba(255,255,255,.08)"></div>bg-soft<span style="color:#99a3bd">#131829</span></div><div class="sw" style="color:#d6dceb"><div style="background:#1c2c4d;border-color:rgba(255,255,255,.08)"></div>row-sel<span style="color:#99a3bd">#1c2c4d</span></div><div class="sw" style="color:#d6dceb"><div style="background:#232a40;border-color:rgba(255,255,255,.08)"></div>bd<span style="color:#99a3bd">#232a40</span></div><div class="sw" style="color:#d6dceb"><div style="background:#303a58;border-color:rgba(255,255,255,.08)"></div>bd-strong<span style="color:#99a3bd">#303a58</span></div><div class="sw" style="color:#d6dceb"><div style="background:#e6ebf5;border-color:rgba(255,255,255,.08)"></div>fg<span style="color:#99a3bd">#e6ebf5</span></div><div class="sw" style="color:#d6dceb"><div style="background:#d6dceb;border-color:rgba(255,255,255,.08)"></div>fg-1<span style="color:#99a3bd">#d6dceb</span></div><div class="sw" style="color:#d6dceb"><div style="background:#99a3bd;border-color:rgba(255,255,255,.08)"></div>fg-2 / muted<span style="color:#99a3bd">#99a3bd</span></div><div class="sw" style="color:#d6dceb"><div style="background:#5aa1ee;border-color:rgba(255,255,255,.08)"></div>accent 文字<span style="color:#99a3bd">#5aa1ee</span></div><div class="sw" style="color:#d6dceb"><div style="background:#2a73cc;border-color:rgba(255,255,255,.08)"></div>accent 填充<span style="color:#99a3bd">#2a73cc</span></div><div class="sw" style="color:#d6dceb"><div style="background:#7ab6f3;border-color:rgba(255,255,255,.08)"></div>accent-hover<span style="color:#99a3bd">#7ab6f3</span></div></div>
+<div style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-top:10px"><div class="sw" style="color:#d6dceb"><div style="background:#3dcb91;border-color:rgba(255,255,255,.08)"></div>ok<span style="color:#99a3bd">#3dcb91</span></div><div class="sw" style="color:#d6dceb"><div style="background:#f0a847;border-color:rgba(255,255,255,.08)"></div>warn<span style="color:#99a3bd">#f0a847</span></div><div class="sw" style="color:#d6dceb"><div style="background:#ed5d5d;border-color:rgba(255,255,255,.08)"></div>err<span style="color:#99a3bd">#ed5d5d</span></div><div class="sw" style="color:#d6dceb"><div style="background:#15301f;border-color:rgba(255,255,255,.08)"></div>ok-soft<span style="color:#99a3bd">#15301f</span></div><div class="sw" style="color:#d6dceb"><div style="background:#322312;border-color:rgba(255,255,255,.08)"></div>warn-soft<span style="color:#99a3bd">#322312</span></div><div class="sw" style="color:#d6dceb"><div style="background:#321414;border-color:rgba(255,255,255,.08)"></div>err-soft<span style="color:#99a3bd">#321414</span></div></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><span style="display:inline-flex;align-items:center;height:28px;padding:0 10px;border-radius:6px;background:#2a73cc;color:#fff;font-size:12px">主按钮 4.8:1</span><span style="display:inline-flex;align-items:center;height:28px;padding:0 10px;border-radius:6px;background:#161b2c;border:1px solid #232a40;color:#d6dceb;font-size:12px">次按钮</span><span class="pill" style="background:#15301f;color:#3dcb91">● 已保护</span><span class="pill" style="background:#322312;color:#f0a847">▲ RPO 超限</span><span class="pill" style="background:#321414;color:#ed5d5d">● 预留不足</span><span class="pill" style="background:#1c2c4d;color:#5aa1ee">◐ 重建中</span></div></div>
+<div style="display:flex;flex-direction:column;gap:12px;font-size:12px">
+<div>MemoryBar（深色底上整体提亮，空闲变成“空”的暗段）<div class="bar" style="height:18px;margin-top:6px;background:#1d2336"><i style="width:5%;background:#3b4f78"></i><i style="width:6%;background:#4a679c"></i><i style="width:11%;background:#5a83c4"></i><i style="width:52%;background:#7aa6e6"></i><i style="width:10%;background:#b2cdf2"></i><i style="width:16%;background:#2a3350"></i></div></div>
+<div>HeatStrip（热 = 最亮，很冷 = 最暗，顺序不变）<div class="bar" style="height:18px;margin-top:6px;background:#1d2336"><i style="width:31%;background:#ff7a4d"></i><i style="width:21%;background:#d9572a"></i><i style="width:24%;background:#a8441f"></i><i style="width:16%;background:#6b2e17"></i><i style="width:8%;background:#4a526b"></i></div></div>
+<div>CDP 区间<div style="display:flex;height:14px;margin-top:6px;gap:2px"><i style="flex:3;background:#2a73cc"></i><i style="flex:1;background:#22365a"></i><i style="flex:.3;background:#9cc7f7"></i><i style="flex:1;background:#22365a"></i><i style="flex:2;background:repeating-linear-gradient(135deg,#6b7693 0 2px,#1d2336 2px 5px)"></i><i style="flex:1;background:repeating-linear-gradient(135deg,#ed5d5d 0 2px,#321414 2px 5px)"></i></div><span style="color:#99a3bd">任意点 · 离散 · 微调窗口（变为最亮）· 已精简 · 缺口</span></div>
+<p style="margin:0;color:#99a3bd;line-height:1.6">规则：accent 作文字用 #5aa1ee，作填充用 #2a73cc（白字 4.8:1；原 #5aa1ee 填充只有 2.6:1）。小字统一 fg-2 #99a3bd（6.8:1）。所有页面的暗色版在画布“暗色”页。</p>
+</div></div>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":560}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

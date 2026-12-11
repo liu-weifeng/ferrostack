@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<title>虚拟机数据保护 CDP（暗色）</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0e1220}
+a{color:#5aa1ee;text-decoration:none}a:hover{color:#7ab6f3;text-decoration:underline}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.btn{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;background:#161b2c;border:1px solid #232a40;border-radius:6px;color:#d6dceb;font:inherit;font-size:12px;white-space:nowrap}.btn.pri{background:#2a73cc;border-color:#2a73cc;color:#ffffff}.btn.dng{color:#ed5d5d}
+.tab{padding:8px 12px;font:inherit;font-size:12px;color:#99a3bd;background:none;border:0;border-bottom:2px solid transparent;white-space:nowrap}.tab.on{color:#5aa1ee;border-bottom-color:#2a73cc;font-weight:600}
+.card{background:#161b2c;border:1px solid #232a40;border-radius:6px;box-shadow:0 1px 0 rgba(0,0,0,.16),0 1px 2px rgba(0,0,0,.20)}
+.ch{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid #1d2336;font-size:13px;font-weight:600;color:#e6ebf5;flex-wrap:wrap}
+.tbl{width:100%;border-collapse:collapse;font-size:12px}.tbl th{text-align:left;font-weight:500;color:#99a3bd;background:#131829;padding:6px 10px;border-bottom:1px solid #232a40;white-space:nowrap}.tbl td{padding:6px 10px;border-bottom:1px solid #1d2336;color:#d6dceb;white-space:nowrap}.tbl .n{text-align:right;font-variant-numeric:tabular-nums}
+.pill{display:inline-flex;align-items:center;gap:4px;padding:1px 7px;border-radius:9px;font-size:11px;font-weight:500;white-space:nowrap}.ok{background:#15301f;color:#3dcb91}.warn{background:#322312;color:#f0a847}.err{background:#321414;color:#ed5d5d}.mut{background:#1d2336;color:#99a3bd}.inf{background:#1c2c4d;color:#7ab6f3}
+.bar{display:flex;height:16px;border-radius:4px;overflow:hidden;gap:1px;background:#1d2336}.bar>i{display:block;height:100%}.bar.sm{height:8px;border-radius:2px}
+.h-swap{background:repeating-linear-gradient(135deg,#e76624 0 3px,#3a2016 3px 6px)}.h-unt{background:repeating-linear-gradient(135deg,#4a526b 0 2px,#222a40 2px 5px)}.h-thin{background:repeating-linear-gradient(135deg,#6b7693 0 2px,#1d2336 2px 5px)}.h-gap{background:repeating-linear-gradient(135deg,#d93a3a 0 2px,#321414 2px 5px)}.h-bmp{background:repeating-linear-gradient(-45deg,#d98b1d 0 2px,#322312 2px 5px)}.h-hf{background:repeating-linear-gradient(135deg,#5a83c4 0 2px,#26314d 2px 5px)}.h-win{background:repeating-linear-gradient(90deg,#7fa8e0 0 2px,#1c2c4d 2px 4px)}.h-nd{background:repeating-linear-gradient(90deg,#232a40 0 4px,#0e1220 4px 8px)}
+.kpi{display:flex;flex-direction:column;gap:2px;padding:10px 12px;background:#161b2c;border:1px solid #232a40;border-radius:6px;min-width:0}.kpi .k{font-size:11px;color:#99a3bd}.kpi .v{font-size:18px;font-weight:600;color:#e6ebf5;font-family:'JetBrains Mono',monospace}.kpi .s{font-size:11px;color:#8f99b3}
+.lg{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:#99a3bd;white-space:nowrap}.lg i{width:10px;height:10px;border-radius:2px;display:inline-block;flex:none}
+.sw{display:flex;flex-direction:column;gap:3px;font-size:11.5px;color:#d6dceb;min-width:0}.sw>div{height:40px;border-radius:6px;border:1px solid rgba(0,0,0,.32)}.sw span{color:#8f99b3;font-family:'JetBrains Mono',monospace;font-size:11px}
+.sec{font-size:11px;letter-spacing:.08em;color:#8f99b3;font-weight:600;margin:0 0 10px}
+.nn{display:flex;align-items:center;gap:6px;height:28px;padding:0 10px;color:#d6dceb;font-size:12px;white-space:nowrap}.nn.on{background:#1c2c4d;color:#5aa1ee;font-weight:600;box-shadow:inset 2px 0 #2a73cc}.nn .d{width:7px;height:7px;border-radius:50%;flex:none}.nn .c{margin-left:auto;font-size:10px;color:#99a3bd;background:#1d2336;border-radius:8px;padding:0 5px}
+.box{overflow-x:auto}.sub{font-size:11.5px;color:#99a3bd}.vt{display:flex;gap:2px;flex-wrap:wrap;padding:0 8px;border-bottom:1px solid #1d2336}
+html{color-scheme:dark}input,select,textarea{background:#1a2034;color:#e6ebf5;border-color:#303a58}
+</style>
+</helmet>
+
+<div style="min-height:100vh;display:flex;flex-direction:column;font-family:Inter,'Noto Sans SC',sans-serif;color:#e6ebf5;font-size:12.5px;background:#0e1220">
+<header style="min-height:44px;display:flex;align-items:center;gap:12px;padding:0 12px;background:#161b2c;border-bottom:1px solid #232a40;flex-wrap:wrap">
+<div style="display:flex;align-items:center;gap:8px;font-weight:600;font-size:13px;padding-right:12px;border-right:1px solid #232a40;height:44px"><span style="width:22px;height:22px;border-radius:5px;background:#2a73cc;color:#ffffff;display:grid;place-items:center;font-size:10px;font-weight:700">XV</span>xvirt<span style="color:#8f99b3;font-weight:400;font-size:11.5px">管理中心</span></div>
+<div style="flex:1;font-size:11.5px;color:#99a3bd;min-width:200px">DC-1 <span style="color:#4a526b">/</span> 生产-A <span style="color:#4a526b">/</span> host-03 <span style="color:#4a526b">/</span> <b style="color:#d6dceb;font-weight:500">web-01</b></div>
+<a href="Backup-dark.dc.html" class="btn">数据保护总览</a>
+</header>
+<main style="flex:1;min-width:0;display:flex;flex-direction:column">
+<div style="background:#161b2c;border-bottom:1px solid #232a40;padding:10px 16px 0">
+<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+<span style="width:32px;height:32px;border-radius:7px;background:#1c2c4d;color:#5aa1ee;display:grid;place-items:center;font-weight:700;font-size:12px">VM</span>
+<div style="flex:1;min-width:200px"><div style="font-size:10.5px;color:#8f99b3;letter-spacing:.06em">虚拟机 · 运行中 · 2 块盘</div><h1 style="margin:0;font-size:16px;font-weight:600">web-01</h1></div>
+<button class="btn">立即备份</button><button class="btn">保护设置</button>
+</div>
+<nav style="display:flex;margin-top:8px;overflow-x:auto"><button class="tab">摘要</button><button class="tab">监控</button><a href="MemVm-dark.dc.html" class="tab" style="text-decoration:none">内存</a><button class="tab on">数据保护</button><button class="tab">快照</button><button class="tab">配置</button></nav>
+</div>
+<div style="padding:14px 16px 28px;display:flex;flex-direction:column;gap:12px;max-width:1360px;width:100%;box-sizing:border-box">
+
+<div class="card" style="padding:10px 14px;display:flex;flex-direction:column;gap:6px">
+<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;font-size:13px"><span class="pill ok">● CDP 运行中</span><span>备份池最新 <b class="mono">14:34:42</b>（滞后 38 s）</span><span style="color:#4a526b">·</span><span>每晚 02:00 备份</span><span style="color:#4a526b">·</span><span>SRM：web-front（A → B）</span></div>
+<div class="sub">任意点：最近 24 小时 · 每小时 7 天 · 每天 30 天 · 每周 12 周 · 待合并日志 6.2 GiB</div>
+</div>
+
+<section class="card">
+<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 12px;border-bottom:1px solid #1d2336">
+<span class="sub">范围</span>
+<span style="display:flex;border:1px solid #232a40;border-radius:6px;overflow:hidden"><button class="btn" style="border:0;border-radius:0;height:26px">30 天</button><button class="btn" style="border:0;border-left:1px solid #232a40;border-radius:0;height:26px;background:#1c2c4d;color:#5aa1ee">7 天</button><button class="btn" style="border:0;border-left:1px solid #232a40;border-radius:0;height:26px">1 天</button><button class="btn" style="border:0;border-left:1px solid #232a40;border-radius:0;height:26px">1 小时</button><button class="btn" style="border:0;border-left:1px solid #232a40;border-radius:0;height:26px">自定义</button></span>
+<label class="sub" style="display:flex;align-items:center;gap:6px">定位<input value="09:12:44.3" aria-label="按日期时间定位" class="mono" style="height:26px;width:130px;border:1px solid #232a40;border-radius:6px;padding:0 8px;font-size:12px"></label><button class="btn">跳到</button>
+<button class="btn" aria-label="上一个点">◀ 上一个点</button><button class="btn" aria-label="下一个点">下一个点 ▶</button>
+<span style="margin-left:auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap" class="sub">吸附
+<label><input type="radio" name="snap" checked> 空闲间隙</label><label><input type="radio" name="snap"> 精确</label><label><input type="radio" name="snap"> 同步点</label><label><input type="radio" name="snap"> 应用一致点</label></span>
+</div>
+<div style="padding:24px 12px 10px;display:grid;grid-template-columns:150px minmax(0,1fr) 120px;row-gap:8px;column-gap:10px;align-items:center">
+<span class="sub">写入</span>
+<div style="display:flex;align-items:flex-end;gap:1px;height:30px"><sc-for list="{{ dens }}" as="d" hint-placeholder-count="84"><i style="{{ d }}"></i></sc-for></div><span></span>
+<span class="sub">点</span>
+<div style="position:relative;height:22px">
+<span style="position:absolute;left:96.8%;top:-16px;transform:translateX(-50%);font-size:10.5px;background:#d98b1d;color:#ffffff;border-radius:3px;padding:0 4px;white-space:nowrap;z-index:3">已选 09:12:44</span><i style="position:absolute;left:96.8%;top:-4px;bottom:-4px;width:2px;background:#d98b1d;z-index:2"></i><sc-for list="{{ pts }}" as="p" hint-placeholder-count="12"><span style="{{ p.style }}" title="{{ p.tip }}">{{ p.g }}</span></sc-for>
+</div><span></span>
+<span style="font-size:12px;line-height:1.3">缓存池<br><span class="sub">host-03 · 本地 NVMe</span></span>
+<div style="position:relative;height:16px;background:#0e1220;border-radius:2px"><i style="position:absolute;left:96.8%;top:-4px;bottom:-4px;width:2px;background:#d98b1d;z-index:2"></i><i style="position:absolute;left:86%;width:14%;top:0;bottom:0;background:#2a73cc;border-radius:2px"></i></div>
+<span class="sub">24 h 内任意点</span>
+<span style="font-size:12px;line-height:1.3">备份池<br><span class="sub">backup-01</span></span>
+<div style="position:relative;height:16px;background:#0e1220;border-radius:2px">
+<i style="position:absolute;left:0;width:48%;top:0;bottom:0;background:#22365a"></i>
+<i style="position:absolute;left:6%;width:.8%;top:0;bottom:0;background:#9cc7f7"></i><i style="position:absolute;left:20.2%;width:.8%;top:0;bottom:0;background:#9cc7f7"></i><i style="position:absolute;left:34.4%;width:.8%;top:0;bottom:0;background:#9cc7f7"></i>
+<i class="h-thin" style="position:absolute;left:48%;width:14%;top:0;bottom:0"></i>
+<i style="position:absolute;left:62%;width:37.6%;top:0;bottom:0;background:#2a73cc"></i>
+<i style="position:absolute;left:96.8%;top:-4px;bottom:-4px;width:2px;background:#d98b1d;z-index:2"></i><i style="position:absolute;left:73%;top:-4px;bottom:-4px;width:2px;background:#d6dceb"></i>
+</div>
+<span class="sub">最新 14:34:42</span>
+<span></span>
+<div style="position:relative;height:16px" class="mono"><sc-for list="{{ ticks }}" as="t" hint-placeholder-count="8"><span style="{{ t.style }}">{{ t.l }}</span></sc-for></div>
+<span class="sub" style="color:#f0a847">滞后 38 s · 412 MiB</span>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:6px 16px;padding:8px 12px 12px;border-top:1px solid #1d2336">
+<span class="lg"><i style="background:#2a73cc"></i>任意点</span><span class="lg"><i style="background:#9cc7f7"></i>微调窗口</span><span class="lg"><i class="h-thin"></i>已精简（段内不可选）</span><span class="lg"><i style="background:#22365a"></i>离散</span><span class="lg"><i style="background:#d6dceb;width:2px"></i>分界 · 12-09 扩盘 vdb</span>
+<span class="lg">● 全量</span><span class="lg">◆ 备份</span><span class="lg">◈ CDP 合并</span><span class="lg">◇ 段末待合并</span><span class="lg">★ 命名点</span><span class="sub" style="margin-left:auto">滚轮缩放 · 拖动平移 · ←/→ 上一个/下一个点 · Alt 拖动对比两点文件</span>
+</div>
+</section>
+
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:12px">
+<section class="card">
+<div class="ch">选点面板</div>
+<table class="tbl"><tbody>
+<tr><td style="color:#99a3bd;width:90px">已选</td><td class="mono" style="font-size:13px;font-weight:600">2026-12-11 09:12:44.318</td></tr>
+<tr><td style="color:#99a3bd">实际</td><td><span class="mono">vda #8812340 / vdb #3301871</span><br><span class="sub">吸附到空闲间隙（前 3.2 s 无写）</span></td></tr>
+<tr><td style="color:#99a3bd">类型</td><td>任意点区间内 · 崩溃一致</td></tr>
+<tr><td style="color:#99a3bd">整机</td><td><span class="pill warn">非共同同步点</span> <span class="sub">整机恢复将使用 09:12:40（前 4.3 s）</span></td></tr>
+<tr><td style="color:#99a3bd">位置</td><td style="white-space:normal"><label><input type="radio" name="loc" checked> 备份池 backup-01</label>　<label><input type="radio" name="loc"> 缓存池 · 仅 host-03</label></td></tr>
+<tr><td style="color:#99a3bd">浏览状态</td><td><span class="pill mut">未浏览</span></td></tr>
+</tbody></table>
+<div style="display:flex;gap:6px;flex-wrap:wrap;padding:12px"><a href="FileBrowser-dark.dc.html" class="btn pri">浏览文件</a><a href="Restore-dark.dc.html" class="btn">恢复虚拟机 ▾</a><button class="btn">命名此点</button></div>
+<div style="margin:0 12px 12px;padding:10px 12px;border-radius:6px;background:#322312;border:1px solid #6b4a1a;font-size:12px;line-height:1.5"><b>⚠ 异地复制的影响：</b>web-01 属于保护组 web-front。恢复到原虚拟机后，站点 B 将以基点 09:12:40 重建传输，期间实际 RPO 约超限 5 分钟。</div>
+</section>
+<section class="card">
+<div class="ch">点列表<span class="sub" style="font-weight:400">倒序</span><span style="margin-left:auto;display:flex;gap:6px"><button class="btn">类型 ▾</button><button class="btn">状态 ▾</button><button class="btn">一致性 ▾</button></span></div>
+<div class="box"><table class="tbl"><thead><tr><th>时间</th><th></th><th>来源</th><th>位置</th><th class="n">大小</th></tr></thead><tbody>
+<tr><td class="mono">12-11 14:00</td><td style="color:#2a73cc">◆</td><td>每小时</td><td>✓ 缓存 ✓ 备份</td><td class="n mono">—</td></tr>
+<tr style="background:#241c10"><td class="mono">12-11 09:12:40</td><td style="color:#2a73cc">·</td><td>同步点 · 整机</td><td>✓ 缓存 ✓ 备份</td><td class="n mono">—</td></tr>
+<tr><td class="mono">12-11 02:00</td><td style="color:#2a73cc">◆<span style="font-size:9px;font-weight:700;color:#ffffff;background:#1ea672;border-radius:3px;padding:0 2px;margin-left:2px">A</span></td><td>每晚</td><td>✓ 缓存 ✓ 备份</td><td class="n mono">1.2 GiB</td></tr>
+<tr><td class="mono">12-10 04:00</td><td style="color:#2a73cc">◈</td><td>CDP 合并 · 412 个日志</td><td>✓ 备份</td><td class="n mono">0.9 GiB</td></tr>
+<tr><td class="mono">12-10 05:00</td><td style="color:#99a3bd">◇</td><td>每小时档 · 待合并</td><td>✓ 备份</td><td class="n mono">—</td></tr>
+<tr><td class="mono">12-09 11:20</td><td style="color:#d6dceb">│</td><td>分界 · 扩盘 vdb 40→80 GiB</td><td></td><td class="n mono"></td></tr>
+<tr><td class="mono">12-08 10:15</td><td style="color:#d98b1d">★</td><td>升级前</td><td>✓ 备份</td><td class="n mono">2.4 GiB</td></tr>
+<tr><td class="mono">12-04 02:00</td><td style="color:#3a4560">●</td><td>全量 · 开启 CDP</td><td>✓ 备份</td><td class="n mono">18.6 GiB</td></tr>
+</tbody></table></div>
+<div style="display:flex;gap:6px;padding:10px 12px"><button class="btn">立即备份</button><button class="btn dng">删除所选</button><span class="sub" style="margin-left:auto;align-self:center">◇ 与已精简日志不单独删除</span></div>
+</section>
+</div>
+
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const w = [2,1,1,3,6,4,2,1,1,1,2,3,2,1,1,2,5,7,6,3,2,1,1,1,1,2,2,3,2,1,1,1,2,4,6,4,3,2,1,2,3,2,1,1,1,2,3,2,2,1,1,2,4,7,8,5,3,2,1,2,3,3,4,6,8,9,7,4,3,2,3,4,6,5,4,3,4,6,8,7,5,4,3,4];
+    const dens = w.map((v) => 'display:block;flex:1;height:' + (v * 11) + '%;background:#6b7693;border-radius:1px 1px 0 0');
+    const P = (l, g, c, tip) => ({ g, tip, style: 'position:absolute;left:' + l + '%;top:0;transform:translateX(-50%);font-size:15px;line-height:22px;color:' + c });
+    const pts = [P(0.4,'●','#e6ebf5','全量 RAW 点 12-04'),P(3,'★','#d98b1d','命名点 升级前'),P(6.4,'◆','#2a73cc','每晚 02:00 · 应用一致'),P(20.6,'◈','#2a73cc','CDP 合并'),P(34.8,'◈','#2a73cc','CDP 合并'),P(48,'◆','#2a73cc','备份'),P(50.4,'◇','#99a3bd','段末待合并'),P(52.8,'◇','#99a3bd','段末待合并'),P(55.2,'◇','#99a3bd','段末待合并'),P(57.6,'◇','#99a3bd','段末待合并'),P(60,'◇','#99a3bd','段末待合并'),P(92.6,'◆','#2a73cc','每晚 02:00 · 应用一致')];
+    const T = (l, t) => ({ l: t, style: 'position:absolute;left:' + l + '%;transform:translateX(-50%);font-size:10.5px;color:#8f99b3;white-space:nowrap' });
+    const ticks = [T(2,'12-04'),T(16,'12-05'),T(30,'12-06'),T(44,'12-07'),T(58,'12-08'),T(72,'12-09'),T(86,'12-10'),T(97,'12-11 14:35')];
+    return { dens, pts, ticks };
+  }
+}
+</script>
+</body>
+</html>

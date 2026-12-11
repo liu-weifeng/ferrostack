@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<title>保护组详情（暗色）</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0e1220}
+a{color:#5aa1ee;text-decoration:none}a:hover{color:#7ab6f3;text-decoration:underline}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.btn{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;background:#161b2c;border:1px solid #232a40;border-radius:6px;color:#d6dceb;font:inherit;font-size:12px;white-space:nowrap}.btn.pri{background:#2a73cc;border-color:#2a73cc;color:#ffffff}.btn.dng{color:#ed5d5d}
+.tab{padding:8px 12px;font:inherit;font-size:12px;color:#99a3bd;background:none;border:0;border-bottom:2px solid transparent;white-space:nowrap}.tab.on{color:#5aa1ee;border-bottom-color:#2a73cc;font-weight:600}
+.card{background:#161b2c;border:1px solid #232a40;border-radius:6px;box-shadow:0 1px 0 rgba(0,0,0,.16),0 1px 2px rgba(0,0,0,.20)}
+.ch{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid #1d2336;font-size:13px;font-weight:600;color:#e6ebf5;flex-wrap:wrap}
+.tbl{width:100%;border-collapse:collapse;font-size:12px}.tbl th{text-align:left;font-weight:500;color:#99a3bd;background:#131829;padding:6px 10px;border-bottom:1px solid #232a40;white-space:nowrap}.tbl td{padding:6px 10px;border-bottom:1px solid #1d2336;color:#d6dceb;white-space:nowrap}.tbl .n{text-align:right;font-variant-numeric:tabular-nums}
+.pill{display:inline-flex;align-items:center;gap:4px;padding:1px 7px;border-radius:9px;font-size:11px;font-weight:500;white-space:nowrap}.ok{background:#15301f;color:#3dcb91}.warn{background:#322312;color:#f0a847}.err{background:#321414;color:#ed5d5d}.mut{background:#1d2336;color:#99a3bd}.inf{background:#1c2c4d;color:#7ab6f3}
+.bar{display:flex;height:16px;border-radius:4px;overflow:hidden;gap:1px;background:#1d2336}.bar>i{display:block;height:100%}.bar.sm{height:8px;border-radius:2px}
+.h-swap{background:repeating-linear-gradient(135deg,#e76624 0 3px,#3a2016 3px 6px)}.h-unt{background:repeating-linear-gradient(135deg,#4a526b 0 2px,#222a40 2px 5px)}.h-thin{background:repeating-linear-gradient(135deg,#6b7693 0 2px,#1d2336 2px 5px)}.h-gap{background:repeating-linear-gradient(135deg,#d93a3a 0 2px,#321414 2px 5px)}.h-bmp{background:repeating-linear-gradient(-45deg,#d98b1d 0 2px,#322312 2px 5px)}.h-hf{background:repeating-linear-gradient(135deg,#5a83c4 0 2px,#26314d 2px 5px)}.h-win{background:repeating-linear-gradient(90deg,#7fa8e0 0 2px,#1c2c4d 2px 4px)}.h-nd{background:repeating-linear-gradient(90deg,#232a40 0 4px,#0e1220 4px 8px)}
+.kpi{display:flex;flex-direction:column;gap:2px;padding:10px 12px;background:#161b2c;border:1px solid #232a40;border-radius:6px;min-width:0}.kpi .k{font-size:11px;color:#99a3bd}.kpi .v{font-size:18px;font-weight:600;color:#e6ebf5;font-family:'JetBrains Mono',monospace}.kpi .s{font-size:11px;color:#8f99b3}
+.lg{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:#99a3bd;white-space:nowrap}.lg i{width:10px;height:10px;border-radius:2px;display:inline-block;flex:none}
+.sw{display:flex;flex-direction:column;gap:3px;font-size:11.5px;color:#d6dceb;min-width:0}.sw>div{height:40px;border-radius:6px;border:1px solid rgba(0,0,0,.32)}.sw span{color:#8f99b3;font-family:'JetBrains Mono',monospace;font-size:11px}
+.sec{font-size:11px;letter-spacing:.08em;color:#8f99b3;font-weight:600;margin:0 0 10px}
+.nn{display:flex;align-items:center;gap:6px;height:28px;padding:0 10px;color:#d6dceb;font-size:12px;white-space:nowrap}.nn.on{background:#1c2c4d;color:#5aa1ee;font-weight:600;box-shadow:inset 2px 0 #2a73cc}.nn .d{width:7px;height:7px;border-radius:50%;flex:none}.nn .c{margin-left:auto;font-size:10px;color:#99a3bd;background:#1d2336;border-radius:8px;padding:0 5px}
+.box{overflow-x:auto}.sub{font-size:11.5px;color:#99a3bd}.vt{display:flex;gap:2px;flex-wrap:wrap;padding:0 8px;border-bottom:1px solid #1d2336}
+html{color-scheme:dark}input,select,textarea{background:#1a2034;color:#e6ebf5;border-color:#303a58}
+</style>
+</helmet>
+
+<div style="min-height:100vh;display:flex;flex-direction:column;font-family:Inter,'Noto Sans SC',sans-serif;color:#e6ebf5;font-size:12.5px;background:#0e1220">
+<header style="min-height:44px;display:flex;align-items:center;gap:12px;padding:0 12px;background:#161b2c;border-bottom:1px solid #232a40;flex-wrap:wrap">
+<div style="display:flex;align-items:center;gap:8px;font-weight:600;font-size:13px;padding-right:12px;border-right:1px solid #232a40;height:44px"><span style="width:22px;height:22px;border-radius:5px;background:#3a4560;color:#ffffff;display:grid;place-items:center;font-size:10px;font-weight:700">SR</span>SRM<span style="color:#8f99b3;font-weight:400;font-size:11.5px">容灾管理</span></div>
+<div style="flex:1;font-size:11.5px;color:#99a3bd;min-width:200px"><a href="Srm-dark.dc.html">保护组</a> <span style="color:#4a526b">/</span> <b style="color:#d6dceb;font-weight:500">web-front</b></div>
+<button class="btn">预检</button><button class="btn">编辑</button><button class="btn">添加虚拟机</button>
+</header>
+<main style="flex:1;padding:14px 16px 28px;display:flex;flex-direction:column;gap:12px;box-sizing:border-box;max-width:1440px;width:100%">
+
+<section class="card" style="padding:12px 14px;display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+<h1 style="margin:0;font-size:16px;font-weight:600">web-front</h1>
+<span class="pill inf">◐ 重建中 1 台</span><span class="pill ok">19 台已保护</span>
+<span class="sub" style="margin-left:auto">预检 14:30 通过 · 初始同步 已完成（11-02）</span>
+</div>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px">
+<div class="kpi"><span class="k">方向</span><span class="v" style="font-size:15px">站点 A → B</span></div>
+<div class="kpi"><span class="k">同步模式</span><span class="v" style="font-size:15px">实时</span><span class="s">超限时降为 IO 日志</span></div>
+<div class="kpi"><span class="k">目标 RPO</span><span class="v" style="font-size:15px">30 s</span><span class="s">最大实际 22 s（重建中不计）</span></div>
+<div class="kpi"><span class="k">远端保留</span><span class="v" style="font-size:15px">7 天</span><span class="s">每小时 · 每天</span></div>
+<div class="kpi"><span class="k">预置副本盘</span><span class="v" style="font-size:15px">开启</span><span class="s">dr-pool-ssd</span></div>
+<div class="kpi"><span class="k">仲裁</span><span class="v" style="font-size:15px;color:#8f99b3">未启用</span><span class="s">接管需人工签认</span></div>
+</div>
+</section>
+
+<section class="card">
+<div class="ch">成员<span class="sub" style="font-weight:400">20 台 · 有问题的在前 · 点一行看详情</span><span style="margin-left:auto;display:flex;gap:6px"><button class="btn">状态 ▾</button><button class="btn">复制模式 ▾</button></span></div>
+<div class="box"><table class="tbl"><thead><tr><th>虚拟机</th><th>写入权</th><th>采集</th><th>复制模式</th><th class="n">实际滞后</th><th>接收主机</th><th>目标最新 · 接收主机</th><th>目标最新 · 共享池</th><th>状态</th></tr></thead><tbody>
+<sc-for list="{{ rows }}" as="r" hint-placeholder-count="7"><tr style="{{ r.rowStyle }}" onClick="{{ r.pick }}"><td><button style="border:0;background:none;padding:0;font:inherit;color:#5aa1ee;cursor:pointer">{{ r.vm }}</button></td><td class="mono">{{ r.wr }}</td><td><span class="{{ r.capCls }}">{{ r.cap }}</span></td><td>{{ r.mode }}</td><td class="n mono">{{ r.lag }}</td><td>{{ r.rh }}</td><td class="mono">{{ r.t1 }}</td><td class="mono">{{ r.t2 }}</td><td><span class="{{ r.stCls }}">{{ r.st }}</span></td></tr></sc-for>
+<tr><td class="sub" colspan="9">另 13 台 · 实时 · 已保护 · 滞后 ≤ 0.8 s　<a href="#">展开</a></td></tr>
+</tbody></table></div>
+</section>
+
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:12px">
+<section class="card">
+<div class="ch">{{ selVm }} · 复制模式历史</div>
+<div style="padding:12px;display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;height:16px;border-radius:3px;overflow:hidden;gap:1px">
+<sc-for list="{{ modeSegs }}" as="m" hint-placeholder-count="3"><i style="{{ m.style }}" title="{{ m.tip }}"></i></sc-for>
+</div>
+<div class="mono" style="display:flex;justify-content:space-between;font-size:10.5px;color:#8f99b3"><span>12-11 00:00</span><span>06:00</span><span>12:00</span><span>14:35</span></div>
+<div style="display:flex;flex-wrap:wrap;gap:6px 14px"><span class="lg"><i style="background:#2a73cc"></i>实时</span><span class="lg"><i style="background:#7fa8e0"></i>IO 日志</span><span class="lg"><i class="h-win"></i>按窗口</span><span class="lg"><i class="h-bmp"></i>位图</span><span class="lg"><i class="h-thin"></i>重建中</span></div>
+<table class="tbl"><tbody>
+<tr><td style="color:#99a3bd;width:90px">钉住者</td><td>{{ selPin }}</td></tr>
+<tr><td style="color:#99a3bd">历史分界</td><td style="white-space:normal">{{ selBound }}</td></tr>
+</tbody></table>
+<a href="Srm-dark.dc.html" style="font-size:12px">打开两站对照时间轴 →</a>
+</div>
+</section>
+<section class="card">
+<div class="ch">传输重建记录</div>
+<sc-if value="{{ hasRebuild }}" hint-placeholder-val="{{ true }}">
+<table class="tbl"><tbody>
+<tr><td style="color:#99a3bd;width:110px">触发</td><td>恢复任务 #48213（管理中心 · 恢复到原虚拟机）</td></tr>
+<tr><td style="color:#99a3bd">R / 基点 B</td><td class="mono">09:12:40 / 09:12:40（共有同步点）</td></tr>
+<tr><td style="color:#99a3bd">差异量</td><td>无需传差异</td></tr>
+<tr><td style="color:#99a3bd">当前步骤</td><td><span class="pill inf">⑥ 追新日志 · 积压 2.1 GiB · 41%</span></td></tr>
+<tr><td style="color:#99a3bd">旧分支</td><td>09:12:40 之后 · 只读 · 保留至 12-18</td></tr>
+<tr><td style="color:#99a3bd">重建期间 RPO</td><td class="mono" style="color:#f0a847">约 5 m 12 s（目标 30 s）</td></tr>
+</tbody></table>
+<div style="display:flex;gap:6px;padding:10px 12px"><a href="RunView-dark.dc.html" class="btn">运行记录</a><button class="btn">重试重建</button></div>
+</sc-if>
+<sc-if value="{{ noRebuild }}" hint-placeholder-val="{{ false }}"><p class="sub" style="margin:0;padding:14px 12px">这台虚拟机没有传输重建记录。</p></sc-if>
+</section>
+</div>
+
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":940}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { sel: 'web-01' }; }
+  renderVals() {
+    const data = [
+      { vm: 'web-01', wr: 'A · G8', cap: '日志', capCls: 'pill ok', mode: 'IO 日志', lag: '5 m 12 s', rh: 'host-b02', t1: '09:12:40', t2: '09:12:40', st: '重建中：⑥ 追新日志 积压 2.1 GiB', stCls: 'pill inf', pin: '传输重建（基点 B）', bound: '14:20 恢复到 09:12:40（G7→G8，分支 2）', segs: [['#2a73cc', 82], ['h-thin', 18]] },
+      { vm: 'cache-01', wr: 'A · G3', cap: '位图', capCls: 'pill warn', mode: '位图', lag: '—', rh: 'host-b01', t1: '13:10:02', t2: '13:10:02', st: '降级：缓存池写入慢，补齐 2.3 GiB', stCls: 'pill warn', pin: '—', bound: '无', segs: [['#2a73cc', 54], ['#7fa8e0', 20], ['h-bmp', 26]] },
+      { vm: 'api-01', wr: 'A · G5', cap: '日志', capCls: 'pill ok', mode: '按窗口', lag: '22 s', rh: 'host-b03', t1: '14:34:58', t2: '14:30:00', st: '已保护 · 回填中', stCls: 'pill ok', pin: '—', bound: '无', segs: [['#2a73cc', 60], ['h-win', 40]] },
+      { vm: 'web-02', wr: 'A · G6', cap: '日志', capCls: 'pill ok', mode: '实时', lag: '0.8 s', rh: 'host-b02', t1: '14:35:19', t2: '14:35:12', st: '已保护', stCls: 'pill ok', pin: '演练 RUN-20261211-07', bound: '无', segs: [['#2a73cc', 100]] },
+      { vm: 'web-03', wr: 'A · G6', cap: '日志', capCls: 'pill ok', mode: '实时', lag: '0.6 s', rh: 'host-b04', t1: '14:35:19', t2: '14:35:12', st: '已保护', stCls: 'pill ok', pin: '—', bound: '无', segs: [['#2a73cc', 100]] },
+      { vm: 'lb-01', wr: 'A · G2', cap: '日志', capCls: 'pill ok', mode: '实时', lag: '0.4 s', rh: 'host-b01', t1: '14:35:20', t2: '14:35:12', st: '已保护', stCls: 'pill ok', pin: '—', bound: '12-09 扩盘 vdb', segs: [['#2a73cc', 100]] },
+      { vm: 'static-01', wr: 'A · G4', cap: '日志', capCls: 'pill ok', mode: 'IO 日志', lag: '12 s', rh: 'host-b03', t1: '14:35:08', t2: '14:34:50', st: '已保护', stCls: 'pill ok', pin: '—', bound: '无', segs: [['#7fa8e0', 100]] }
+    ];
+    const sel = this.state.sel;
+    const rows = data.map((d) => Object.assign({}, d, {
+      rowStyle: 'cursor:pointer;' + (d.vm === sel ? 'background:#1c2c4d' : ''),
+      pick: () => this.setState({ sel: d.vm })
+    }));
+    const s = data.find((d) => d.vm === sel);
+    const modeSegs = s.segs.map((g) => ({
+      style: 'display:block;height:100%;width:' + g[1] + '%;' + (g[0].charAt(0) === '#' ? 'background:' + g[0] : ''),
+      tip: g[0]
+    }));
+    const hatch = { 'h-thin': 'repeating-linear-gradient(135deg,#6b7693 0 2px,#1d2336 2px 5px)', 'h-bmp': 'repeating-linear-gradient(-45deg,#d98b1d 0 2px,#322312 2px 5px)', 'h-win': 'repeating-linear-gradient(90deg,#7fa8e0 0 2px,#1c2c4d 2px 4px)' };
+    modeSegs.forEach((m, i) => { const k = s.segs[i][0]; if (hatch[k]) m.style += 'background:' + hatch[k]; });
+    return { rows, selVm: sel, modeSegs, selPin: s.pin, selBound: s.bound, hasRebuild: sel === 'web-01', noRebuild: sel !== 'web-01' };
+  }
+}
+</script>
+</body>
+</html>
