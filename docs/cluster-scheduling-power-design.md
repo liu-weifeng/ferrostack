@@ -1,6 +1,6 @@
 # 集群资源调度、节能电源管理与 CPU 兼容模式设计
 
-> 版本 v0.1（2026-12-12）· 设计稿，供评审
+> 版本 v1.0（2026-12-12）· 定稿。v1.0：跨厂商只用 `qemu64` 并固定 Intel 厂商字符串；虚拟机 CPU 改为“厂商 + 型号”选择，只能在兼容主机上启动；按测试环境实测结果修订 §4，新增 §17 实测记录；§16 待定事项全部定案
 > 范围：ferrovirt（集群配置、放置与调度引擎、规则、电源管理编排、迁移预检）、legatus（主机 CPU 信息采集、关机、唤醒代发）、lictor（QEMU `-cpu` 生成）、concilium（HA 重启放置、计划离线）、kestrel（指标）、xvirt-client（建集群向导、集群/主机配置页）
 > 关联需求：`REQ-CLU-031`（建集群时配置调度/电源/CPU 兼容模式）、`REQ-CLU-017`（CPU 兼容模式与迁移预检）、`REQ-CLU-023`（开机初始放置）、`REQ-CLU-024`（动态负载均衡）、`REQ-CLU-022`（亲和 / 反亲和规则）、`REQ-CLU-025`（节能电源管理）、`REQ-HOST-004`（维护模式）、`REQ-HOST-009`（带外电源管理）、`REQ-CLU-008`（HA 准入控制）、`REQ-CLU-015`（迁移带宽与并发）
 > 测试用例：[cluster-scheduling-test-cases.md](cluster-scheduling-test-cases.md)
@@ -23,7 +23,7 @@
 
 ### 1.1 目标
 1. **建集群时即可配置**资源调度、节能电源管理与 CPU 兼容模式（向导里一步完成），建好后可在集群配置页修改。
-2. **支持 AMD 与 Intel 主机混合组成同一集群**：虚拟机使用通用 CPU 型号（`qemu64` 或本系统提供的通用兼容级别）时可在两种厂商的主机之间在线迁移；使用主机直通或厂商专属命名型号的虚拟机只在兼容的主机之间迁移，预检给出明确原因。
+2. **支持 AMD 与 Intel 主机混合组成同一集群**：虚拟机 CPU 由“厂商 + 型号”决定，只能在兼容的主机上启动与迁入；需要跨厂商迁移的虚拟机使用通用 `qemu64`（固定 Intel 厂商字符串）；Intel 与 AMD 的命名型号、主机直通只在兼容主机之间迁移，预检给出明确原因。
 3. **资源调度**：开机初始放置与运行中动态均衡，三档自动化级别 + 五档迁移阈值，可按虚拟机覆盖；遵守亲和 / 反亲和规则、HA 准入预留、迁移并发上限。
 4. **节能电源管理**：低负载时腾空并待机主机、负载升高或容量不足时自动开机；开机方式支持 IPMI 与网络唤醒（Wake-on-LAN）；不得破坏 HA 预留、集群仲裁、分布式存储冗余。
 5. **维护模式**补齐实现，作为人工维护、调度腾空与待机的共同底座。
@@ -56,10 +56,9 @@
 
 | 分组 | 配置项 | 取值 | 默认 |
 |---|---|---|---|
-| CPU 兼容模式 | 模式 | `off` 不启用 / `vendor` 同厂商基线 / `cross_vendor` 跨厂商通用基线 | `off`（建集群时如已选中主机，按主机组合给出推荐） |
-| | 基线 | `vendor` 模式：所选厂商的命名型号（如某代 Intel 或某代 AMD）；`cross_vendor` 模式：通用兼容级别 `compat-v1` / `compat-v2` / `compat-v3` | 按现有主机算出的最高可用基线 |
-| | 厂商字符串 | 仅 `cross_vendor`：固定给虚拟机看到的 CPUID 厂商 `GenuineIntel` / `AuthenticAMD` | 集群中主机数较多的一方 |
-| | 新建虚拟机默认 CPU | “跟随集群基线” / “主机直通” | 启用基线时为“跟随集群基线” |
+| CPU 兼容模式 | 模式 | `off` 不启用 / `vendor` 同厂商基线 / `cross_vendor` 跨厂商 | `off`（建集群时如已选中主机，按主机组合给出推荐） |
+| | 基线 | `vendor` 模式：所选厂商的命名型号；`cross_vendor` 模式：固定为通用 `qemu64`（Intel 厂商字符串） | `vendor` 模式按全部主机都能运行的最新型号推荐 |
+| | 新建虚拟机默认 CPU | “跟随集群基线” / 手动选择厂商与型号 / 主机直通 | 启用基线时为“跟随集群基线” |
 | 资源调度 | 启用 | 开 / 关 | 关 |
 | | 自动化级别 | 手动 / 半自动 / 全自动 | 半自动 |
 | | 迁移阈值 | 1（最保守）～ 5（最激进） | 3 |
@@ -103,88 +102,95 @@
 ## 4. CPU 兼容模式
 
 ### 4.1 设计原则
-1. 能否在线迁移由**虚拟机本次开机时的有效 CPU 定义**和**目的主机的 CPU 能力**共同决定，与主机型号名称无关。
-2. 集群基线保证“集群里任意两台主机之间，使用基线的虚拟机都能迁移”。不使用基线的虚拟机按自己的 CPU 定义逐台判断。
-3. 宁可开机失败，不可悄悄丢特性：基线型号与通用兼容级别一律加 `enforce`，主机缺特性时 QEMU 拒绝启动并报出缺哪些特性。
+1. **虚拟机的 CPU 由“厂商 + 型号”两项决定**，创建虚拟机时选择；Intel 与 AMD 的处理方式完全相同。
+2. **虚拟机只能在兼容的主机上启动、被放置或被迁入**。兼容性由虚拟机本次开机时的**有效 CPU 定义**与主机实测的 CPU 能力比较得出，与主机型号名称（品牌字符串）无关。
+3. **跨厂商只用 `qemu64`**：需要在 Intel 与 AMD 主机之间迁移的虚拟机使用 `qemu64` 型号，并固定厂商字符串（见 4.4）。
+4. **宁可开机失败，不可悄悄丢特性**：除主机直通外，一律加 `enforce`。主机缺特性时 QEMU 拒绝启动并报出缺哪些特性；调度、迁移前就把这类主机排除。
 
-### 4.2 主机 CPU 能力采集（legatus → ferrovirt）
-legatus 主机信息补充以下字段，ferrovirt 在 `host` 表入库，主机重连或升级后刷新：
+### 4.2 主机 CPU 信息（legatus 采集，ferrovirt 入库并在界面展示）
 
-| 字段 | 来源 |
-|---|---|
-| `cpu_vendor` | `/proc/cpuinfo` 的 `vendor_id`（`GenuineIntel` / `AuthenticAMD`） |
-| `cpu_family` / `cpu_model_id` / `cpu_stepping` | CPUID |
-| `cpu_microcode` | `/proc/cpuinfo` 的 `microcode` |
-| `cpu_flags` | `/proc/cpuinfo` 的 flags；现有列开始写入 |
-| `kvm_cpu_features` | `/dev/kvm` 实际可提供给虚拟机的特性：用 QEMU 的 `query-cpu-model-expansion`（`host` 与基线型号）得到，比裸 flags 更准确 |
-| `cpu_phys_bits` | `/proc/cpuinfo` 的 address sizes |
-| `tsc_khz`、`tsc_scaling` | TSC 频率；Intel 查 VMX TSC scaling，AMD 查 `tsc_scale` |
-| `nested_virt` | `vmx` / `svm` 是否开启嵌套 |
-
-ferrovirt 据此为每台主机算出 **可支持的命名型号列表** 和 **可支持的通用兼容级别**（同样通过 `query-cpu-model-expansion` / `query-cpu-definitions` 的 `unavailable-features` 判定），供向导推荐、加入集群校验和迁移预检使用。
-
-### 4.3 三种模式
-
-| 模式 | 允许的主机 | 基线 | 适用 |
-|---|---|---|---|
-| `off` 不启用 | 任意 | 无 | 硬件完全相同的集群，或不需要在线迁移的集群 |
-| `vendor` 同厂商基线 | 只允许所选厂商，且支持基线型号全部特性 | 该厂商的命名型号（如某代服务器 CPU），按集群里最老的主机选 | 单厂商、不同代际混用，希望保留较多指令集（AVX2、AVX-512 等） |
-| `cross_vendor` 跨厂商通用基线 | AMD 与 Intel 都可，且支持所选通用级别全部特性 | 通用兼容级别（见 4.4） | **AMD 与 Intel 混合集群** |
-
-### 4.4 通用兼容级别（跨厂商）
-通用兼容级别以 QEMU 的 `qemu64` 为基础型号，叠加两家厂商都有、且 KVM 能跨厂商一致呈现的特性：
-
-| 级别 | 生成的 `-cpu`（示意） | 大致等价的指令集水平 | 说明 |
-|---|---|---|---|
-| `compat-v1` | `qemu64` | x86-64 基础（SSE2） | 兼容性最好，性能最差；即用户所说的 qemu64 |
-| `compat-v2` | `qemu64,+cx16,+lahf_lm,+popcnt,+sse3,+ssse3,+sse4.1,+sse4.2,+aes` | x86-64-v2 + AES | **推荐的跨厂商默认** |
-| `compat-v3` | 在 v2 上 `+avx,+avx2,+bmi1,+bmi2,+f16c,+fma,+movbe,+xsave,+abm` | x86-64-v3 | 需要集群内全部主机支持；性能明显更好 |
-
-跨厂商模式下 lictor 生成参数时还必须遵守：
-1. **固定厂商字符串**：显式加 `vendor=<集群配置值>`。KVM 下 QEMU 默认用宿主机厂商作为客户机 CPUID 厂商，不固定的话，客户机从 Intel 主机迁到 AMD 主机后再读 CPUID 会看到厂商变化。
-2. **固定物理地址位数**：去掉 `host-phys-bits=on`，改为 `phys-bits=<集群全部主机的最小值>`。
-3. **关闭跨厂商不一致的能力**：
-   - `pmu=off`：两家的性能计数器不同；
-   - 不暴露 `vmx` / `svm`：嵌套虚拟化不能跨厂商；
-   - 不暴露 `invtsc`：带它的虚拟机本来就不能迁移；
-   - 安全缓解类特性只用跨厂商通用的写法，不用厂商专属位。
-4. **TSC 频率**：集群全部主机都支持 TSC 缩放时，固定 `tsc-frequency=<开机主机频率>`；否则不固定，客户机依赖 kvmclock，界面提示“迁移后客户机 TSC 频率可能变化”。
-5. **`enforce`**：任何主机不能完整提供该级别时，虚拟机在该主机上拒绝启动，也不会被调度或迁移到该主机。
-
-> 风险说明（写进界面帮助与发布说明）：跨厂商在线迁移依赖 KVM 对 SYSENTER/SYSCALL 等少数指令的跨厂商模拟。64 位客户机内核正常；客户机里运行的 32 位兼容程序在少数旧内核上可能异常。生产启用前应按测试用例 `TC-CPU-C-*` 验证主要客户机系统。
-
-### 4.5 虚拟机 CPU 模式与可迁移范围
-
-| 虚拟机 CPU 模式 | 有效 CPU 定义 | 可在线迁移到 |
+| 字段 | 来源 | 界面 |
 |---|---|---|
-| 跟随集群基线（新增，启用基线时的默认） | 集群当前基线（开机时取值并记录） | 本集群任意满足基线的主机；跨厂商模式下可跨 AMD / Intel |
-| 通用兼容级别 `compat-v1/v2/v3`（含 `qemu64`） | 该级别 | 任意支持该级别的主机，**可跨 AMD / Intel**（跨集群也适用） |
-| 命名型号（厂商专属） | 型号 + 自定义特性 | 同厂商、且 `query-cpu-model-expansion` 不缺特性的主机 |
-| 主机直通 / 主机型号（`host-passthrough` / `host-model`） | 开机主机的 CPU 全集 | 仅 CPU 厂商、family/model/stepping、KVM 可提供特性集合、微码版本完全一致（或为其超集且型号相同）的主机；**不能跨厂商** |
+| `cpu_model` | `/proc/cpuinfo` 的 model name（品牌字符串，如 `Intel(R) Xeon(R) CPU E5-2696 v3`） | 主机摘要、集群 CPU 页 |
+| `cpu_vendor` | `vendor_id`（`GenuineIntel` / `AuthenticAMD`） | 同上 |
+| `cpu_family` / `cpu_model_id` / `cpu_stepping` | CPUID | 同上（如 `6 / 63 / 2`） |
+| `cpu_microcode` | `/proc/cpuinfo` 的 microcode | 同上 |
+| `cpu_flags` | `/proc/cpuinfo` 的 flags（现有列开始写入） | 详情 |
+| `kvm_cpu_features` | QEMU `query-cpu-model-expansion`（`host`）中为真的特性 | 详情 |
+| `runnable_models` | QEMU `query-cpu-definitions` 中 `unavailable-features` 为空的命名型号 | 集群 CPU 页、新建虚拟机的型号列表 |
+| `cpu_phys_bits` | address sizes | 详情 |
+| `tsc_khz`、`tsc_scaling` | TSC 校准频率；`vmx-tsc-scaling` / `tsc_scale` | 详情 |
 
-`host-model` 目前实际生成的是 `-cpu host`，与直通完全一样，因此迁移预检同样按直通处理（修复现有缺陷）。后续如需真正的“主机型号”语义，再改为展开成命名型号。
+- legatus 在主机纳管、重连、升级 QEMU 或微码后，用一个不启动客户机的 QEMU 进程（`-machine none,accel=kvm` + QMP）探测 `query-cpu-definitions` 与 `query-cpu-model-expansion`，探测耗时约 1 秒。
+- 已在测试环境验证该方法（§17）：结果与 QEMU 实际能否启动一致，例如 `Haswell` 因缺 `hle`、`rtm` 不可用，而 `Haswell-noTSX` 可用。
 
-### 4.6 有效 CPU 定义的记录
-- lictor 每次启动虚拟机后，把实际使用的 `-cpu` 展开结果（型号、特性开关、vendor、phys-bits、tsc-frequency）回报给 ferrovirt，记在虚拟机运行态（`vm.effective_cpu_json`）。
-- 在线迁移时，目的端 QEMU 必须使用**同一份有效 CPU 定义**，不重新按目的主机或集群当前配置计算。
-- 集群基线被修改后，运行中的虚拟机保持开机时的定义，下次开机才使用新基线。界面列出“基线已变更、需重启生效”的虚拟机。
+### 4.3 虚拟机 CPU 选择：厂商 + 型号
 
-### 4.7 加入集群与修改基线的校验
-- **主机加入集群**：主机不满足当前基线时拒绝加入，报出缺少的特性；跨厂商模式下也校验 `phys-bits ≥ 集群当前值`（若更小，提示需要降低集群 phys-bits 并重启受影响的虚拟机）。
-- **提高基线**：要求全部成员主机都支持，否则拒绝并列出不支持的主机。
-- **降低基线、切换模式**：总是允许；已运行的虚拟机不受影响。
-- **从 `cross_vendor` 切到 `vendor` / `off`**：若集群里同时有两种厂商主机，界面警告“使用跟随基线的虚拟机将无法跨厂商迁移”。
-- **建集群时推荐**：按向导里选中的主机算出“全部主机都支持的最高基线”。只有一个厂商时推荐 `vendor` 模式，两家都有时推荐 `cross_vendor` + `compat-v2`（若全部支持 v3 则推荐 v3）。
+新建 / 编辑虚拟机时，CPU 设置分为三种：
 
-### 4.8 迁移预检（手动迁移、调度迁移、HA 重启、维护腾空共用）
-`cpu_compat::check(vm_effective_cpu, dest_host) -> Ok | Err(reasons)`：
+| 选择 | 厂商 | 型号来源 | 生成的 `-cpu`（示意） | 可在哪些主机启动 / 迁入 |
+|---|---|---|---|---|
+| **通用（跨厂商）** | 固定显示为“通用”，实际厂商字符串为 `GenuineIntel` | `qemu64` | `qemu64,vendor=GenuineIntel,enforce[,phys-bits=N]` | **任意厂商的主机**（Intel 与 AMD） |
+| **Intel** | Intel | `qemu64` + Intel 命名型号（如 `Haswell-noTSX`、`Skylake-Server`、`Icelake-Server`…） | `<型号>,vendor=GenuineIntel,enforce` | 仅 Intel 主机，且该型号在主机 `runnable_models` 中 |
+| **AMD** | AMD | `qemu64` + AMD 命名型号（如 `EPYC-Rome`、`EPYC-Milan`、`EPYC-Genoa`…） | `<型号>,vendor=AuthenticAMD,enforce` | 仅 AMD 主机，且该型号在主机 `runnable_models` 中 |
+| 主机直通 | 跟随开机主机 | — | `host`（不加 enforce） | 开机后只能迁往 CPU 完全兼容的主机（4.6） |
 
-1. 直通类：厂商、family/model/stepping、KVM 特性集合、微码比较，任一不符即拒绝，原因写明差异项。
-2. 命名型号：厂商相同；目的主机的 `unavailable-features` 为空。
-3. 通用兼容级别 / 跟随基线：目的主机支持全部特性；phys-bits ≥ 有效定义值；若有效定义固定了 `tsc-frequency`，目的主机需支持 TSC 缩放。
-4. 关机虚拟机的冷迁移不做 CPU 预检，只提示“下次开机按目的主机能力生效”。
+**规则：**
+- 型号列表按所选厂商过滤，并列出每个型号“集群中可用的主机数 / 主机总数”；集群中没有任何主机可运行的型号置灰。
+- 选 Intel 或 AMD 下的 `qemu64` 时，只能在该厂商的主机运行。需要跨厂商请选“通用”。
+- 厂商专属型号的厂商字符串**必须显式固定**：KVM 下 QEMU 默认用宿主机厂商作为客户机厂商，不固定的话，AMD 型号放到 Intel 主机上会以 Intel 厂商身份运行（§17 实测）。
+- 集群启用 CPU 兼容基线时，“跟随集群基线”作为新建虚拟机的默认选项，见 4.5。
 
-预检失败时，手动迁移对话框直接显示原因；调度器跳过该目的主机；HA 重启时 concilium 的候选主机列表已由 ferrovirt 预先过滤（见 5.7）。
+### 4.4 为什么跨厂商只用 `qemu64` 且固定为 Intel 厂商字符串
+1. `qemu64` 只包含两家厂商都具备的基础指令集（x86-64 基础 + SSE2/SSE3），能在任何 x86-64 主机上以 `enforce` 启动。
+2. **客户机看到的厂商字符串不能随主机变化**：客户机内核在启动时按厂商选择代码路径，例如 32 位兼容程序的系统调用入口：Intel 用 SYSENTER，AMD 用 SYSCALL。迁移后主机硬件如果不支持该路径，就要靠 KVM 模拟。
+3. **实测（§17）**：把厂商字符串固定为 `AuthenticAMD` 的客户机放在 Intel 主机上运行，执行 32 位程序的系统调用时客户机内核 double fault 并 panic。这正是“AMD 主机上开机、再迁到 Intel 主机”后的状态，所以**跨厂商虚拟机不能使用 AMD 厂商字符串**。同时 `vendor=AuthenticAMD` 在多 vCPU 时会要求 Intel 主机没有的 `cmp-legacy` 位，加 `enforce` 后在 Intel 主机上直接无法启动。
+4. 反方向（Intel 厂商字符串的客户机运行在 AMD 主机上）依赖 KVM 在 AMD 主机上对 SYSENTER 的模拟。当前内核版本具备该能力，但**本测试环境没有 AMD 主机，须在 AMD 物理机上按 `TC-CPU-C-01`、`TC-CPU-C-04`、`TC-CPU-C-05` 验收后才对外宣称支持**。
+5. 跨厂商虚拟机生成参数时还要遵守：
+   - **物理地址位数**：集群内主机 phys-bits 不同时，用 `phys-bits=<集群最小值>` 取代 `host-phys-bits=on`；全部相同时保持现状。
+   - **PMU 与嵌套**：`qemu64` 本身不带 `pmu`、`vmx`、`svm`、`invtsc`（§17 已核对），不额外打开。
+   - **TSC 频率**：集群全部主机支持 TSC 缩放时才固定 `tsc-frequency`；否则不固定，客户机使用 kvmclock。实测在 TSC 频率不同（2394 / 2294 MHz）、均不支持缩放的两台主机之间迁移，客户机时间连续。
+
+### 4.5 集群 CPU 兼容模式
+
+| 模式 | 允许的主机 | 集群基线（“跟随集群基线”的虚拟机使用） | 适用 |
+|---|---|---|---|
+| `off` 不启用 | 任意 | 无；新建虚拟机须手动选厂商和型号 | 主机完全相同，或不需要在线迁移 |
+| `vendor` 同厂商基线 | 只允许所选厂商，且基线型号在主机 `runnable_models` 中 | 该厂商的一个命名型号，默认推荐“全部主机都能运行的最新型号” | 单厂商、多代际混用，希望保留较多指令集 |
+| `cross_vendor` 跨厂商 | Intel 与 AMD 都可 | 固定为“通用 `qemu64`” | **AMD 与 Intel 混合集群** |
+
+- **主机加入集群**：主机不满足当前基线时拒绝加入，并列出缺少的特性；跨厂商模式下，若新主机 phys-bits 小于集群当前值，提示需要降低集群 phys-bits，并列出需重启才能生效的虚拟机。
+- **提高基线**（只在 `vendor` 模式有意义）：要求全部成员主机都能运行新型号，否则拒绝并列出不支持的主机。
+- **降低基线、切换模式**：总是允许；运行中的虚拟机保持开机时的定义，下次开机才使用新基线；界面列出“需重启生效”的虚拟机。从 `cross_vendor` 切走、而集群里两种厂商都有时，警告“跟随基线的虚拟机将无法跨厂商迁移”。
+- **建集群时推荐**：只有一个厂商时推荐 `vendor` + 全部主机都能运行的最新型号；两家都有时推荐 `cross_vendor`。
+
+### 4.6 兼容性判定（开机、放置、手动迁移、调度迁移、维护腾空、HA 候选主机共用）
+`cpu_compat::check(vm_effective_cpu, host) -> Ok | Err(reasons)`：
+
+| 虚拟机 CPU | 兼容条件 | 不兼容时的原因示例 |
+|---|---|---|
+| 通用（`qemu64` + Intel 厂商字符串） | 任意厂商；`qemu64` 可运行；`phys-bits` 不小于有效定义值；若固定了 `tsc-frequency`，则主机须支持 TSC 缩放 | “主机物理地址位数 43 小于虚拟机要求的 46” |
+| Intel / AMD + 命名型号或 `qemu64` | 主机厂商 = 虚拟机厂商；型号在主机 `runnable_models` 中 | “虚拟机 CPU 为 AMD EPYC-Rome，主机为 Intel”；“主机缺少特性 hle、rtm” |
+| 主机直通（含 `host-model`） | 厂商、family / model / stepping 相同；目的主机的 KVM 特性集合 ⊇ 有效定义；**不比较品牌字符串**；虚拟机未开启嵌套虚拟化时忽略 `vmx-*` / `svm-*` 子能力差异 | “CPU 代际不同（6/63/2 → 6/85/4）”；“目的主机缺少特性 avx512f” |
+
+- 判定依据为虚拟机运行态记录的有效 CPU 定义；关机虚拟机按其配置计算。
+- **开机前检查**：用户在指定主机开机、或放置选出主机后，ferrovirt 先做兼容性判定，不兼容则拒绝开机并给出原因；lictor 生成参数时加 `enforce` 作为最后一道防线。
+- 关机虚拟机的冷迁移（改归属）只校验目的主机能否运行其 CPU 配置（命名型号或通用），不做直通类比较。
+- `host-model` 目前实际生成的就是 `-cpu host`，按直通处理（修复现有迁移预检绕过检查的缺陷）。
+
+### 4.7 有效 CPU 定义的记录
+- lictor 每次启动虚拟机后，回报实际使用的 `-cpu` 展开结果：型号、厂商、特性开关、phys-bits、tsc-frequency；直通时还回报开机主机的 family / model / stepping 与 KVM 特性集合。ferrovirt 记在 `vm.effective_cpu_json`。
+- 在线迁移时，目的端 QEMU 使用**同一份有效 CPU 定义**，不按目的主机或集群当前配置重新计算。
+- 修改虚拟机 CPU 设置或集群基线后，运行中的虚拟机保持开机时的定义；界面提示“重启后生效”。
+
+### 4.8 现有实现需要修改的地方（实测发现）
+| 问题 | 现象（§17） | 修改 |
+|---|---|---|
+| 迁移预检比较品牌字符串 | E5-2673 v3 与 E5-2696 v3（同为 6/63/2、微码相同）之间，主机直通虚拟机被拒绝迁移；而 QEMU 层面两个方向迁移都成功 | 改为按 4.6 比较厂商、family / model / stepping 与特性集合 |
+| 命名型号不加 `enforce` | 平台在 Intel 主机上成功启动并迁移了 `EPYC` 型号的虚拟机：缺 14 个特性被静默丢弃，客户机看到“AMD EPYC Processor”却是 Intel 厂商 | 加 `enforce` + 显式 `vendor=`；开机前做兼容性判定 |
+| 厂商字符串未生成 | 配置里有 `cpu.vendor` 字段，但 lictor 不输出；`qemu64` 在 Intel 主机上显示为 `GenuineIntel`，到 AMD 主机会变成 `AuthenticAMD` | lictor 按有效 CPU 定义输出 `vendor=` |
+| 主机 CPU 信息未入库 | `host.cpu_flags`、频率列存在但从未写入；没有厂商、family / model / stepping | 按 4.2 补齐 |
+| 默认型号 | 前端默认 `Haswell-noTSX`，旧列表里的 `Haswell` 在本环境主机上缺 `hle`、`rtm` | 型号列表改为按主机 `runnable_models` 生成 |
 
 ## 5. 资源调度
 
@@ -224,7 +230,7 @@ flowchart LR
 1. 属于本集群，已连接，未处于维护、待机或进入待机流程中；
 2. 能访问虚拟机全部磁盘所在的存储池与所属存储，存储池未超第二档容量阈值（`REQ-STO-035`）；
 3. 具备虚拟机网卡所需的交换机或端口组；
-4. CPU 兼容（4.8）；直通设备或 SR-IOV 虚拟机只能放在具备对应设备的主机；
+4. CPU 兼容（4.6：厂商、型号可运行、直通代际）；直通设备或 SR-IOV 虚拟机只能放在具备对应设备的主机；
 5. 内存准入：放入后 `mem_demand ≤ mem_cap × 内存超分比例`，且不破坏 HA 准入预留；
 6. vCPU 准入：放入后已分配 vCPU ≤ 逻辑 CPU × CPU 超分比例；
 7. “必须”类规则（第 6 节）。
@@ -295,7 +301,7 @@ flowchart LR
 - 磁盘或所属存储只在本机可达的虚拟机（默认不做“计算 + 存储”同时迁移）；
 - 调度级别覆盖为“不参与”的虚拟机；
 - 正在迁移、备份、快照、编辑配置，或刚因容量保护被暂停的虚拟机；
-- 主机直通类虚拟机在集群里找不到 CPU 兼容的目的主机时（界面标“不可迁移：CPU 不兼容”）。
+- 在集群里找不到 CPU 兼容目的主机的虚拟机（界面标“不可迁移：CPU 不兼容”）。
 
 ## 6. 亲和 / 反亲和规则
 
@@ -435,9 +441,9 @@ sequenceDiagram
 - 可选：同时勾选要加入的主机。
 
 **② CPU 兼容模式**
-- 显示所选主机的厂商、型号、可支持的最高基线；
-- 给出推荐模式与基线；
-- 跨厂商时提示风险说明。
+- 显示所选主机的 CPU 厂商、品牌型号、family/model/stepping 与可运行的命名型号；
+- 给出推荐模式与基线（单厂商推荐同厂商基线，混合厂商推荐跨厂商 `qemu64`）；
+- 跨厂商时提示：跨厂商虚拟机只能使用通用 `qemu64`，性能低于命名型号。
 
 **③ 高可用**
 - 沿用现有配置，增加准入控制设置。
@@ -461,16 +467,18 @@ sequenceDiagram
 - **虚拟机 / 主机组与规则**：组管理、规则管理、规则满足状态。
 - **虚拟机覆盖**：按虚拟机设置调度级别覆盖。
 - **节能电源管理**：配置、主机参与状态与原因、待机或开机历史。
-- **CPU 兼容模式**：当前模式与基线、每台主机支持情况、需要重启才能生效的虚拟机列表。
+- **CPU 兼容模式**：当前模式与基线；主机 CPU 表（主机、厂商、品牌型号、family/model/stepping、微码、可运行型号数、是否满足基线）；型号 × 主机可运行矩阵；需要重启才能生效的虚拟机列表。
 
 ### 10.3 主机页
 - 操作区：进入 / 退出维护模式、进入待机（手动）、退出待机。
 - 配置 → 电源管理：开机方式、唤醒 MAC 与代理主机、测试开机、上次测试结果。
-- 摘要：CPU 厂商、型号、可支持的基线。
+- 摘要：CPU 厂商、品牌型号、family/model/stepping、微码；配置 → CPU：可运行的命名型号列表、KVM 特性集合、phys-bits、TSC 频率与缩放能力。
 
 ### 10.4 虚拟机页
-- 新建或编辑时，CPU 选项增加“跟随集群基线”与通用兼容级别 `compat-v1/v2/v3`，各选项旁说明“能否跨厂商迁移”。
-- 摘要显示有效 CPU 定义与“可迁移主机数 / 集群主机数”。
+- 新建或编辑时，CPU 设置先选**厂商**（通用（跨厂商）/ Intel / AMD / 主机直通 / 跟随集群基线），再选**型号**。型号列表由集群主机实测的可运行型号生成，每项显示“可运行主机数 / 主机总数”；没有主机可运行的型号置灰。
+- 选完后显示“可以启动的主机”列表；手动指定的开机主机不兼容时不能提交，并说明原因。
+- 在不兼容的主机上开机（包括手动开机、批量开机、HA 重启）一律拒绝，并给出原因（如“虚拟机 CPU 为 AMD EPYC-Rome，主机为 Intel”“主机缺少特性 hle、rtm”）。
+- 摘要显示有效 CPU 定义（厂商、型号、特性）与“可迁移主机数 / 集群主机数”。
 - 迁移对话框中，目的主机列表标出不兼容主机及原因。
 
 ## 11. 数据模型
@@ -482,7 +490,6 @@ sequenceDiagram
 |---|---|---|
 | `cpu_compat_mode` | VARCHAR(16) | `'off'` |
 | `cpu_baseline` | VARCHAR(64) NULL | — |
-| `cpu_vendor_pin` | VARCHAR(16) NULL | — |
 | `cpu_phys_bits` | TINYINT NULL | — |
 | `vm_default_cpu` | VARCHAR(16) | `'baseline'` |
 | `sched_enabled` | TINYINT(1) | 0 |
@@ -508,7 +515,7 @@ sequenceDiagram
 
 ### 11.2 `host` 表新增列
 - `cpu_vendor`、`cpu_family`、`cpu_model_id`、`cpu_stepping`、`cpu_microcode`、`kvm_cpu_features`（TEXT）、`cpu_phys_bits`、`tsc_khz`、`tsc_scaling`；
-- `supported_baselines`（JSON）；
+- `runnable_models`（JSON，命名型号列表）、`supported_baselines`（JSON）；
 - `power_method`（`none` / `ipmi` / `wol`）、`wol_mac`、`wol_proxy_host_id`、`last_wake_test_ok_at`、`last_wake_test_result`；
 - `power_save_override`、`standby_since`、`maintenance_policy`。
 
@@ -519,7 +526,7 @@ sequenceDiagram
 - `vm_sched_override`；
 - `sched_recommendation`：类型、对象、源与目的、优先级、收益、原因、状态、关联任务；
 - `sched_run`：每轮摘要 JSON，保留 30 天；
-- `vm.effective_cpu_json`（列）。
+- `vm.effective_cpu_json`（列）；`vm_config.cpu_vendor`（`generic` / `intel` / `amd`，与现有 `cpu_mode`、`cpu_model` 一起决定 CPU）。
 
 ## 12. 接口（`/api/vcenter`）
 
@@ -542,6 +549,9 @@ sequenceDiagram
 | POST | `/host/{host}?action=enter-standby` | 进入待机；`exit-standby` 退出待机 |
 | PUT | `/host/{host}/power` | 开机方式配置；`POST /host/{host}/power/test` 测试开机 |
 | GET | `/vm/{vm}/migration-targets` | 每台主机是否兼容及原因 |
+| GET | `/host/{host}/cpu` | 主机 CPU 信息：厂商、品牌型号、family/model/stepping、微码、可运行型号、特性、phys-bits、TSC |
+| GET | `/cluster/{id}/cpu-models?vendor=intel\|amd\|generic` | 型号 × 主机可运行矩阵，供新建虚拟机选择型号 |
+| GET | `/vm/{vm}/compatible-hosts` 或请求体为待建虚拟机的 CPU 设置 | 可以启动该虚拟机的主机及不兼容原因 |
 
 所有修改类接口写审计日志；调度、电源类配置仅管理员可改。
 
@@ -561,7 +571,7 @@ sequenceDiagram
 1. **不引入资源池与份额 / 预留 / 上限**：本系统使用集群超分比例、主机资源规划（核池、NUMA）与内存分层管理资源竞争；调度器以实际占用与超分上限做准入和均衡。
 2. **内存需求口径**：按 RSS 减去内存分层已换出的部分，比按配置值更接近真实压力；可切换为按配置值。
 3. **均衡算法**：以“主机负载标准差 + 迁移代价”的贪心为主。其中迁移代价参考脏页率与内存大小，因为 QEMU 预拷贝迁移的耗时主要由这两项决定。
-4. **跨厂商迁移**：作为本系统的能力提供（通用兼容级别 + 固定厂商字符串 + 固定 phys-bits + 关闭 PMU 与嵌套），同时说明其限制，并要求按客户机系统验证。
+4. **跨厂商迁移**：作为本系统的能力提供（通用 `qemu64` + 固定 Intel 厂商字符串 + 必要时固定 phys-bits）。AMD 厂商字符串在 Intel 主机上会导致客户机崩溃（§17 实测），因此不允许跨厂商使用；Intel 厂商字符串在 AMD 主机上的运行须在 AMD 物理机验收。
 5. **开机方式**：只支持通用的 IPMI 与网络唤醒，不依赖特定服务器厂商的管理接口。
 6. **待机与集群成员**：待机必须先在 concilium 标记计划离线，避免被当成故障触发隔离和 HA。
 7. **分布式存储节点**：承载 Petrel OSD 或监视器的主机默认不待机，避免数据冗余下降与反复重建。
@@ -570,7 +580,7 @@ sequenceDiagram
 
 | 步骤 | 内容 | 组件 |
 |---|---|---|
-| S1 | 主机 CPU 能力采集与入库；有效 CPU 定义回报；迁移预检重写（修 `host-model` 漏检）；`enforce`；通用兼容级别与跨厂商参数（vendor、phys-bits、pmu、tsc） | legatus、lictor、ferrovirt |
+| S1 | 主机 CPU 信息与可运行型号探测、入库与展示；虚拟机“厂商 + 型号”选择；lictor 输出 `vendor=` 与 `enforce`；开机前兼容性判定；迁移预检重写（不比较品牌字符串、修 `host-model` 漏检）；有效 CPU 定义回报；跨厂商 `qemu64` 参数（phys-bits、tsc） | legatus、lictor、ferrovirt、xvirt-client |
 | S2 | 集群 CPU 兼容模式配置、加入集群校验、基线推荐；虚拟机 CPU 选项“跟随集群基线”；向导步骤 ② | ferrovirt、xvirt-client |
 | S3 | 维护模式（进入、退出、策略、预检、concilium 计划离线）；迁移并发配额 `live_migrate` | ferrovirt、concilium、xvirt-client |
 | S4 | 放置引擎（过滤 + 打分）接入新建、部署、克隆、开机；推荐主机接口与界面 | ferrovirt、xvirt-client |
@@ -579,9 +589,47 @@ sequenceDiagram
 | S7 | 主机开机方式（IPMI 开机、网络唤醒与代发、测试开机） | legatus、ferrovirt、xvirt-client |
 | S8 | 节能电源管理（评估、待机、开机、失败处理）；向导步骤 ⑤ 与配置页 | ferrovirt、concilium、xvirt-client |
 
-## 16. 待定事项
-1. 跨厂商模式默认用 `compat-v2` 还是更保守的 `compat-v1`（`qemu64`）。本稿推荐 v2，v1 作为可选项。
-2. 固定厂商字符串默认取哪一方：本稿取集群中主机数较多的一方。是否改为固定一个值，以简化跨集群迁移？
-3. 动态均衡是否允许“计算 + 存储”同时迁移（本地盘虚拟机）。本稿默认不允许。
-4. HA 重启时是否允许违反“必须”反亲和规则。本稿默认不允许，作为集群级开关。
-5. 阈值表数值需在 2～4 台主机的测试环境调优后定稿。
+## 16. 已定事项（v1.0）
+1. 跨厂商虚拟机使用 `qemu64`，厂商字符串固定为 `GenuineIntel`（理由见 4.4 与 §17 第 4 项）。
+2. 虚拟机 CPU 由“厂商 + 型号”选择，型号列表来自主机实测；只能在兼容主机上启动、放置和迁入；Intel 与 AMD 规则相同。
+3. 动态均衡不做“计算 + 存储”同时迁移，本地盘虚拟机不参与均衡。
+4. HA 重启默认不违反“必须”反亲和规则（集群级开关 `ha_allow_anti_affinity_violation` 默认关）。
+5. 均衡阈值表（5.4）与节能阈值表（9.2）的数值作为配置常量的默认值；本测试环境只有 2 台主机，无法验证多主机均衡效果，实现后按 `TC-BAL-*`、`TC-PWR-*` 在 3 台以上主机环境复核，必要时只调常量、不改设计。
+
+## 17. 测试环境实测记录（2026-12-12）
+
+**环境：**
+- 主机：`xvirt-node1`（192.168.30.118，Intel Xeon E5-2673 v3，family/model/stepping 6/63/2，微码 0x49，phys-bits 46，TSC 2394 MHz）与 `xvirt-node2`（192.168.30.168，Intel Xeon E5-2696 v3，6/63/2，微码 0x49，phys-bits 46，TSC 2294 MHz）；
+- 均为 Ubuntu 26.04、内核 7.0.0-48、QEMU 11.1.1（xvirt 构建）；
+- 管理中心 192.168.30.50；共享存储为 Fulmar 集群存储池 `fulmar-san`。
+
+**方法：**
+- 能力探测用不启动客户机的 QEMU 进程执行 QMP `query-cpu-definitions` 与 `query-cpu-model-expansion`。
+- 客户机为 cirros 0.6.2（内核 5.15）。启动后打印厂商与型号，并运行一个 32 位静态程序：经 vDSO `__kernel_vsyscall` 循环调用 20 万次系统调用，用来覆盖 32 位兼容系统调用入口。
+- 迁移用 QEMU 预拷贝在线迁移，迁移前后客户机每 2 秒打印一次心跳。
+- 平台层面通过管理中心接口创建、开机、迁移虚拟机。
+- 测试结束后已删除全部测试虚拟机和临时文件。
+
+| # | 场景 | 结果 | 结论 |
+|---|---|---|---|
+| 1 | 两台主机 `query-cpu-definitions` | 可运行型号完全相同：Haswell-noTSX、IvyBridge、SandyBridge、Westmere、Nehalem 等，以及 qemu64 / kvm64；`Haswell` 缺 hle、rtm；全部 EPYC 系列缺 rdseed、adx、smap 等 | 主机型号列表可以可靠地由 QEMU 探测得到 |
+| 2 | 两台主机 `query-cpu-model-expansion host` | 6/63/2 相同；特性集合只差 node2 多一个嵌套能力位 `vmx-tsc-scaling`；品牌字符串不同 | 直通兼容性应比较 family/model/stepping 与特性，而不是品牌字符串 |
+| 3 | `-cpu qemu64`（不指定厂商） | 客户机厂商为 GenuineIntel（`qemu64` 型号自身默认是 AMD），32 位程序正常 | KVM 下厂商跟随宿主机，必须显式固定 |
+| 4 | `-cpu qemu64,vendor=AuthenticAMD`（Intel 主机） | QEMU 警告缺 `cmp-legacy`；客户机厂商为 AuthenticAMD；**运行 32 位程序时客户机内核 double fault 并 panic** | AMD 厂商字符串的客户机不能运行在 Intel 主机上，等价于“AMD 开机后迁到 Intel”；跨厂商必须固定为 Intel 厂商字符串 |
+| 5 | `-cpu qemu64,vendor=GenuineIntel,enforce` | 正常，32 位程序正常 | 跨厂商默认配置可用（Intel 侧） |
+| 6 | `-cpu EPYC,enforce`（Intel 主机） | 拒绝启动，列出 14 个缺失特性 | `enforce` 能阻止在不兼容主机上启动 |
+| 7 | `-cpu EPYC`（不加 enforce，与现有平台相同） | 正常启动；客户机看到“AMD EPYC Processor”，厂商却是 GenuineIntel，特性被静默丢弃 | 现有实现的缺陷，必须加 `enforce` 与 `vendor=` |
+| 8 | `-cpu Opteron_G2,vendor=AuthenticAMD,enforce`（Intel 主机） | 因 `cmp-legacy` 拒绝启动 | AMD 型号只能在 AMD 主机运行 |
+| 9 | `-cpu Haswell-noTSX,enforce` / `Haswell,enforce` | 前者正常；后者因缺 hle、rtm 拒绝 | 型号列表必须按主机实测生成 |
+| 10 | 迁移 `qemu64,vendor=GenuineIntel,enforce`，node1 → node2 | 成功（约 137 MiB），客户机心跳连续，厂商不变，时间连续 | 通用型号在线迁移正常；TSC 频率不同但客户机使用 kvmclock，时间无跳变 |
+| 11 | 迁移 `host,host-phys-bits=on`，node1 → node2 与 node2 → node1 | 两个方向都成功，客户机正常 | 同代际不同 SKU 的主机之间允许直通迁移；嵌套能力位差异在未开嵌套时不影响 |
+| 12 | 迁移 `Haswell-noTSX,enforce`，node2 → node1 | 成功 | 命名型号在同厂商、型号可运行的主机之间迁移正常 |
+| 13 | 平台：`custom` + `qemu64` 虚拟机，node1 开机后在线迁移到 node2 | 成功；生成参数为 `-cpu qemu64,host-phys-bits=on`（无 vendor、无 enforce） | 平台迁移链路正常，参数需按 4.3 补齐 |
+| 14 | 平台：主机直通虚拟机迁移 node1 → node2 | **被拒绝**，原因为“源与目的主机 CPU 品牌字符串不同” | 现有预检过严，按 4.6 修改（对照第 11 项） |
+| 15 | 平台：`custom` + `EPYC` 虚拟机在 Intel 主机开机并迁移 | **开机和迁移都成功**（`-cpu EPYC,host-phys-bits=on`） | 违反“只能在兼容主机启动”，按 4.6、4.8 修改 |
+
+**未覆盖、需在 AMD 物理机补测的内容：**
+- Intel 厂商字符串的 `qemu64` 客户机在 AMD 主机上开机与运行（含 32 位程序）；
+- Intel ↔ AMD 双向在线迁移（`TC-CPU-C-01`、`C-04`、`C-05`）；
+- AMD 命名型号在 AMD 主机之间的迁移；
+- phys-bits 不同主机之间的迁移。

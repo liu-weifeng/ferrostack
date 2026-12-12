@@ -1,8 +1,8 @@
 # 集群资源调度、节能电源管理与 CPU 兼容模式：测试用例
 
-**v0.1 · 2026-12-12。** 本文把[集群资源调度、节能电源管理与 CPU 兼容模式设计](cluster-scheduling-power-design.md)里的场景落成测试用例，共 144 条。写法沿用[测试用例发散设计](test-case-design.md)：编号规则、维度划分、通用不变量（任务有终态、不丢数据、不脑裂、无残留、状态收敛、可再操作、审计）以那份文档为准，本文不再重复。
+**v1.0 · 2026-12-12（定稿）。** 本文把[集群资源调度、节能电源管理与 CPU 兼容模式设计](cluster-scheduling-power-design.md)里的场景落成测试用例，共 152 条。写法沿用[测试用例发散设计](test-case-design.md)：编号规则、维度划分、通用不变量（任务有终态、不丢数据、不脑裂、无残留、状态收敛、可再操作、审计）以那份文档为准，本文不再重复。
 
-功能尚未实现，这些用例是按设计写的验收依据，全部以“计划中”状态注册在 Cairn 的测试套件 `TS-FS-CLUSTER-SCHED` 里，并关联到对应需求的验收标准。设计结论变化时用例跟着改。
+功能尚未全部实现，这些用例是按设计写的验收依据（部分已在测试环境做了 QEMU 层面的预验证，见 §16），全部以“计划中”状态注册在 Cairn 的测试套件 `TS-FS-CLUSTER-SCHED` 里，并关联到对应需求的验收标准。设计结论变化时用例跟着改。
 
 ## 0. 怎么读
 
@@ -27,9 +27,9 @@
 |---|---|---|---|---|
 | 1 | 建集群与集群配置 | REQ-CLU-031 | 9 | 5 |
 | 2 | 主机 CPU 能力采集与有效 CPU 定义 | REQ-CLU-017 | 5 | 4 |
-| 3 | CPU 兼容模式：配置、加入校验与基线修改 | REQ-CLU-017 | 11 | 7 |
-| 4 | 跨厂商在线迁移 | REQ-CLU-017 | 9 | 5 |
-| 5 | 迁移预检 | REQ-CLU-017 | 7 | 5 |
+| 3 | CPU 兼容模式与虚拟机 CPU 选择 | REQ-CLU-017 | 18 | 13 |
+| 4 | 跨厂商在线迁移 | REQ-CLU-017 | 9 | 6 |
+| 5 | 迁移预检 | REQ-CLU-017 | 8 | 6 |
 | 6 | 开机初始放置 | REQ-CLU-023 | 14 | 8 |
 | 7 | 动态负载均衡 | REQ-CLU-024 | 21 | 8 |
 | 8 | 迁移并发与带宽 | REQ-CLU-015、REQ-CLU-024 | 4 | 2 |
@@ -38,9 +38,9 @@
 | 11 | 主机开机方式 | REQ-HOST-009 | 6 | 5 |
 | 12 | 节能电源管理 | REQ-CLU-025 | 21 | 13 |
 | 13 | 与 HA 的协同 | REQ-CLU-005、REQ-CLU-008 | 3 | 2 |
-| 14 | 界面、告警与审计 | — | 6 | 1 |
+| 14 | 界面、告警与审计 | — | 6 | 2 |
 | 15 | 规模与升级兼容 | — | 4 | 1 |
-| | 合计 | | 144 | 81 |
+| | 合计 | | 152 | 90 |
 
 ## 1. 建集群与集群配置（REQ-CLU-031）
 
@@ -66,35 +66,42 @@
 | TC-CPU-F-04 | 能力刷新 | 主机升级微码或更换 CPU 后重连 | 主机能力与支持列表刷新；若不再满足集群基线，产生告警并不再接收放置 | P1 | M | CLU-017 |
 | TC-CPU-F-05 | enforce 生效 | 在不支持 `compat-v3` 的主机上强制以 `compat-v3` 启动（绕过放置直接调用开机接口） | 开机失败，错误信息列出缺少的特性；不会静默丢弃特性后启动 | P0 | G | CLU-017 |
 
-## 3. CPU 兼容模式：配置、加入校验与基线修改（REQ-CLU-017）
+## 3. CPU 兼容模式与虚拟机 CPU 选择（REQ-CLU-017）
 
 | 编号 | 场景 | 注入 / 要点 | 预期 | 级 | 方式 | 需求 |
 |---|---|---|---|---|---|---|
 | TC-CPU-F-10 | 同厂商基线 | 全 Intel 集群设为 `vendor` 模式，基线为最老主机支持的命名型号 | 保存成功；跟随基线的虚拟机命令行为该型号加 `enforce`；可在全部主机之间在线迁移 | P0 | G | CLU-017 |
-| TC-CPU-F-11 | 跨厂商基线 | Intel + AMD 混合集群设为 `cross_vendor` + `compat-v2` | 保存成功；跟随基线的虚拟机命令行为 `qemu64` 加 v2 特性、`vendor=`、`phys-bits=`（集群最小值）、`pmu=off`、`enforce`，且无 `host-phys-bits=on` | P0 | G | CLU-017 |
-| TC-CPU-F-12 | 厂商字符串固定 | 跨厂商模式，vendor 固定为 `GenuineIntel`，虚拟机在 AMD 主机开机 | 客户机内 `/proc/cpuinfo` 的 vendor_id 为 GenuineIntel；迁移到 Intel 主机再迁回后，客户机内读到的 vendor 始终不变 | P0 | G | CLU-017 |
+| TC-CPU-F-11 | 跨厂商基线 | Intel + AMD 混合集群设为 `cross_vendor` | 保存成功；基线固定为通用 `qemu64`；跟随基线的虚拟机命令行为 `qemu64,vendor=GenuineIntel,enforce`，主机 phys-bits 不同时带 `phys-bits=`（集群最小值）且无 `host-phys-bits=on`；不带 pmu、vmx、svm、invtsc | P0 | G | CLU-017 |
+| TC-CPU-F-12 | 厂商字符串固定为 Intel | 跨厂商模式，通用虚拟机在 AMD 主机开机 | 客户机内 `/proc/cpuinfo` 的 vendor_id 为 GenuineIntel；迁到 Intel 主机再迁回后，客户机读到的厂商始终不变 | P0 | G | CLU-017 |
 | TC-CPU-F-13 | TSC 处理 | 全部主机支持 TSC 缩放时与有主机不支持时各开机一次 | 前者命令行固定 `tsc-frequency`；后者不固定，界面提示“迁移后客户机 TSC 频率可能变化” | P1 | G | CLU-017 |
 | TC-CPU-F-14 | 新建虚拟机默认跟随基线 | 启用基线的集群新建虚拟机，不改 CPU 选项 | CPU 模式为“跟随集群基线” | P1 | A | CLU-017 |
-| TC-CPU-V-10 | 不满足基线的主机加入 | 跨厂商 `compat-v3` 集群加入只支持 v2 的主机 | 拒绝加入，列出缺少的特性（如 avx2、fma） | P0 | G | CLU-017 |
+| TC-CPU-V-10 | 不满足基线的主机加入 | 同厂商基线为 `Broadwell-noTSX` 的集群，加入只能运行 `Haswell-noTSX` 的主机 | 拒绝加入，列出缺少的特性（如 rdseed、adx、smap） | P0 | G | CLU-017 |
 | TC-CPU-V-11 | 异厂商主机加入同厂商集群 | `vendor`（Intel）集群加入 AMD 主机 | 拒绝，提示厂商不符并建议改用跨厂商模式 | P0 | G | CLU-017 |
-| TC-CPU-V-12 | 提高基线 | 集群有一台主机不支持更高基线时把 v2 提到 v3 | 拒绝，列出不支持的主机 | P0 | A | CLU-017 |
+| TC-CPU-V-12 | 提高基线 | 集群有一台主机不能运行 `Skylake-Server` 时，把基线从 `Haswell-noTSX` 提到 `Skylake-Server` | 拒绝，列出不支持的主机及缺少的特性 | P0 | A | CLU-017 |
 | TC-CPU-V-13 | phys-bits 更小的主机加入 | 跨厂商集群当前 phys-bits 为 46，加入 phys-bits 为 43 的主机 | 提示需降低集群 phys-bits，并列出需重启生效的虚拟机；确认后才允许加入 | P1 | G | CLU-017 |
-| TC-CPU-S-10 | 基线变更不影响运行中虚拟机 | 运行中虚拟机所在集群把 v3 降到 v2 | 运行中虚拟机的有效定义不变，迁移仍按开机时定义；界面列出“需重启生效”；重启后为 v2 | P0 | G | CLU-017 |
+| TC-CPU-S-10 | 基线变更不影响运行中虚拟机 | 运行中虚拟机所在集群把基线从 `Skylake-Server` 降到 `Haswell-noTSX` | 运行中虚拟机的有效定义不变，迁移仍按开机时定义；界面列出“需重启生效”；重启后为 `Haswell-noTSX` | P0 | G | CLU-017 |
 | TC-CPU-S-11 | 跨厂商切到同厂商 | 混合集群从 `cross_vendor` 切到 `vendor` | 界面警告跟随基线的虚拟机将无法跨厂商迁移；确认后保存 | P1 | A | CLU-017 |
+| TC-CPU-F-15 | 主机 CPU 信息展示 | 打开主机摘要与集群 CPU 兼容模式页；调用 `GET /host/{host}/cpu` | 显示厂商、品牌型号、family/model/stepping、微码与可运行型号；与主机 `/proc/cpuinfo`、QEMU 探测结果一致 | P0 | A | CLU-017 |
+| TC-CPU-F-16 | 型号列表按厂商过滤 | 新建虚拟机分别选 Intel、AMD、通用 | Intel 下只列 `qemu64` 与 Intel 命名型号，AMD 下只列 `qemu64` 与 AMD 命名型号，通用下只有 `qemu64`；每项显示“可运行主机数 / 主机总数”；无主机可运行的置灰 | P0 | A | CLU-017 |
+| TC-CPU-F-17 | 通用虚拟机可在任意厂商主机启动 | 混合集群中创建通用 `qemu64` 虚拟机 | 可以启动的主机包含全部 Intel 与 AMD 主机；在任一主机开机成功 | P0 | G | CLU-017 |
+| TC-CPU-F-18 | Intel 型号只在兼容主机启动 | `Haswell-noTSX` 虚拟机：放置；手动指定 AMD 主机开机；手动指定不能运行该型号的 Intel 主机开机 | 放置只选 Intel 且可运行该型号的主机；后两者拒绝开机，原因分别为“厂商不同”“主机缺少特性 …” | P0 | G | CLU-017 |
+| TC-CPU-F-19 | AMD 型号只在兼容主机启动 | `EPYC-Rome` 虚拟机：放置；手动指定 Intel 主机开机 | 放置只选可运行该型号的 AMD 主机；在 Intel 主机开机被拒绝（现有平台会静默丢特性后启动，需修复） | P0 | G | CLU-017 |
+| TC-CPU-F-20 | 缺特性的同厂商主机被排除 | Intel 集群中 `Haswell` 型号（需 hle、rtm）虚拟机，主机为不带 TSX 的 Haswell-EP | 型号在该主机显示不可运行；开机、放置、迁入均被拒绝并列出 hle、rtm | P1 | G | CLU-017 |
+| TC-CPU-X-01 | 阻止 AMD 厂商字符串运行在 Intel 主机 | 尝试把 AMD 厂商（`qemu64` 或 AMD 型号）虚拟机开机或迁移到 Intel 主机 | 一律拒绝；不会出现客户机运行 32 位程序时 panic 的情况（实测该组合会导致客户机内核 double fault） | P0 | G | CLU-017 |
 
 ## 4. 跨厂商在线迁移（REQ-CLU-017）
 
 | 编号 | 场景 | 注入 / 要点 | 预期 | 级 | 方式 | 需求 |
 |---|---|---|---|---|---|---|
-| TC-CPU-C-01 | qemu64 跨厂商往返迁移 | `compat-v1`（qemu64）Linux 虚拟机运行负载，Intel → AMD → Intel 各迁移 10 次 | 每次迁移成功；客户机无 panic、无 oops；ping 不中断（停机 < 500 ms）；写盘序号连续 | P0 | G | CLU-017 |
-| TC-CPU-C-02 | compat-v2 跨厂商往返迁移 | 同上，`compat-v2` | 同上；客户机内 aes、sse4_2 一直可用（openssl speed 结果合理） | P0 | G | CLU-017 |
-| TC-CPU-C-03 | compat-v3 跨厂商往返迁移 | 同上，`compat-v3`，客户机运行使用 AVX2 的程序 | 同上；AVX2 程序结果正确 | P1 | G | CLU-017 |
-| TC-CPU-C-04 | Windows 客户机跨厂商迁移 | Windows Server 2019/2022，`compat-v2`，往返迁移 10 次 | 无蓝屏；服务正常；系统时间不跳变 | P0 | G | CLU-017 |
-| TC-CPU-C-05 | 32 位兼容程序 | 64 位 Linux 客户机内持续运行 32 位程序做系统调用循环，往返迁移 | 程序不崩溃；若某客户机系统有已知问题，按设计 §4.4 记入兼容性说明 | P1 | G | CLU-017 |
+| TC-CPU-C-01 | 通用 qemu64 跨厂商往返迁移 | 通用（`qemu64`、Intel 厂商字符串）Linux 虚拟机运行负载，Intel → AMD → Intel 各迁移 10 次 | 每次迁移成功；客户机无 panic、无 oops；ping 不中断（停机 < 500 ms）；写盘序号连续；客户机厂商始终为 GenuineIntel | P0 | G | CLU-017 |
+| TC-CPU-C-02 | AMD 主机开机后迁到 Intel | 通用虚拟机在 AMD 主机冷启动，运行 32 位程序循环系统调用，迁到 Intel 主机后继续运行 1 小时 | 客户机正常；32 位程序不崩溃；厂商不变 | P0 | G | CLU-017 |
+| TC-CPU-C-03 | AMD 命名型号在 AMD 主机之间迁移 | `EPYC-Rome`（或集群 AMD 主机都能运行的型号）虚拟机在两台 AMD 主机之间往返迁移 | 迁移成功；客户机厂商为 AuthenticAMD，型号不变 | P1 | G | CLU-017 |
+| TC-CPU-C-04 | Windows 客户机跨厂商迁移 | Windows Server 2019 / 2022，通用 `qemu64`，Intel ↔ AMD 往返迁移 10 次 | 无蓝屏；服务正常；系统时间不跳变 | P0 | G | CLU-017 |
+| TC-CPU-C-05 | 32 位兼容程序（AMD 主机侧） | 64 位 Linux 客户机（通用 `qemu64`）在 AMD 主机上持续运行 32 位程序做 vDSO 系统调用循环，并往返迁移 | 程序不崩溃、客户机不 panic（Intel 厂商字符串在 AMD 主机依赖 KVM 的 SYSENTER 模拟，本用例是对外宣称跨厂商支持的前提） | P0 | G | CLU-017 |
 | TC-CPU-C-06 | 主机直通虚拟机跨厂商被拒 | `host-passthrough` 虚拟机从 Intel 迁往 AMD | 预检拒绝，原因“CPU 厂商不同”；虚拟机原地运行不受影响 | P0 | G | CLU-017 |
 | TC-CPU-C-07 | 厂商专属命名型号跨厂商被拒 | Intel 命名型号虚拟机迁往 AMD | 预检拒绝，原因“命名型号属于其他厂商” | P0 | G | CLU-017 |
-| TC-CPU-C-08 | 跨集群迁移通用级别虚拟机 | `compat-v2` 虚拟机从 Intel 集群迁到 AMD 集群的主机 | 预检通过，迁移成功 | P1 | G | CLU-017 |
-| TC-CPU-C-09 | 长稳 | 混合集群开启全自动资源调度，20 台 `compat-v2` 虚拟机运行 72 小时，期间反复跨厂商迁移 | 无客户机异常；迁移成功率 100%（失败须有明确原因） | P1 | G | CLU-017、CLU-024 |
+| TC-CPU-C-08 | 跨集群迁移通用虚拟机 | 通用 `qemu64` 虚拟机从 Intel 集群迁到 AMD 集群的主机 | 预检通过，迁移成功 | P1 | G | CLU-017 |
+| TC-CPU-C-09 | 长稳 | 混合集群开启全自动资源调度，20 台通用 `qemu64` 虚拟机运行 72 小时，期间反复跨厂商迁移 | 无客户机异常；迁移成功率 100%（失败须有明确原因） | P1 | G | CLU-017、CLU-024 |
 
 ## 5. 迁移预检（REQ-CLU-017）
 
@@ -106,6 +113,7 @@
 | TC-MIGCK-F-04 | 直通虚拟机迁往完全相同的主机 | 两台同型号、同微码的主机 | 预检通过，迁移成功 | P0 | G | CLU-017 |
 | TC-MIGCK-F-05 | 直通虚拟机微码不同 | 同型号主机微码版本不同 | 预检拒绝或警告（按设计：差异项写明），不会迁移后客户机异常 | P1 | M | CLU-017 |
 | TC-MIGCK-F-06 | 冷迁移不做 CPU 预检 | 关机的主机直通虚拟机冷迁移到其他厂商主机 | 允许；提示下次开机按目的主机能力生效 | P1 | A | CLU-017 |
+| TC-MIGCK-F-07 | 同代际不同品牌字符串主机的直通迁移 | 主机直通虚拟机在 family/model/stepping 相同、品牌字符串不同的两台主机之间迁移（如 E5-2673 v3 与 E5-2696 v3） | 预检通过，两个方向迁移成功（现有平台按品牌字符串拒绝，需修复） | P0 | G | CLU-017 |
 | TC-MIGCK-C-01 | 调度与 HA 共用预检 | 构造只有一台兼容主机的情况 | 资源调度只会选兼容主机；HA 下发的 `allowed` 只含兼容主机 | P0 | G | CLU-017、CLU-024 |
 
 ## 6. 开机初始放置（REQ-CLU-023）
@@ -248,7 +256,7 @@
 | TC-SCHUI-F-01 | 资源调度分页 | 打开集群 → 资源调度 | 显示每台主机 CPU / 内存负载条、不均衡度与等级、建议列表、历史；“全部应用”“忽略”可用 | P0 | A | CLU-024 |
 | TC-SCHUI-F-02 | CPU 兼容模式分页 | 打开集群 → CPU 兼容模式 | 显示模式、基线、每台主机支持情况、需重启生效的虚拟机 | P1 | A | CLU-017 |
 | TC-SCHUI-F-03 | 虚拟机摘要 | 打开虚拟机摘要 | 显示有效 CPU 定义与“可迁移主机数 / 集群主机数” | P1 | A | CLU-017 |
-| TC-SCHUI-F-04 | 新建虚拟机 CPU 选项 | 新建虚拟机 → CPU | 有“跟随集群基线”与 `compat-v1/v2/v3`，每项注明能否跨厂商迁移 | P1 | A | CLU-017 |
+| TC-SCHUI-F-04 | 新建虚拟机 CPU 选项 | 新建虚拟机 → CPU | 先选厂商（通用 / Intel / AMD / 主机直通 / 跟随集群基线），再选型号；型号列表来自主机实测，每项显示可运行主机数，无主机可运行的置灰；显示可以启动的主机列表 | P0 | A | CLU-017 |
 | TC-SCHUI-F-05 | 告警联动 | 制造规则违反、腾空阻塞、待机失败、开机失败 | 分别产生 warning / warning / warning / critical 告警，走统一的确认与分级推送 | P1 | G | CLU-024、CLU-025、MON-009 |
 | TC-SCHUI-F-06 | sched.v1 指标 | 运行一段时间后查询 kestrel | 有 imbalance、hosts_active、hosts_standby、moves_applied、moves_failed、recommendations_pending | P2 | A | CLU-024 |
 
@@ -260,3 +268,19 @@
 | TC-SCHL-L-02 | 放置耗时 | 同规模下单台放置 | 放置决策 < 500 ms | P1 | A | CLU-023 |
 | TC-SCHL-U-01 | 升级后 CPU 参数不变 | 升级前已运行的虚拟机在升级后迁移 | 沿用开机时命令行（含 `host-phys-bits`）迁移成功；下次开机才按新规则生成 | P0 | G | CLU-017 |
 | TC-SCHL-U-02 | 旧 host-model 虚拟机 | 升级前以 `host-model` 运行的虚拟机 | 升级后迁移预检按直通处理，界面提示可改为跟随基线 | P1 | A | CLU-017 |
+
+## 16. 测试环境预验证记录（2026-12-12）
+
+环境与方法见设计文档 §17。两台主机均为 Intel Haswell-EP（6/63/2），没有 AMD 主机，因此跨厂商用例只验证了 Intel 侧与“AMD 厂商字符串在 Intel 主机”的反例。
+
+| 用例 | 预验证方式 | 结果 |
+|---|---|---|
+| TC-CPU-F-02 | QMP `query-cpu-definitions` | 两台主机可运行型号列表一致；`Haswell` 缺 hle、rtm，EPYC 系列不可运行 |
+| TC-CPU-F-05 | QEMU `-cpu EPYC,enforce`、`Haswell,enforce` | 拒绝启动并列出缺少的特性，符合预期 |
+| TC-CPU-F-19 | 平台创建 `EPYC` 虚拟机并在 Intel 主机开机 | **当前不通过**：开机与迁移都成功（无 enforce，特性被静默丢弃） |
+| TC-CPU-X-01 | QEMU `-cpu qemu64,vendor=AuthenticAMD`（Intel 主机）+ 32 位程序 | 客户机内核 double fault 并 panic，证明必须阻止该组合 |
+| TC-CPU-F-12 | QEMU `-cpu qemu64`（不指定厂商） | 客户机厂商为宿主机厂商 GenuineIntel，证明必须显式固定 |
+| TC-CPU-C-01 | QEMU 迁移 `qemu64,vendor=GenuineIntel,enforce`（Intel → Intel，TSC 频率不同） | 成功，客户机正常、时间连续（AMD 侧待补） |
+| TC-MIGCK-F-04 / F-07 | QEMU 迁移 `-cpu host`，E5-2673 v3 ↔ E5-2696 v3 双向 | 成功 |
+| TC-MIGCK-F-07 | 平台迁移主机直通虚拟机 | **当前不通过**：按品牌字符串拒绝 |
+| TC-MIGCK-F-03 / TC-CPU-C-03 相关 | QEMU 迁移 `Haswell-noTSX,enforce` | 成功 |
