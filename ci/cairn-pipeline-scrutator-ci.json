@@ -21,8 +21,8 @@
   },
   "sources": [
    {
-    "alias": "scrutator-src",
-    "url": "ssh://git@kairos.xve-vt.com/local/scrutator",
+    "alias": "scrutator",
+    "url": "git@kairos.xve-vt.com:local/scrutator.git",
     "checkout_dir": "scrutator",
     "default_ref": "main",
     "ref_param": "SCRUTATOR_BRANCH"

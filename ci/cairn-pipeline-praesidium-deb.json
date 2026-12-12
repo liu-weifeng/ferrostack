@@ -1,0 +1,61 @@
+{
+  "id": "PIPE-FS-PRAESIDIUM-DEB",
+  "name": "praesidium-deb · 容灾管理服务打包 (xvirt-praesidium)",
+  "description": "在离线构建容器里编译 praesidium（Rust），用 xvirt 仓的打包脚本（ONLY=xvirt-praesidium）打成 xvirt-praesidium 的 deb，放到 apt-repo 卷的 praesidium/ 目录下供测试机下载。",
+  "capability_id": "CAP-FS-DEPLOY",
+  "components": [
+    "praesidium"
+  ],
+  "enabled": true,
+  "spec": {
+    "runner_labels": [
+      "linux",
+      "amd64"
+    ],
+    "container": {
+      "image": "ferrostack-ci-builder:26.04.1",
+      "network": "none",
+      "caches": [
+        "cargo:/cache/cargo"
+      ],
+      "host_volumes": [
+        "apt-repo:/aptout"
+      ]
+    },
+    "sources": [
+      {
+        "alias": "xvirt",
+        "url": "git@kairos.xve-vt.com:local/xvirt.git",
+        "checkout_dir": "xvirt",
+        "default_ref": "main",
+        "ref_param": "XVIRT_BRANCH"
+      },
+      {
+        "alias": "praesidium",
+        "url": "git@kairos.xve-vt.com:local/praesidium.git",
+        "checkout_dir": "praesidium",
+        "default_ref": "main",
+        "ref_param": "PRAESIDIUM_BRANCH"
+      }
+    ],
+    "steps": [
+      {
+        "name": "Build & package xvirt-praesidium",
+        "run": "set -euo pipefail\ngit config --global --add safe.directory '*' || true\nexport CARGO_HOME=/cache/cargo\nexport PATH=\"/cache/cargo/bin:$PATH\"\nmkdir -p /aptout/praesidium\n\necho \">>> sources\"\ngit -C /workspace/xvirt log --oneline -1\ngit -C /workspace/praesidium log --oneline -1\n\ncd /workspace/xvirt/build-deb-xvirt\nrm -rf out\nONLY=xvirt-praesidium XVIRT_SKIP_SIGN=1 ./build-xvirt-debs.sh\n\ndeb=\"$(ls out/xvirt-praesidium_*.deb)\"\necho \">>> package\"\ndpkg-deb -I \"$deb\"\ndpkg-deb -c \"$deb\"\n\necho \">>> smoke check\"\nx=\"$(mktemp -d)\"\ndpkg-deb -x \"$deb\" \"$x\"\n\"$x/usr/bin/praesidium\" --help 2>&1 | head -10 || true\nrm -rf \"$x\"\n\necho \">>> publish\"\nrm -f /aptout/praesidium/xvirt-praesidium_*.deb\ncp -f \"$deb\" /aptout/praesidium/\n( cd /aptout/praesidium && sha256sum xvirt-praesidium_*.deb | tee SHA256SUMS && ls -l )\n",
+        "timeout_minutes": 30
+      }
+    ],
+    "artifacts": [
+      {
+        "name": "xvirt-praesidium-deb",
+        "kind": "deb",
+        "base_dir": "workspace",
+        "glob": "xvirt/build-deb-xvirt/out/xvirt-praesidium_*.deb",
+        "url_prefix": "/apt/praesidium"
+      }
+    ],
+    "preserve_dirs": [
+      "praesidium/target"
+    ]
+  }
+}

@@ -1,0 +1,276 @@
+{
+  "id": "PIPE-FS-RELEASE-ALL",
+  "name": "release-iso · 全栈组件编译 + 远程签名 + v2 三合一全离线 ISO 构建",
+  "description": "串联多仓增量检出 → Stage 1 编译打包全部 18 个 xvirt deb（含 Rust 版 xvirt-lictor、xvirt-legatus、xvirt-cdp、xvirt-praesidium、xvirt-lycan，无本地私钥）→ Stage 2 基于本地 Ubuntu 种子快照与 cairn.xve-vt.com xvirt-signer 远程签名（--network none 容器），生成三角色通用 BIOS+UEFI Secure Boot Hybrid ISO。",
+  "capability_id": "CAP-FS-DEPLOY",
+  "components": [
+    "xvirt",
+    "xvirt-distro",
+    "lycan",
+    "ferrovirt",
+    "hyper-agent",
+    "legatus",
+    "lictor",
+    "concilium",
+    "petrel",
+    "fulmar",
+    "kestrel",
+    "xvirt-dcui",
+    "aegis-sdk",
+    "aegis-tools",
+    "cdp",
+    "praesidium",
+    "scrutator"
+  ],
+  "enabled": true,
+  "spec": {
+    "runner_labels": [
+      "linux",
+      "amd64"
+    ],
+    "container": {
+      "image": "ferrostack-ci-builder:26.04.1",
+      "privileged": true,
+      "network": "none",
+      "caches": [
+        "cargo:/cache/cargo",
+        "npm:/cache/npm",
+        "ccache:/cache/ccache",
+        "xvirt-signer:/run/xvirt-signer"
+      ],
+      "host_volumes": [
+        "apt-repo:/aptout",
+        "iso-out:/isoout",
+        "shared-artifacts:/local-apt-repo:ro"
+      ]
+    },
+    "parameters": [
+      {
+        "name": "ONLY_PKGS",
+        "label": "仅重编指定 deb (留空=全部)",
+        "kind": "string"
+      },
+      {
+        "name": "UBUNTU_SNAPSHOT",
+        "label": "Ubuntu 本地快照名 (current 或 ubuntu-YYYYMMDD)",
+        "kind": "string",
+        "default_value": "current"
+      },
+      {
+        "name": "DEFAULT_ROLE",
+        "label": "ISO 默认引导项",
+        "kind": "choice",
+        "default_value": "interactive",
+        "choices": [
+          "interactive",
+          "standalone",
+          "management",
+          "compute"
+        ]
+      },
+      {
+        "name": "SQUASHFS_COMP",
+        "label": "SquashFS 压缩方式",
+        "kind": "choice",
+        "default_value": "xz",
+        "choices": [
+          "xz",
+          "zstd"
+        ]
+      },
+      {
+        "name": "RELEASE_MODE",
+        "label": "版本号与签名通道",
+        "kind": "choice",
+        "default_value": "dev",
+        "choices": [
+          "dev",
+          "release"
+        ]
+      },
+      {
+        "name": "GIT_TAG",
+        "label": "正式发布 Git Tag (仅 release 模式需要，如 v1.0.0)",
+        "kind": "string"
+      }
+    ],
+    "sources": [
+      {
+        "alias": "xvirt",
+        "url": "git@kairos.xve-vt.com:local/xvirt.git",
+        "checkout_dir": "xvirt",
+        "default_ref": "main",
+        "ref_param": "XVIRT_BRANCH"
+      },
+      {
+        "alias": "aegis-sdk",
+        "url": "git@kairos.xve-vt.com:local/aegis-sdk.git",
+        "checkout_dir": "xvirt/aegis-sdk",
+        "default_ref": "main",
+        "ref_param": "AEGIS_SDK_BRANCH"
+      },
+      {
+        "alias": "aegis-tools",
+        "url": "git@kairos.xve-vt.com:local/aegis-tools.git",
+        "checkout_dir": "xvirt/aegis-tools",
+        "default_ref": "main",
+        "ref_param": "AEGIS_TOOLS_BRANCH"
+      },
+      {
+        "alias": "hyper-agent",
+        "url": "git@kairos.xve-vt.com:local/hyper-agent.git",
+        "checkout_dir": "xvirt/hyper-agent",
+        "default_ref": "main",
+        "ref_param": "HYPER_AGENT_BRANCH"
+      },
+      {
+        "alias": "legatus",
+        "url": "git@kairos.xve-vt.com:local/legatus.git",
+        "checkout_dir": "xvirt/legatus",
+        "default_ref": "main"
+      },
+      {
+        "alias": "lictor",
+        "url": "git@kairos.xve-vt.com:local/lictor.git",
+        "checkout_dir": "xvirt/lictor",
+        "default_ref": "main",
+        "ref_param": "LICTOR_BRANCH"
+      },
+      {
+        "alias": "ferrovirt",
+        "url": "git@kairos.xve-vt.com:local/ferrovirt.git",
+        "checkout_dir": "xvirt/ferrovirt",
+        "default_ref": "main",
+        "ref_param": "FERROVIRT_BRANCH"
+      },
+      {
+        "alias": "petrel",
+        "url": "git@kairos.xve-vt.com:local/petrel.git",
+        "checkout_dir": "xvirt/petrel",
+        "default_ref": "main",
+        "ref_param": "PETREL_BRANCH"
+      },
+      {
+        "alias": "fulmar",
+        "url": "git@kairos.xve-vt.com:local/fulmar.git",
+        "checkout_dir": "xvirt/fulmar",
+        "default_ref": "main",
+        "ref_param": "FULMAR_BRANCH"
+      },
+      {
+        "alias": "kestrel",
+        "url": "git@kairos.xve-vt.com:local/kestrel.git",
+        "checkout_dir": "xvirt/kestrel",
+        "default_ref": "main",
+        "ref_param": "KESTREL_BRANCH"
+      },
+      {
+        "alias": "concilium",
+        "url": "git@kairos.xve-vt.com:local/concilium.git",
+        "checkout_dir": "xvirt/concilium",
+        "default_ref": "main",
+        "ref_param": "CONCILIUM_BRANCH"
+      },
+      {
+        "alias": "xvirt-client",
+        "url": "git@kairos.xve-vt.com:local/xvirt-client.git",
+        "checkout_dir": "xvirt/xvirt-client",
+        "default_ref": "main",
+        "ref_param": "XVIRT_CLIENT_BRANCH"
+      },
+      {
+        "alias": "xvirt-tools",
+        "url": "git@kairos.xve-vt.com:local/xvirt-tools.git",
+        "checkout_dir": "xvirt/xvirt-tools",
+        "default_ref": "main",
+        "ref_param": "XVIRT_TOOLS_BRANCH"
+      },
+      {
+        "alias": "xvirt-dcui",
+        "url": "git@kairos.xve-vt.com:local/xvirt-dcui.git",
+        "checkout_dir": "xvirt/xvirt-dcui",
+        "default_ref": "main",
+        "ref_param": "XVIRT_DCUI_BRANCH"
+      },
+      {
+        "alias": "fledge",
+        "url": "git@kairos.xve-vt.com:local/fledge.git",
+        "checkout_dir": "xvirt/fledge",
+        "default_ref": "main",
+        "ref_param": "FLEDGE_BRANCH"
+      },
+      {
+        "alias": "lycan",
+        "url": "git@kairos.xve-vt.com:local/lycan.git",
+        "checkout_dir": "lycan",
+        "default_ref": "master",
+        "ref_param": "LYCAN_BRANCH"
+      },
+      {
+        "alias": "xvirt-distro",
+        "url": "git@kairos.xve-vt.com:local/xvirt-distro.git",
+        "checkout_dir": "xvirt-distro",
+        "default_ref": "main",
+        "ref_param": "XVIRT_DISTRO_BRANCH"
+      },
+      {
+        "alias": "cdp",
+        "url": "git@kairos.xve-vt.com:local/cdp.git",
+        "checkout_dir": "xvirt/cdp",
+        "default_ref": "main"
+      },
+      {
+        "alias": "praesidium",
+        "url": "git@kairos.xve-vt.com:local/praesidium.git",
+        "checkout_dir": "xvirt/praesidium",
+        "default_ref": "main"
+      },
+      {
+        "alias": "scrutator",
+        "url": "git@kairos.xve-vt.com:local/scrutator.git",
+        "checkout_dir": "xvirt/scrutator",
+        "default_ref": "main"
+      }
+    ],
+    "steps": [
+      {
+        "name": "Stage 1: Compile & Package All 18 xvirt Component Debs (Rust lictor/legatus + CDP/SRM, excl. keyring)",
+        "run": "set -euo pipefail\ngit config --global --add safe.directory '*' || true\nexport PATH=\"/usr/lib/ccache:/cache/cargo/bin:/usr/local/go/bin:$PATH\"\nGCC_INC=\"$(dirname \"$(gcc -print-file-name=include/stddef.h)\")\"\nexport LIBCLANG_PATH=\"/usr/lib/x86_64-linux-gnu\"\nexport BINDGEN_EXTRA_CLANG_ARGS=\"-I${GCC_INC}\"\nexport GOPROXY=\"${GOPROXY:-off}\"\n\nmkdir -p /cache/cargo /aptout/pool\nif [ -d /cache/cargo/vendor ]; then\ncat > /cache/cargo/config.toml <<'EOF'\n[net]\noffline = true\n[source.crates-io]\nreplace-with = \"vendored-sources\"\n[source.vendored-sources]\ndirectory = \"/cache/cargo/vendor\"\nEOF\nfi\n\ncd xvirt/build-deb-xvirt\nrm -rf out && mkdir -p out\nif [ -n \"${ONLY_PKGS:-}\" ]; then\n    ONLY=\"${ONLY_PKGS}\" XVIRT_SKIP_SIGN=1 XVIRT_RELEASE_MODE=\"${RELEASE_MODE:-dev}\" ./build-xvirt-debs.sh\nelse\n    ONLY=\"xvirt-init aegis-tools xvirt-lictor xvirt-hyper-agent xvirt-legatus xvirt-cdp xvirt-scrutator xvirt-praesidium xvirt-ferrovirt xvirt-petrel xvirt-fulmar xvirt-kestrel xvirt-dcui xvirt-concilium xvirt-client xvirt-guest-tools xvirt-fledge xvirt-lycan xvirt-meta\" XVIRT_SKIP_SIGN=1 XVIRT_RELEASE_MODE=\"${RELEASE_MODE:-dev}\" ./build-xvirt-debs.sh\nfi\n\nshopt -s nullglob\ncount=0\nfor f in out/*.deb; do\n    pkgname=\"$(dpkg-deb -f \"$f\" Package 2>/dev/null || true)\"\n    [ -n \"$pkgname\" ] && rm -f \"/aptout/pool/${pkgname}_\"*.deb 2>/dev/null || true\n    cp -v \"$f\" /aptout/pool/\n    count=$((count + 1))\ndone\n[ -f out/build-manifest.json ] && cp -f out/build-manifest.json /aptout/pool/\n[ \"$count\" -gt 0 ] || { echo \"ERROR: no .deb artifacts found\"; exit 1; }\n",
+        "timeout_minutes": 60
+      },
+      {
+        "name": "Stage 2: Compose Remotely-Signed Repo & Build Unified v2 ISO",
+        "run": "set -euo pipefail\ngit config --global --add safe.directory '*' || true\nSNAP=\"${UBUNTU_SNAPSHOT:-current}\"\nUB_DIR=\"/local-apt-repo/ubuntu-mirror/${SNAP}\"\n[ -d \"$UB_DIR/dists/resolute\" ] || { echo \"ERROR: Ubuntu snapshot not found at $UB_DIR\"; exit 1; }\n[ -S /run/xvirt-signer/signer.sock ] || { echo \"ERROR: /run/xvirt-signer/signer.sock missing\"; exit 1; }\n\nMODE=\"${RELEASE_MODE:-dev}\"\nPUB_KEY=\"/workspace/xvirt-distro/keys/xvirt-${MODE}.pgp\"\n[ -s \"$PUB_KEY\" ] || { echo \"ERROR: public keyring not found: $PUB_KEY\"; exit 1; }\n\nBUILD_TS=\"$(date -u +%Y%m%d%H%M)\"\nVER=\"$(tr -d '[:space:]' < /workspace/xvirt-distro/VERSION)\"\nOUT_NAME=\"xvirt-${VER}-${MODE}-b${CI_JOB_NUMBER:-${BUILD_TS}}-amd64.iso\"\n\nEXTRA_ARGS=()\n[ -f /isoout/lycan-rescue.pub ] && EXTRA_ARGS+=(--rescue-ssh-key /isoout/lycan-rescue.pub)\nif [ \"$MODE\" = \"release\" ]; then\n  [ -n \"${GIT_TAG:-}\" ] || { echo \"ERROR: GIT_TAG is required for release mode\"; exit 1; }\n  DISTRO_COMMIT=\"$(git -C /workspace/xvirt-distro rev-parse HEAD)\"\n  EXTRA_ARGS+=(--git-tag \"${GIT_TAG}\" --git-commit \"${DISTRO_COMMIT}\")\nfi\n\nSTAGE_DEBS=\"$(mktemp -d /tmp/aptout-debs.XXXXXX)\"\nfor f in /aptout/pool/*.deb; do\n  case \"$(basename \"$f\")\" in xvirt-archive-keyring_*) continue;; esac\n  cp -f \"$f\" \"$STAGE_DEBS/$(basename \"$f\")\"\ndone\nbash /workspace/xvirt-distro/iso/build-iso.sh \\\n  --ubuntu-pub-dir \"$UB_DIR\" \\\n  --xvirt-debs-dir \"$STAGE_DEBS\" \\\n  --pub-keyring \"$PUB_KEY\" \\\n  --mode \"$MODE\" \\\n  --build-ts \"$BUILD_TS\" \\\n  --sign-mode remote \\\n  --sign-channel \"$MODE\" \\\n  --signer-sock /run/xvirt-signer/signer.sock \\\n  --build-id \"PIPE-FS-RELEASE-ALL-b${CI_JOB_NUMBER:-0}\" \\\n  --answers-dir /workspace/lycan/answers \\\n  --default-role \"${DEFAULT_ROLE:-interactive}\" \\\n  --squashfs-comp \"${SQUASHFS_COMP:-xz}\" \\\n  --max-size-mib 0 \\\n  --export-repo-dir /isoout/xvirt-v2-repo \\\n  \"${EXTRA_ARGS[@]}\" \\\n  --out \"/isoout/${OUT_NAME}\"\n\nln -sfn \"${OUT_NAME}\" /isoout/xvirt-v2-latest.iso\nls -lh \"/isoout/${OUT_NAME}\" \"/isoout/${OUT_NAME}.sha256\" \"/isoout/${OUT_NAME}.manifest.json\"\n",
+        "timeout_minutes": 45
+      }
+    ],
+    "artifacts": [
+      {
+        "name": "xvirt-debs",
+        "kind": "deb",
+        "base_dir": "workspace",
+        "glob": "xvirt/build-deb-xvirt/out/*.deb",
+        "url_prefix": "/apt/pool"
+      },
+      {
+        "name": "installer-iso",
+        "kind": "iso",
+        "base_dir": "iso-out",
+        "glob": "xvirt-*-b*.iso",
+        "url_prefix": "/isos"
+      }
+    ],
+    "preserve_dirs": [
+      "xvirt/ferrovirt/target",
+      "xvirt/petrel/target",
+      "xvirt/fulmar/target",
+      "xvirt/kestrel/target",
+      "xvirt/concilium/build",
+      "xvirt/xvirt-client/node_modules",
+      "xvirt/xvirt-client/dist",
+      "xvirt/xvirt-tools/dist",
+      "xvirt/xvirt-dcui/target",
+      "xvirt/scrutator/target"
+    ]
+  }
+}

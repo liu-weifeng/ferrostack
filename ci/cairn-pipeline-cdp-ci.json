@@ -1,7 +1,7 @@
 {
  "id": "PIPE-FS-CDP-CI",
  "name": "cdp-ci · 日志引擎 cdplog 单元测试",
- "description": "在离线构建容器里对 cdp 仓的 cdplog 工作区（libcdplog、cdplog-cli、cdplog-shipd）执行 cargo test。只跑测试，不出制品；打包见 PIPE-FS-CDP-DEB。源码直接取自 kairos（内网镜像没有 cdp）。",
+ "description": "在离线构建容器里对 cdp 仓的 cdplog 工作区（libcdplog、cdplog-cli、cdplog-shipd）执行 cargo test。只跑测试，不出制品；打包见 PIPE-FS-CDP-DEB。源码与依赖均取自 192.168.30.112 内网源。",
  "capability_id": "CAP-FS-DEPLOY",
  "components": [
   "cdp"
@@ -21,8 +21,8 @@
   },
   "sources": [
    {
-    "alias": "cdp-src",
-    "url": "ssh://git@kairos.xve-vt.com/local/cdp",
+    "alias": "cdp",
+    "url": "git@kairos.xve-vt.com:local/cdp.git",
     "checkout_dir": "cdp",
     "default_ref": "main",
     "ref_param": "CDP_BRANCH"

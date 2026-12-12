@@ -31,8 +31,8 @@
     "ref_param": "XVIRT_BRANCH"
    },
    {
-    "alias": "cdp-src",
-    "url": "ssh://git@kairos.xve-vt.com/local/cdp",
+    "alias": "cdp",
+    "url": "git@kairos.xve-vt.com:local/cdp.git",
     "checkout_dir": "cdp",
     "default_ref": "main",
     "ref_param": "CDP_BRANCH"

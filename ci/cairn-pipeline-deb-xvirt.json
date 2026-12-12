@@ -1,0 +1,232 @@
+{
+  "id": "PIPE-FS-DEB-XVIRT",
+  "name": "deb-xvirt · 平台核心组件打包与签名 (Ubuntu 26.04.1 离线镜像)",
+  "description": "在预置 ferrostack-ci-builder:26.04.1 容器中编译打包全部 14 个平台组件 deb（含 xvirt-fulmar / xvirt-kestrel / xvirt-guest-tools），记录组件 Git SHA 并用持久化密钥签名本地 APT 源。",
+  "capability_id": "CAP-FS-DEPLOY",
+  "components": [
+    "xvirt",
+    "ferrovirt",
+    "hyper-agent",
+    "legatus",
+    "lictor",
+    "concilium",
+    "petrel",
+    "fulmar",
+    "kestrel",
+    "xvirt-dcui",
+    "lycan",
+    "xvirt-distro",
+    "aegis-sdk",
+    "aegis-tools",
+    "cdp",
+    "praesidium",
+    "scrutator"
+  ],
+  "enabled": true,
+  "spec": {
+    "runner_labels": [
+      "linux",
+      "amd64"
+    ],
+    "container": {
+      "image": "ferrostack-ci-builder:26.04.1",
+      "network": "none",
+      "caches": [
+        "cargo:/cache/cargo",
+        "npm:/cache/npm",
+        "ccache:/cache/ccache",
+        "xvirt-gpg:/xvirt-gpg"
+      ],
+      "host_volumes": [
+        "apt-repo:/aptout",
+        "shared-artifacts:/local-apt-repo:ro"
+      ]
+    },
+    "parameters": [
+      {
+        "name": "ONLY_PKGS",
+        "label": "指定打包组件 (留空=全部)",
+        "kind": "string"
+      },
+      {
+        "name": "XVIRT_VERSION",
+        "label": "基础版本号 (留空则读 xvirt-distro/VERSION)",
+        "kind": "string"
+      },
+      {
+        "name": "RELEASE_MODE",
+        "label": "版本号模式",
+        "kind": "choice",
+        "default_value": "dev",
+        "choices": [
+          "dev",
+          "release"
+        ]
+      }
+    ],
+    "sources": [
+      {
+        "alias": "xvirt",
+        "url": "git@kairos.xve-vt.com:local/xvirt.git",
+        "checkout_dir": "xvirt",
+        "default_ref": "main",
+        "ref_param": "XVIRT_BRANCH"
+      },
+      {
+        "alias": "aegis-sdk",
+        "url": "git@kairos.xve-vt.com:local/aegis-sdk.git",
+        "checkout_dir": "xvirt/aegis-sdk",
+        "default_ref": "main",
+        "ref_param": "AEGIS_SDK_BRANCH"
+      },
+      {
+        "alias": "aegis-tools",
+        "url": "git@kairos.xve-vt.com:local/aegis-tools.git",
+        "checkout_dir": "xvirt/aegis-tools",
+        "default_ref": "main",
+        "ref_param": "AEGIS_TOOLS_BRANCH"
+      },
+      {
+        "alias": "hyper-agent",
+        "url": "git@kairos.xve-vt.com:local/hyper-agent.git",
+        "checkout_dir": "xvirt/hyper-agent",
+        "default_ref": "main",
+        "ref_param": "HYPER_AGENT_BRANCH"
+      },
+      {
+        "alias": "legatus",
+        "url": "git@kairos.xve-vt.com:local/legatus.git",
+        "checkout_dir": "xvirt/legatus",
+        "default_ref": "main"
+      },
+      {
+        "alias": "lictor",
+        "url": "git@kairos.xve-vt.com:local/lictor.git",
+        "checkout_dir": "xvirt/lictor",
+        "default_ref": "main",
+        "ref_param": "LICTOR_BRANCH"
+      },
+      {
+        "alias": "ferrovirt",
+        "url": "git@kairos.xve-vt.com:local/ferrovirt.git",
+        "checkout_dir": "xvirt/ferrovirt",
+        "default_ref": "main",
+        "ref_param": "FERROVIRT_BRANCH"
+      },
+      {
+        "alias": "petrel",
+        "url": "git@kairos.xve-vt.com:local/petrel.git",
+        "checkout_dir": "xvirt/petrel",
+        "default_ref": "main",
+        "ref_param": "PETREL_BRANCH"
+      },
+      {
+        "alias": "fulmar",
+        "url": "git@kairos.xve-vt.com:local/fulmar.git",
+        "checkout_dir": "xvirt/fulmar",
+        "default_ref": "main",
+        "ref_param": "FULMAR_BRANCH"
+      },
+      {
+        "alias": "kestrel",
+        "url": "git@kairos.xve-vt.com:local/kestrel.git",
+        "checkout_dir": "xvirt/kestrel",
+        "default_ref": "main",
+        "ref_param": "KESTREL_BRANCH"
+      },
+      {
+        "alias": "concilium",
+        "url": "git@kairos.xve-vt.com:local/concilium.git",
+        "checkout_dir": "xvirt/concilium",
+        "default_ref": "main",
+        "ref_param": "CONCILIUM_BRANCH"
+      },
+      {
+        "alias": "xvirt-client",
+        "url": "git@kairos.xve-vt.com:local/xvirt-client.git",
+        "checkout_dir": "xvirt/xvirt-client",
+        "default_ref": "main",
+        "ref_param": "XVIRT_CLIENT_BRANCH"
+      },
+      {
+        "alias": "xvirt-tools",
+        "url": "git@kairos.xve-vt.com:local/xvirt-tools.git",
+        "checkout_dir": "xvirt/xvirt-tools",
+        "default_ref": "main",
+        "ref_param": "XVIRT_TOOLS_BRANCH"
+      },
+      {
+        "alias": "xvirt-dcui",
+        "url": "git@kairos.xve-vt.com:local/xvirt-dcui.git",
+        "checkout_dir": "xvirt/xvirt-dcui",
+        "default_ref": "main",
+        "ref_param": "XVIRT_DCUI_BRANCH"
+      },
+      {
+        "alias": "fledge",
+        "url": "git@kairos.xve-vt.com:local/fledge.git",
+        "checkout_dir": "xvirt/fledge",
+        "default_ref": "main",
+        "ref_param": "FLEDGE_BRANCH"
+      },
+      {
+        "alias": "lycan",
+        "url": "git@kairos.xve-vt.com:local/lycan.git",
+        "checkout_dir": "lycan",
+        "default_ref": "master"
+      },
+      {
+        "alias": "xvirt-distro",
+        "url": "git@kairos.xve-vt.com:local/xvirt-distro.git",
+        "checkout_dir": "xvirt-distro",
+        "default_ref": "main"
+      },
+      {
+        "alias": "cdp",
+        "url": "git@kairos.xve-vt.com:local/cdp.git",
+        "checkout_dir": "xvirt/cdp",
+        "default_ref": "main"
+      },
+      {
+        "alias": "praesidium",
+        "url": "git@kairos.xve-vt.com:local/praesidium.git",
+        "checkout_dir": "xvirt/praesidium",
+        "default_ref": "main"
+      },
+      {
+        "alias": "scrutator",
+        "url": "git@kairos.xve-vt.com:local/scrutator.git",
+        "checkout_dir": "xvirt/scrutator",
+        "default_ref": "main"
+      }
+    ],
+    "steps": [
+      {
+        "name": "Compile, Build & Sign Component Debs",
+        "run": "set -euo pipefail\ngit config --global --add safe.directory '*' || true\nexport PATH=\"/usr/lib/ccache:/cache/cargo/bin:/usr/local/go/bin:$PATH\"\nGCC_INC=\"$(dirname \"$(gcc -print-file-name=include/stddef.h)\")\"\nexport LIBCLANG_PATH=\"/usr/lib/x86_64-linux-gnu\"\nexport BINDGEN_EXTRA_CLANG_ARGS=\"-I${GCC_INC}\"\nexport GOPROXY=\"${GOPROXY:-off}\"\n\nmkdir -p /cache/cargo /aptout/pool /xvirt-gpg\nchmod 0700 /xvirt-gpg\nexport XVIRT_GPG_HOMEDIR=\"/xvirt-gpg\"\n# Pin the persistent signing key: a different key in the runner cache must fail, not sign.\nexport XVIRT_GPG_FPR=\"16D3ECB2CBEC20D853EFB844B7BE9BDE58BB1C0A\"\nif ! GNUPGHOME=\"/xvirt-gpg\" gpg --batch --list-secret-keys \"release@xvirt.local\" >/dev/null 2>&1; then\n    echo \"ERROR: no signing key release@xvirt.local in /xvirt-gpg (runner cache xvirt-gpg).\" >&2\n    echo \"ERROR: refusing to generate a throwaway key: repos/ISOs signed with it cannot be trusted by any node.\" >&2\n    echo \"ERROR: initialize the persistent signing key on this runner first (build-deb/ci/init-apt-signing-key.sh).\" >&2\n    exit 1\nfi\nunset XVIRT_GPG_GENERATE\n\nif [ -d /cache/cargo/vendor ]; then\ncat > /cache/cargo/config.toml <<'EOF'\n[net]\noffline = true\n[source.crates-io]\nreplace-with = \"vendored-sources\"\n[source.vendored-sources]\ndirectory = \"/cache/cargo/vendor\"\nEOF\nfi\n\ncd xvirt/build-deb-xvirt\nrm -rf out && mkdir -p out\nif [ -n \"${ONLY_PKGS:-}\" ]; then\n    ONLY=\"${ONLY_PKGS}\" XVIRT_RELEASE_MODE=\"${RELEASE_MODE:-dev}\" XVIRT_VERSION=\"${XVIRT_VERSION:-}\" ./build-xvirt-debs.sh\nelse\n    XVIRT_RELEASE_MODE=\"${RELEASE_MODE:-dev}\" XVIRT_VERSION=\"${XVIRT_VERSION:-}\" ./build-xvirt-debs.sh\nfi\n\nshopt -s nullglob\ncount=0\nfor f in out/*.deb; do\n    pkgname=\"$(dpkg-deb -f \"$f\" Package 2>/dev/null || true)\"\n    [ -n \"$pkgname\" ] && rm -f \"/aptout/pool/${pkgname}_\"*.deb 2>/dev/null || true\n    cp -v \"$f\" /aptout/pool/\n    count=$((count + 1))\ndone\n[ -f out/build-manifest.json ] && cp -f out/build-manifest.json /aptout/pool/\n[ \"$count\" -gt 0 ] || { echo \"ERROR: no .deb artifacts found\"; exit 1; }\nbash ./sign-apt-repo.sh /aptout pool stable xvirt-apt\n",
+        "timeout_minutes": 60
+      }
+    ],
+    "artifacts": [
+      {
+        "name": "xvirt-debs",
+        "kind": "deb",
+        "base_dir": "workspace",
+        "glob": "xvirt/build-deb-xvirt/out/*.deb",
+        "url_prefix": "/apt/pool"
+      }
+    ],
+    "preserve_dirs": [
+      "xvirt/ferrovirt/target",
+      "xvirt/petrel/target",
+      "xvirt/fulmar/target",
+      "xvirt/kestrel/target",
+      "xvirt/concilium/build",
+      "xvirt/xvirt-client/node_modules",
+      "xvirt/xvirt-client/dist",
+      "xvirt/xvirt-tools/dist",
+      "xvirt/xvirt-dcui/target",
+      "xvirt/scrutator/target"
+    ]
+  }
+}
