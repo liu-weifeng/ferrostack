@@ -2,7 +2,7 @@
 
 > 版本：v0.2（2026-12-11，按存储池四类收口与去 NFS/独立 iSCSI 池修订）
 > 范围：ferrovirt（存储池记录、校验、接口）、hyper-agent / legatus（格式化与挂载）、xvirt-client（建存储池向导、存储页）。
-> 关联：[备份体系设计](backup-design.md)（备份存储池、缓存存储池的使用方）、`xvirt-architecture.md` §8（存储体系）、§8.2（VM 所属存储）、`cdp/docs/log-engine.md`（CDP 日志引擎）。
+> 关联：[备份体系设计](backup-design.md)（备份存储池、缓存存储池的使用方）、[存储池容量阈值与保护设计](datastore-capacity-protection-design.md)（`REQ-STO-035` 两档阈值告警、自动暂停 VM、内存快照与分配拦截）、`xvirt-architecture.md` §8（存储体系）、§8.2（VM 所属存储）、`cdp/docs/log-engine.md`（CDP 日志引擎）。
 
 ## 0. 要解决的问题
 
