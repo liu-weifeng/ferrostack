@@ -1,6 +1,6 @@
 # 内存热度观察与分层建议设计
 
-> 版本：v0.6（v0.6：直通设备兜底，见 §11.6；v0.5：QEMU 侧已在测试机编译并跑通基本功能，结果见 §11.5；v0.4：QEMU 侧代码已写，见 §11。v0.3：配置后立即有数据，够不着的桶标记为未到，建议值按观察时长分级标注，§3.4.1。2026-12-11，方案稿，未动代码；v0.2：四项已定见 §9，观察模式的细查比例可调到全部页，桶范围到 30 天、桶数由参数控制，补了“观察用来做什么”）
+> 版本：v0.6（QEMU 已合入 stable-11.1-dev；v0.6：直通设备兜底，见 §11.6；v0.5：QEMU 侧已在测试机编译并跑通基本功能，结果见 §11.5；v0.4：QEMU 侧代码已写，见 §11。v0.3：配置后立即有数据，够不着的桶标记为未到，建议值按观察时长分级标注，§3.4.1。2026-12-11，方案稿，未动代码；v0.2：四项已定见 §9，观察模式的细查比例可调到全部页，桶范围到 30 天、桶数由参数控制，补了“观察用来做什么”）
 > 范围：QEMU（`memtier/`、`qapi/memtier.json`）、lictor、legatus（`memtier_ctrl`）、kestrel 表、ferrovirt、页面
 > 前置：[内存分层配置需求](memtier-config-requirements.md) §10（现有的热度直方图用法）、[QEMU 分层接口](qemu-memtier-interface.md)、[热度与主动换回](memtier-heat-and-swapback.md)、[虚拟机性能设计](vm-performance-design.md) §5（内存后端与大页）
 
@@ -325,7 +325,7 @@ MemTierHeatBucket {
 
 ## 11. QEMU 实现说明（2026-12-11，已编译并做过首轮验证，见 §11.5）
 
-改动在 qemu 仓的 `memtier-observe` 分支（`88626ebb0b`，从 `stable-11.1-dev` 拉出，**没有合回**，原因见 §11.4）：`memtier/{memtier-int.h,scan.c,worker.c,memtier.c,memtier-stubs.c}`、`qapi/memtier.json`。第 1 期（直方图变细）和第 2 期的 QEMU 部分（观察模式）一起写了。
+改动在 qemu 仓的 `memtier-observe` 分支，2026-12-13 已合入 `stable-11.1-dev`（`33c3a61cd8`、`d42b65082b`、`3ec08fcac6`；最后一个即 §11.6 的直通设备兜底，未编译）。平台侧已按 §11.4 适配（legatus 3668936 按 QEMU 给的桶动态解析）：`memtier/{memtier-int.h,scan.c,worker.c,memtier.c,memtier-stubs.c}`、`qapi/memtier.json`。第 1 期（直方图变细）和第 2 期的 QEMU 部分（观察模式）一起写了。
 
 ### 11.1 做了什么
 
