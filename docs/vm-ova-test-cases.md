@@ -68,8 +68,13 @@
 | TC-OVA-25 | `ova.ui_import_blocked` | 界面：路径穿越包预览出阻断项，“下一步”不可用且显示原因；不产生导入任务 | T15 | 009/006 |
 | TC-OVA-26 | `ova.ui_export_pool_vmware` | 界面：虚拟机右键“导出 OVA...”，两个平台选项都在；非法路径不能提交；VMware 平台导出到池 → PUBLISHED；接口再导入逐字节一致 | T15 | 009/005 |
 | TC-OVA-27 | `ova.ui_export_download_qemu` | 界面：导出到浏览器下载 →“开始下载”→ 浏览器保存 .ova，首成员为 OVF → 任务 SENT | T07/T15 | 009/005 |
+| TC-OVA-28 | `ova.export_running_and_busy_guards` | 导出门禁与互斥：运行中 VM `options` 禁导且 POST 4xx；非法路径/Petrel 池拒绝；同键异参返回冲突；导出持锁期间开机源 VM 被拒 | T12/M08 | 004/005/008 |
+| TC-OVA-29 | `ova.source_replaced_and_arch_guard` | 导入安全门禁：预览后替换源文件旧计划失效；重名 VM 与 Petrel 所属池拒绝；显式 ARM64 架构预览保留并在 x86_64 主机建计划前阻断 | T04/T06 | 001/006/008 |
+| TC-OVA-30 | `ova.boot_imported_linux_vm` | 真实可启动 Linux 客户机导出为 QEMU(qcow2) 与 VMware(vmdk) OVA → 本机/跨节点导入 → 真实开机启动递增 `boot_count` 且 ext4 载荷 SHA-256 一致 | T09/T16 | 006/007/010 |
+| TC-OVA-31 | `ova.ui_browser_entry_and_taskdock` | 界面：存储浏览器 `.ova` 行“导入 OVA”直达预览步 → 导入至 REGISTERED → “打开虚拟机” → 刷新页面后经底部任务栏 OVA 链接重开任务详情 | T15/M11 | 009/006 |
+| TC-OVA-32 | `ova.ui_running_export_guard_and_cancel` | 界面：运行中 VM 打开导出对话框展示禁用原因且按钮禁用；跨主机大盘导入中点击“取消任务”收敛并两端零残留 | T15 | 009/008 |
 
-工具层（Stage 44 `aegis.*`）已有：export-ova / import-ova 往返、第三方包构造与恶意包、--verify、限速、发送接收直传等，不在此重复。
+工具层（Stage 44 `aegis.*`）涵盖：export-ova / import-ova 往返、第三方包构造与恶意包、--verify、限速、中断清理，以及新增的 `aegis.export_ova_qcow2_stream`（QCOW2 v3 顺序流、`--size-fd`、全零/非整簇边界、`qemu-img check/compare`）与 `aegis.import_ova_print_ovf_and_real_gzip`（`--print-ovf` 原文比对、`--list` v2 架构元数据、`--source-fd` 与真实 gzip 压缩成员直接转换）。
 
 运行前提：管理中心 + 至少两台同集群计算主机（Stage 92 的 `_ensure_mig_env`：各自本机 Fulmar 池 + 两节点共享池）；主机装有支持 `full_send/full_recv` 的 aegis-tools（否则跨节点用例跳过）；界面用例需要 Playwright 执行环境（同 Stage 75/92）。
 
