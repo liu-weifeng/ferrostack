@@ -114,14 +114,18 @@ flowchart LR
   5. 发布后再用只指向本地发布目录的 apt 把各组种子重新解析一遍（自检），通过才切换 `current`。
   不需要不动点迭代。实测（2026-11-26，种子初版）：Ubuntu 包名 1126 个，镜像约 1400 个文件、2.2 GiB；运行时部分单版本约 1.1 GiB，其中 `linux-firmware` 各子包合计约 660 MiB。
 - **代价**：种子里新增一个包时，需要先跑一次 `mirror-sync.sh`（联网）再构建。compose-repo 发现缺包时直接报错并提示"请先同步镜像"，不会悄悄联网。
-- **上游地址可配置**：默认用 Ubuntu 官方中国镜像 `cn.archive.ubuntu.com`（实测最快、稳定；清华源拒绝 aptly 的 User-Agent，阿里云约 1 MiB/s），仍校验 Ubuntu 官方签名（aptly mirror 校验上游 `Release.gpg`，构建机需导入 Ubuntu archive keyring）。
+- **上游地址可配置**：默认使用 `https://mirrors.aliyun.com/ubuntu`（兼容 aptly Go User-Agent、带宽约 3.8 MiB/s；`cn.archive.ubuntu.com` 会跳转至清华源并对 Go UA 返回 403），仍校验 Ubuntu 官方签名（aptly mirror 校验上游 `Release.gpg`，构建机需导入 Ubuntu archive keyring）。
 - **同步时机**：
   - 出现需要处理的 Ubuntu 安全公告时（§7.5）；
   - `xvirt-distro` 种子变更时；
   - 准备发布新功能版之前。
   不设每天定时全量同步。构建只引用快照名，同一快照多次构建结果一致。
 - **快照保留**：正式发布引用过的快照永久保留（写进 `build-manifest.json`，便于重建和追溯）；其余快照保留最近 N 个，定期 `aptly db cleanup` 回收空间。
-- **本地发布**：本地镜像同时用 nginx 只读发布，CI 构建容器（`ferrostack-ci-builder`）和开发机的 apt 源都指向它，替代直接访问公网，也加快 `package-deb` 阶段安装构建依赖的速度。
+- **本地发布与统一制品门户（192.168.30.112）**：内网软件源、全量 29 个组件 Git 裸仓镜像与 CI 制品门户统一收口在 `192.168.30.112`（`xvirt-distro/portal/`，Nginx `:80` + `xvirt-mirror-portal.service`）：
+  - `http://192.168.30.112/ubuntu/current`：Ubuntu 26.04 内网 APT 镜像源（与 CI 容器挂载的 `/local-apt-repo/ubuntu-mirror/current` 同源零拷贝硬链接）；
+  - `http://192.168.30.112/apt/` 与 `http://192.168.30.112/xvirt-repo/`：xvirt 平台包源与完整签名的 `xvirt-1` 发行版源；
+  - `http://192.168.30.112/artifacts/`（及 `/isos/`、`/logs/`、`/deps/`）：ISO 镜像、`.deb` 制品、校验清单、构建日志与离线依赖统一浏览与高速下载；
+  - `http://192.168.30.112/git/<repo>.git` 与 `/sync`：全部 29 个组件仓内网 Smart HTTP 镜像，CI 构建全量通过 `CAIRN_GIT_REWRITE` 走 `192.168.30.112` 内网拉取，零公网访问。
 - **体积**：按种子过滤后预计只有几 GB（主要是内核、固件、各 pocket 中同一包的多个版本），首次同步时实测。存放在 `/srv/xvirt-mirror`（aptly rootDir），与构建临时目录分开。
 - **与现有离线源的关系**：Cairn CI 现在通过主机卷 `shared-artifacts:/local-apt-repo`（只读）给构建容器提供 Ubuntu 离线源、`apt-repo:/aptout` 存放 xvirt deb。新方案中 `/local-apt-repo` 改为挂载本地镜像的发布目录（或直接指向 nginx 发布的同一份数据），P0 完成后旧的离线源停止更新；`/aptout` 演进为 `xvirt-dev` 仓库的发布端点（§4.2）。
 - **非 apt 依赖同样离线**：cargo / npm / Go 依赖现在靠 CI 缓存卷（`cargo:` / `npm:`）和锁文件（各 Rust 仓已提交 `Cargo.lock`）。缓存为空时也必须能断网构建，因此：Rust 用 `cargo vendor` 或内部 crates 镜像（由镜像同步步骤一并更新），npm 用内部 registry 镜像或提交的离线缓存，Go 用 `vendor/` 或内部 `GOPROXY`（现有 xvirt-tools 构建已是 `GOPROXY=off`）。具体选型在 P0 定，原则与 apt 一致：只有同步步骤联网。

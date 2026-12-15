@@ -1,0 +1,47 @@
+{
+ "id": "PIPE-FS-PETREL-CI",
+ "name": "petrel-ci · petrel 编译、单元测试与读租约故障注入",
+ "description": "离线容器内编译 petrel 工作区并执行全部 Rust 单元测试与集成测试（cargo test --workspace），并运行 T-1 读租约与新旧协议混跑故障注入套件（scripts/locality_fault_injection_test.sh：断集群复制网零旧读、杀主切换首窗口降级写租约等待、新旧协议 OSD 混跑）。容器 network=none，全离线使用 /cache/cargo 缓存。",
+ "capability_id": "CAP-FS-DEPLOY",
+ "components": [
+  "petrel"
+ ],
+ "enabled": true,
+ "spec": {
+  "runner_labels": [
+   "linux",
+   "amd64"
+  ],
+  "container": {
+   "image": "ferrostack-ci-builder:26.04.1",
+   "network": "none",
+   "caches": [
+    "cargo:/cache/cargo"
+   ]
+  },
+  "sources": [
+   {
+    "alias": "petrel",
+    "url": "git@kairos.xve-vt.com:local/petrel.git",
+    "checkout_dir": "petrel",
+    "default_ref": "main",
+    "ref_param": "PETREL_BRANCH"
+   }
+  ],
+  "preserve_dirs": [
+   "petrel/target"
+  ],
+  "steps": [
+   {
+    "name": "Build and Unit Test petrel workspace",
+    "run": "set -euo pipefail\ngit config --global --add safe.directory '*' || true\nexport CARGO_HOME=/cache/cargo\nexport PATH=\"/cache/cargo/bin:/root/.cargo/bin:$PATH\"\n\ncd /workspace/petrel\ngit log --oneline -1\nrustc --version\ncargo --version\n\necho \">>> cargo test --offline --workspace\"\ncargo test --offline --workspace --no-fail-fast -- --test-threads=4\n",
+    "timeout_minutes": 30
+   },
+   {
+    "name": "T-1 Locality & Read-Lease Fault Injection Suite",
+    "run": "set -euo pipefail\ngit config --global --add safe.directory '*' || true\nexport CARGO_HOME=/cache/cargo\nexport PATH=\"/cache/cargo/bin:/root/.cargo/bin:$PATH\"\n\ncd /workspace/petrel\necho \">>> scripts/locality_fault_injection_test.sh (T-1 §4.6 #3-#5)\"\nbash scripts/locality_fault_injection_test.sh\n",
+    "timeout_minutes": 15
+   }
+  ]
+ }
+}

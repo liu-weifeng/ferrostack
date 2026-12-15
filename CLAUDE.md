@@ -17,8 +17,9 @@
 4. **单独跟踪工作项时**
    - 开始编码任务：`cairn work start "<任务标题>" --agent claude-code|codex|agy [--component <组件ID>]`。
    - 关键节点、受阻或完成待验证时：`cairn work update <WI-ID> --status in_progress|blocked|pending_verification -m "<阶段进展说明>"`。
-5. **需求管理与自动化测试闭环**
-   - 查询需求与验收标准：`cairn req list [--module <模块>] [--priority P0] [--json]`、`cairn req show <REQ-ID>`；拆解工作项：`cairn req to-work <REQ-ID>`；勾选验收项：`cairn req ac <REQ-ID> --id AC-1 --done`。
-   - 运行或上报自动化测试：`cairn test suites`、`cairn test run <SUITE-ID> --wait`、`cairn test report --suite <SUITE-ID> --junit report.xml`；查看逐条结果或失败转缺陷：`cairn test run-show <TRUN-ID>`、`cairn test to-bug <TRUN-ID> <TRES-ID>`。
+5. **版本范围治理、需求管理与测试闭环**
+   - 查看默认版本范围与覆盖门禁：`cairn release list`、`cairn release show`、`cairn release scope`；推进交付状态（Agent 最高推进至 `in_testing`，`verified` 由人类或 CI 确认）：`cairn release delivery <REQ-ID> --status in_progress|in_testing -m "..."`。
+   - 查询需求、修订与覆盖矩阵：`cairn req list [--release <REL>] [--module <模块>] [--json]`、`cairn req show <REQ-ID>`、`cairn req coverage <REQ-ID>`；拆解工作项：`cairn req to-work <REQ-ID>`。
+   - 关联用例与执行测试：`cairn test link <TC-ID> --req <REQ-ID> --ac AC-1`、`cairn test run <SUITE-ID> --wait`、`cairn test report --suite <SUITE-ID> --junit report.xml`；查看运行版本归属/可信度/证据或失败转缺陷：`cairn test run-show <TRUN-ID>`、`cairn test to-bug <TRUN-ID> <TRES-ID>`。
    - 完整参数与详细流程请按需加载已安装的 **`cairn` Skill**（`cairn setup-agents --global` 可一键安装到 Claude Code / Codex / Antigravity）。
 <!-- cairn:end -->

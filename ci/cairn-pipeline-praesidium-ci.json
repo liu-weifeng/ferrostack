@@ -1,7 +1,7 @@
 {
  "id": "PIPE-FS-PRAESIDIUM-CI",
  "name": "praesidium-ci · 容灾管理服务编译与单元测试",
- "description": "在离线构建容器里对 praesidium 执行 cargo test 与 cargo build --release。只验证能编译、单测通过，不出制品、不连数据库。源码直接取自 kairos（内网镜像没有 praesidium）。离线目录缺锁文件里的版本时，流水线会按离线目录重新解析依赖（不回写仓库），所以测的依赖版本可能与 Cargo.lock 略有出入，日志里会列出差别。",
+ "description": "在离线构建容器里对 praesidium 执行 cargo test 与 cargo build --release。只验证能编译、单测通过，不出制品、不连数据库。源码与依赖均取自 192.168.30.112 内网镜像源。",
  "capability_id": "CAP-FS-DEPLOY",
  "components": [
   "praesidium"
@@ -21,8 +21,8 @@
   },
   "sources": [
    {
-    "alias": "praesidium-src",
-    "url": "ssh://git@kairos.xve-vt.com/local/praesidium",
+    "alias": "praesidium",
+    "url": "git@kairos.xve-vt.com:local/praesidium.git",
     "checkout_dir": "praesidium",
     "default_ref": "main",
     "ref_param": "PRAESIDIUM_BRANCH"

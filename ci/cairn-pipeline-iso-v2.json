@@ -1,0 +1,123 @@
+{
+  "id": "PIPE-FS-ISO-V2",
+  "name": "iso-xvirt-v2 · 新架构全离线包安装 ISO 构建 (远程签名 + mmdebstrap)",
+  "description": "基于 xvirt-distro v2 方案：从本地 Ubuntu 种子快照与 xvirt 自有源全离线（network: none）合成 APT 仓库，通过 cairn.xve-vt.com xvirt-signer 远程签名（构建机零私钥），构建 live-boot 固件去重安装环境，输出单一三角色通用 BIOS+UEFI Secure Boot Hybrid ISO。",
+  "capability_id": "CAP-FS-DEPLOY",
+  "components": [
+    "xvirt-distro",
+    "xvirt",
+    "lycan"
+  ],
+  "enabled": true,
+  "spec": {
+    "runner_labels": [
+      "linux",
+      "amd64"
+    ],
+    "container": {
+      "image": "ferrostack-ci-builder:26.04.1",
+      "privileged": true,
+      "network": "none",
+      "caches": [
+        "xvirt-signer:/run/xvirt-signer"
+      ],
+      "host_volumes": [
+        "shared-artifacts:/local-apt-repo:ro",
+        "apt-repo:/aptout:ro",
+        "iso-out:/isoout"
+      ]
+    },
+    "parameters": [
+      {
+        "name": "UBUNTU_SNAPSHOT",
+        "label": "Ubuntu 本地快照名 (current 或 ubuntu-YYYYMMDD)",
+        "kind": "string",
+        "default_value": "current"
+      },
+      {
+        "name": "DEFAULT_ROLE",
+        "label": "默认引导项",
+        "kind": "choice",
+        "default_value": "interactive",
+        "choices": [
+          "interactive",
+          "standalone",
+          "management",
+          "compute"
+        ]
+      },
+      {
+        "name": "SQUASHFS_COMP",
+        "label": "SquashFS 压缩方式",
+        "kind": "choice",
+        "default_value": "xz",
+        "choices": [
+          "xz",
+          "zstd"
+        ]
+      },
+      {
+        "name": "MAX_SIZE_MIB",
+        "label": "ISO 体积预算 MiB (0=仅汇报不拦截)",
+        "kind": "string",
+        "default_value": "0"
+      },
+      {
+        "name": "RELEASE_MODE",
+        "label": "版本号与签名通道",
+        "kind": "choice",
+        "default_value": "dev",
+        "choices": [
+          "dev",
+          "release"
+        ]
+      },
+      {
+        "name": "GIT_TAG",
+        "label": "正式发布 Git Tag (仅 release 模式需要，如 v1.0.0)",
+        "kind": "string"
+      },
+      {
+        "name": "ROOT_PW_HASH",
+        "label": "可选无人值守 root 密码哈希 ($6$...，默认留空保持锁定)",
+        "kind": "string"
+      }
+    ],
+    "sources": [
+      {
+        "alias": "xvirt-distro",
+        "url": "git@kairos.xve-vt.com:local/xvirt-distro.git",
+        "checkout_dir": "xvirt-distro",
+        "default_ref": "main"
+      },
+      {
+        "alias": "lycan",
+        "url": "git@kairos.xve-vt.com:local/lycan.git",
+        "checkout_dir": "lycan",
+        "default_ref": "master"
+      },
+      {
+        "alias": "xvirt",
+        "url": "git@kairos.xve-vt.com:local/xvirt.git",
+        "checkout_dir": "xvirt",
+        "default_ref": "main"
+      }
+    ],
+    "steps": [
+      {
+        "name": "Compose Remotely-Signed Offline Repo & Build Unified v2 ISO",
+        "run": "set -euo pipefail\ngit config --global --add safe.directory '*' || true\nSNAP=\"${UBUNTU_SNAPSHOT:-current}\"\nUB_DIR=\"/local-apt-repo/ubuntu-mirror/${SNAP}\"\n[ -d \"$UB_DIR/dists/resolute\" ] || { echo \"ERROR: Ubuntu snapshot not found at $UB_DIR\"; exit 1; }\n[ -S /run/xvirt-signer/signer.sock ] || { echo \"ERROR: /run/xvirt-signer/signer.sock missing (start xvirt-signer-proxy on runner)\"; exit 1; }\n\nMODE=\"${RELEASE_MODE:-dev}\"\nPUB_KEY=\"/workspace/xvirt-distro/keys/xvirt-${MODE}.pgp\"\n[ -s \"$PUB_KEY\" ] || { echo \"ERROR: public keyring not found: $PUB_KEY\"; exit 1; }\n\nBUILD_TS=\"$(date -u +%Y%m%d%H%M)\"\nVER=\"$(tr -d '[:space:]' < /workspace/xvirt-distro/VERSION)\"\nOUT_NAME=\"xvirt-${VER}-${MODE}-b${CI_JOB_NUMBER:-${BUILD_TS}}-amd64.iso\"\n\nEXTRA_ARGS=()\n[ -f /isoout/lycan-rescue.pub ] && EXTRA_ARGS+=(--rescue-ssh-key /isoout/lycan-rescue.pub)\nif [ \"$MODE\" = \"release\" ]; then\n  [ -n \"${GIT_TAG:-}\" ] || { echo \"ERROR: GIT_TAG is required for release mode\"; exit 1; }\n  DISTRO_COMMIT=\"$(git -C /workspace/xvirt-distro rev-parse HEAD)\"\n  EXTRA_ARGS+=(--git-tag \"${GIT_TAG}\" --git-commit \"${DISTRO_COMMIT}\")\nfi\n\nANSWERS_SRC=\"/workspace/lycan/answers\"\nif [ -n \"${ROOT_PW_HASH:-}\" ]; then\n  ANSWERS_SRC=\"$(mktemp -d /tmp/lycan-answers.XXXXXX)\"\n  cp -a /workspace/lycan/answers/. \"$ANSWERS_SRC/\"\n  for yf in \"$ANSWERS_SRC\"/*.yaml; do\n    [ -f \"$yf\" ] || continue\n    ROOT_PW_HASH=\"$ROOT_PW_HASH\" YF=\"$yf\" python3 -c 'import os; p=os.environ[\"YF\"]; h=os.environ[\"ROOT_PW_HASH\"]; t=open(p).read().replace(\"root_password_crypted: \\\"!\\\"\", f\"root_password_crypted: \\\"{h}\\\"\"); open(p,\"w\").write(t)'\n  done\nfi\nSTAGE_DEBS=\"$(mktemp -d /tmp/aptout-debs.XXXXXX)\"\nfor f in /aptout/pool/*.deb; do\n  case \"$(basename \"$f\")\" in xvirt-archive-keyring_*) continue;; esac\n  cp -f \"$f\" \"$STAGE_DEBS/$(basename \"$f\")\"\ndone\nbash /workspace/xvirt-distro/iso/build-iso.sh \\\n  --ubuntu-pub-dir \"$UB_DIR\" \\\n  --xvirt-debs-dir \"$STAGE_DEBS\" \\\n  --pub-keyring \"$PUB_KEY\" \\\n  --mode \"$MODE\" \\\n  --build-ts \"$BUILD_TS\" \\\n  --sign-mode remote \\\n  --sign-channel \"$MODE\" \\\n  --signer-sock /run/xvirt-signer/signer.sock \\\n  --build-id \"PIPE-FS-ISO-V2-b${CI_JOB_NUMBER:-0}\" \\\n  --answers-dir \"$ANSWERS_SRC\" \\\n  --default-role \"${DEFAULT_ROLE:-interactive}\" \\\n  --squashfs-comp \"${SQUASHFS_COMP:-xz}\" \\\n  --max-size-mib \"${MAX_SIZE_MIB:-0}\" \\\n  --export-repo-dir /isoout/xvirt-v2-repo \\\n  \"${EXTRA_ARGS[@]}\" \\\n  --out \"/isoout/${OUT_NAME}\"\n\nln -sfn \"${OUT_NAME}\" /isoout/xvirt-v2-latest.iso\nls -lh \"/isoout/${OUT_NAME}\" \"/isoout/${OUT_NAME}.sha256\" \"/isoout/${OUT_NAME}.manifest.json\"\n",
+        "timeout_minutes": 45
+      }
+    ],
+    "artifacts": [
+      {
+        "name": "installer-iso",
+        "kind": "iso",
+        "base_dir": "iso-out",
+        "glob": "xvirt-*-b*.iso",
+        "url_prefix": "/isos"
+      }
+    ]
+  }
+}

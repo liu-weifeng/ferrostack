@@ -426,6 +426,15 @@ zh = "内存分层"
 ja = "メモリ階層化"
 ko = "메모리 계층화"
 
+[[submodule]]
+module = 20
+id = 10
+name = "ova"
+en = "OVA import & export"
+zh = "OVA 导入导出"
+ja = "OVA のインポート・エクスポート"
+ko = "OVA 가져오기·내보내기"
+
 # --- Module 30: Storage ---
 
 [[module]]
@@ -1390,6 +1399,188 @@ en = "Snapshot {snapshot} has no memory-tiering backing copy for the requested r
 zh = "快照 {snapshot} 未携带内存分层后端副本，无法按所选模式恢复"
 ja = "スナップショット {snapshot} には指定された復元モード用のメモリ階層化バックアップがありません"
 ko = "스냅샷 {snapshot}에 요청한 복원 모드용 메모리 계층화 백업이 없습니다"
+
+# === Compute: OVA (20 10) ===
+
+[[code]]
+code = 20101001
+name = "OVA_SOURCE_INVALID"
+params = ["file"]
+en = "OVA package {file} is invalid or incomplete"
+zh = "OVA 包 {file} 无效或不完整"
+ja = "OVA パッケージ {file} が無効または不完全です"
+ko = "OVA 패키지 {file}이(가) 올바르지 않거나 불완전합니다"
+
+[[code]]
+code = 20101002
+name = "OVA_UNSAFE_MEMBER"
+params = ["member"]
+en = "OVA member {member} is unsafe and was rejected"
+zh = "OVA 成员 {member} 不安全，已拒绝"
+ja = "OVA メンバー {member} は安全でないため拒否されました"
+ko = "OVA 구성원 {member}이(가) 안전하지 않아 거부되었습니다"
+
+[[code]]
+code = 20101003
+name = "OVA_INTEGRITY_FAILED"
+params = ["member"]
+en = "Integrity check failed for OVA member {member}"
+zh = "OVA 成员 {member} 完整性校验失败"
+ja = "OVA メンバー {member} の整合性チェックに失敗しました"
+ko = "OVA 구성원 {member}의 무결성 검사에 실패했습니다"
+
+[[code]]
+code = 20101004
+name = "OVA_MAPPING_REQUIRED"
+params = ["item"]
+en = "OVA item {item} needs an explicit mapping before import"
+zh = "导入前须为 OVA 中的 {item} 明确指定映射"
+ja = "インポート前に OVA の {item} の対応付けを指定する必要があります"
+ko = "가져오기 전에 OVA 항목 {item}의 매핑을 지정해야 합니다"
+
+[[code]]
+code = 20101005
+name = "OVA_DECODE_BUDGET"
+params = ["disk"]
+en = "Decoding OVA disk {disk} exceeds the allowed budget"
+zh = "OVA 磁盘 {disk} 解码超出允许的上限"
+ja = "OVA ディスク {disk} のデコードが許容上限を超えました"
+ko = "OVA 디스크 {disk} 디코딩이 허용 한도를 초과했습니다"
+
+[[code]]
+code = 20101006
+name = "OVA_BAD_DESTINATION"
+params = ["path"]
+en = "Destination {path} is not a valid OVA file location"
+zh = "目标 {path} 不是合法的 OVA 存放位置"
+ja = "保存先 {path} は OVA の保存場所として無効です"
+ko = "대상 {path}은(는) 올바른 OVA 저장 위치가 아닙니다"
+
+[[code]]
+code = 20103001
+name = "OVA_SOURCE_CHANGED"
+params = ["file"]
+en = "Source {file} changed during the operation"
+zh = "源 {file} 在操作过程中发生了变化"
+ja = "操作中にソース {file} が変更されました"
+ko = "작업 중에 원본 {file}이(가) 변경되었습니다"
+
+[[code]]
+code = 20103002
+name = "OVA_PLAN_STALE"
+params = []
+en = "The OVA preview or plan has expired or no longer matches; preview again"
+zh = "OVA 预览或计划已过期或不再匹配，请重新预览"
+ja = "OVA のプレビューまたは計画が期限切れか一致しません。再度プレビューしてください"
+ko = "OVA 미리보기 또는 계획이 만료되었거나 일치하지 않습니다. 다시 미리보기하세요"
+
+[[code]]
+code = 20103003
+name = "OVA_NAME_EXISTS"
+params = ["name"]
+en = "{name} already exists"
+zh = "{name} 已存在"
+ja = "{name} は既に存在します"
+ko = "{name}이(가) 이미 존재합니다"
+
+[[code]]
+code = 20103004
+name = "OVA_IDEMPOTENCY_CONFLICT"
+params = []
+en = "The idempotency key was already used with different parameters"
+zh = "该幂等键已用于不同参数的请求"
+ja = "この冪等キーは別のパラメータで既に使用されています"
+ko = "이 멱등 키는 이미 다른 매개변수로 사용되었습니다"
+
+[[code]]
+code = 20103005
+name = "OVA_COMMIT_IN_PROGRESS"
+params = []
+en = "The OVA task is committing and can no longer be canceled"
+zh = "OVA 任务正在提交，已不能取消"
+ja = "OVA タスクはコミット中のため取り消せません"
+ko = "OVA 작업이 커밋 중이므로 취소할 수 없습니다"
+
+[[code]]
+code = 20103006
+name = "OVA_TICKET_EXPIRED"
+params = []
+en = "The download ticket has expired or was already used"
+zh = "下载票据已过期或已被使用"
+ja = "ダウンロードチケットは期限切れか使用済みです"
+ko = "다운로드 티켓이 만료되었거나 이미 사용되었습니다"
+
+[[code]]
+code = 20103007
+name = "OVA_SOURCE_VM_BUSY"
+params = ["vm", "state"]
+en = "Virtual machine {vm} is {state}; shut it down before exporting"
+zh = "虚拟机 {vm} 当前为 {state}，请关机后再导出"
+ja = "仮想マシン {vm} は {state} です。エクスポート前にシャットダウンしてください"
+ko = "가상 머신 {vm}이(가) {state} 상태입니다. 내보내기 전에 종료하세요"
+
+[[code]]
+code = 20103008
+name = "OVA_NOT_READY"
+params = ["phase"]
+en = "The OVA task is in phase {phase} and cannot do this now"
+zh = "OVA 任务处于 {phase} 阶段，暂不能执行此操作"
+ja = "OVA タスクは {phase} 段階のため、現在この操作はできません"
+ko = "OVA 작업이 {phase} 단계이므로 지금은 이 작업을 할 수 없습니다"
+
+[[code]]
+code = 20104001
+name = "OVA_NO_SPACE"
+params = ["datastore", "required", "available"]
+en = "Datastore {datastore} needs {required} bytes but only {available} are available"
+zh = "存储 {datastore} 需要 {required} 字节，可用仅 {available} 字节"
+ja = "データストア {datastore} には {required} バイト必要ですが、空きは {available} バイトです"
+ko = "데이터스토어 {datastore}에 {required}바이트가 필요하지만 {available}바이트만 사용 가능합니다"
+
+[[code]]
+code = 20107001
+name = "OVA_TARGET_UNAVAILABLE"
+params = ["host"]
+en = "Host {host} is unavailable for the OVA task"
+zh = "主机 {host} 不可用，OVA 任务无法继续"
+ja = "ホスト {host} が利用できないため OVA タスクを続行できません"
+ko = "호스트 {host}을(를) 사용할 수 없어 OVA 작업을 계속할 수 없습니다"
+
+[[code]]
+code = 20107002
+name = "OVA_TRANSFER_LOST"
+params = ["disk"]
+en = "Transfer of disk {disk} was interrupted"
+zh = "磁盘 {disk} 的传输中断"
+ja = "ディスク {disk} の転送が中断されました"
+ko = "디스크 {disk} 전송이 중단되었습니다"
+
+[[code]]
+code = 20107003
+name = "OVA_TOOL_FAILED"
+params = ["host", "phase"]
+en = "OVA processing on host {host} failed during {phase}"
+zh = "主机 {host} 上的 OVA 处理在 {phase} 阶段失败"
+ja = "ホスト {host} での OVA 処理が {phase} 段階で失敗しました"
+ko = "호스트 {host}의 OVA 처리가 {phase} 단계에서 실패했습니다"
+
+[[code]]
+code = 20109001
+name = "OVA_UNSUPPORTED"
+params = ["item"]
+en = "OVA content {item} is not supported"
+zh = "不支持 OVA 中的 {item}"
+ja = "OVA の {item} はサポートされていません"
+ko = "OVA 항목 {item}은(는) 지원되지 않습니다"
+
+[[code]]
+code = 20109002
+name = "OVA_CAPABILITY_MISSING"
+params = ["host", "capability"]
+en = "Host {host} lacks OVA capability {capability}"
+zh = "主机 {host} 缺少 OVA 能力 {capability}"
+ja = "ホスト {host} には OVA 機能 {capability} がありません"
+ko = "호스트 {host}에 OVA 기능 {capability}이(가) 없습니다"
 
 # === Storage: Datastore (30 01) ===
 

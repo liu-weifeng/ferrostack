@@ -93,6 +93,7 @@
 1. 循环、心跳、轮询里同一个错误只在首次出现和恢复时各记一次，期间汇总为 `suppressed=N`（例如每 60 秒一条）。
 2. IO 路径的错误按（卷或设备，操作，错误类型）聚合限频，但不能完全不记：至少保留计数和第一条样本。
 3. 不记录大载荷：config.xml、整条 agent / QMP / ZMQ 消息、完整 JSON 响应。需要时只记 type、id、status、字节数，debug 下截断到 512 字节。
+4. 落盘归档、单日单文件 20 MiB 循环覆盖、30 天按日保留、系统/数据库/Nginx 统一纳管与独立 `/var/log` 分区隔离规范见 [log-retention-and-partition-design.md](log-retention-and-partition-design.md)（关联需求 `REQ-MON-019`）。
 
 ### 2.5 敏感信息
 
