@@ -203,6 +203,24 @@ zh = "迁移 {vm} 的存储到 {datastore}"
 ja = "{vm} のストレージを {datastore} に移行"
 ko = "{vm} 스토리지 이동 → {datastore}"
 
+[[task]]
+kind   = "exportOva"
+object = "vm"
+params = ["vm"]
+en = "Export VM {vm} as OVA"
+zh = "导出虚拟机 {vm} 为 OVA"
+ja = "{vm} を OVA にエクスポート"
+ko = "가상 머신 {vm}을 OVA로 내보내기"
+
+[[task]]
+kind   = "importOva"
+object = "vm"
+params = ["file", "vm"]
+en = "Import OVA {file} as {vm}"
+zh = "导入 OVA {file} 为 {vm}"
+ja = "OVA {file} を {vm} としてインポート"
+ko = "OVA {file}을 {vm}(으)로 가져오기"
+
 # ────────────────────────────── 快照 ──────────────────────────────
 
 [[task]]
