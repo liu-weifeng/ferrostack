@@ -54,7 +54,7 @@
 | TC-OVA-05～11 | `ova.foreign_local.<档案>` | 第 2 节 7 个正常档案逐个本机部署：预览格式 VMDK、容量、提示码、固件识别、网卡数；映射一块网卡（断开）其余不建；导入后 CPU/内存/固件/网卡/逐盘摘要；源包不变 | T16 | 006/008 |
 | TC-OVA-12 | `ova.foreign_cross.vmware_efi_pvscsi` | UEFI 两盘 VMware 包跨节点部署 | T16/T10 | 006/007 |
 | TC-OVA-13 | `ova.foreign_cross.vmware_gzip` | gzip 压缩成员跨节点部署（源主机解压 + 解码后直传） | T16/T10 | 006/007 |
-| TC-OVA-14 | `ova.malformed_rejected` | 第 2 节 7 个坏包逐个：预览 / 计划 / 执行某一步被拒；不留虚拟机与文件；有任务时无主机日志 | T05/T06 | 006/008 |
+| TC-OVA-14 | `ova.malformed_rejected` | 第 2 节 7 个坏包逐个：预览 / 计划 / 执行某一步被拒；预览已标阻断项时计划接口必须 HTTP 422，`error_params.item` 为原始阻断项代码、`error_code` 按代码映射（OVA_* 原样，DISK_MISSING/DUPLICATE_REFERENCE→OVA_SOURCE_INVALID，其余→OVA_UNSUPPORTED）；不留虚拟机与文件；有任务时无主机日志 | T05/T06 | 006/008 |
 | TC-OVA-15 | `ova.self_vmware_cross` | 两盘虚拟机以 VMware 平台导出（OVF 第一、带清单、vmx 系统类型、streamOptimized），跨节点部署，逐盘与源一致，CPU/内存/固件往返一致 | T09/T10 | 005/007 |
 | TC-OVA-16 | `ova.self_qemu_cross` | 同上，QEMU 平台（qcow2） | T09/T10 | 005/007 |
 | TC-OVA-17 | `ova.self_shared_pool_other_node` | 导出到两节点共享池，在 node2 部署走 route=local（不经网络） | T09 | 006/007 |
@@ -68,8 +68,8 @@
 | TC-OVA-25 | `ova.ui_import_blocked` | 界面：路径穿越包预览出阻断项，“下一步”不可用且显示原因；不产生导入任务 | T15 | 009/006 |
 | TC-OVA-26 | `ova.ui_export_pool_vmware` | 界面：虚拟机右键“导出 OVA...”，两个平台选项都在；非法路径不能提交；VMware 平台导出到池 → PUBLISHED；接口再导入逐字节一致 | T15 | 009/005 |
 | TC-OVA-27 | `ova.ui_export_download_qemu` | 界面：导出到浏览器下载 →“开始下载”→ 浏览器保存 .ova，首成员为 OVF → 任务 SENT | T07/T15 | 009/005 |
-| TC-OVA-28 | `ova.export_running_and_busy_guards` | 导出门禁与互斥：运行中 VM `options` 禁导且 POST 4xx；非法路径/Petrel 池拒绝；同键异参返回冲突；导出持锁期间开机源 VM 被拒 | T12/M08 | 004/005/008 |
-| TC-OVA-29 | `ova.source_replaced_and_arch_guard` | 导入安全门禁：预览后替换源文件旧计划失效；重名 VM 与 Petrel 所属池拒绝；显式 ARM64 架构预览保留并在 x86_64 主机建计划前阻断 | T04/T06 | 001/006/008 |
+| TC-OVA-28 | `ova.export_running_and_busy_guards` | 导出门禁与互斥：运行中 VM `options` 禁导且 POST 4xx；非法路径返回 400 `OVA_BAD_DESTINATION`，Petrel 池返回 422 `OVA_UNSUPPORTED`；同键异参返回冲突；导出持锁期间开机源 VM 被拒 | T12/M08 | 004/005/008 |
+| TC-OVA-29 | `ova.source_replaced_and_arch_guard` | 导入安全门禁：预览后替换源文件旧计划失效；重名 VM 拒绝；Petrel 所属池返回 422 `OVA_UNSUPPORTED`；显式 ARM64 架构预览保留并在 x86_64 主机建计划前以 422 `OVA_UNSUPPORTED` 阻断 | T04/T06 | 001/006/008 |
 | TC-OVA-30 | `ova.boot_imported_linux_vm` | 真实可启动 Linux 客户机导出为 QEMU(qcow2) 与 VMware(vmdk) OVA → 本机/跨节点导入 → 真实开机启动递增 `boot_count` 且 ext4 载荷 SHA-256 一致 | T09/T16 | 006/007/010 |
 | TC-OVA-31 | `ova.ui_browser_entry_and_taskdock` | 界面：存储浏览器 `.ova` 行“导入 OVA”直达预览步 → 导入至 REGISTERED → “打开虚拟机” → 刷新页面后经底部任务栏 OVA 链接重开任务详情 | T15/M11 | 009/006 |
 | TC-OVA-32 | `ova.ui_running_export_guard_and_cancel` | 界面：运行中 VM 打开导出对话框展示禁用原因且按钮禁用；跨主机大盘导入中点击“取消任务”收敛并两端零残留 | T15 | 009/008 |
