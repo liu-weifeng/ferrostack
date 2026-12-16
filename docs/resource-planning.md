@@ -712,7 +712,7 @@ VM 转 C 允许跨节点；一台 12G 的 B 级 VM 因 N0 内存吃紧被搬到 
 | 组件 | action | 职责 |
 |---|---|---|
 | 宿主机代理 | `scan_cpu_topology` | 拓扑 + 每 CPU 实际 cgroup 归属 + 大页现势（挂进 hardware-scan 综合扫描） |
-| 宿主机代理 | `apply_resource_plan` / `validate_resource_plan` | §3.9 的幂等 reconcile / 纯校验；写 `/etc/virt-platform/resource-plan.json` |
+| 宿主机代理 | `apply_resource_plan` / `validate_resource_plan` | §3.9 的幂等 reconcile / 纯校验；写 `/etc/virt-platform/resource-plan.json`。内存合计超过可分配上限时：比原规划多占内存则拦截，没有多占只告警（上限随主机实际占用浮动，OBS-01M9Y5CRDS3D7NTVGDQ3DVYF99） |
 | 宿主机代理 | `tiering_host_status` | 总控快照：压力合成值、水位线、每 VM 下发档位（供 §4.2 聚合端点） |
 | 虚拟机监控服务 | `launch_vm` 扩展 + `vm_pin_vcpus` / `vm_unpin_vcpus` | scope 放置（§3.3）；运行中改独占绑定（query-cpus-fast + setaffinity + scope cpuset 更新） |
 | 宿主机代理 | `placement_status` / `placement_rebalance` / `placement_advise` | §3.10 控制器：状态快照 / 手动触发一拍 / 只出建议；执行层走 systemd D-Bus 改 scope 属性（AllowedCPUs / AllowedMemoryNodes / CPUWeight），进度读 `numa_maps` |
