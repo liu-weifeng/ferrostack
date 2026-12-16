@@ -123,7 +123,7 @@
 |---|---|---|---|---|---|---|
 | TC-ROB-P01 | 计算节点立即重启（sysrq-b），断电瞬间有在途的建虚拟机任务 | 60s 内被发现失联。开机后全部里程碑达成，故障节点上的虚拟机清单与实际进程一致（普通虚拟机应为关机，不能停留在“运行中”）。在途任务收敛到终态；失败的不留虚拟机和盘。健康节点满足 H1–H5 | 发现 ≤60s；开机后自愈 ≤300s；总计 ≤900s | P0 | A，破坏性 | `robustness.power_reset_compute_node` |
 | TC-ROB-P02 | 管理中心所在节点立即重启 | 管理中心虚拟机随主机自动拉起，接口恢复。之后两节点、存储、清单、告警全部自愈。另一节点上的虚拟机不中断 | 接口 ≤600s；全部 ≤1500s | P0 | A，破坏性，需点名 | `robustness.power_reset_center_node` |
-| TC-ROB-P03 | 经 BMC 断电 5 分钟再上电 | 断电期间健康节点不受影响，告警出现。上电后自愈，同 P01 | 同 P01 | P0 | A，破坏性，需 BMC | `robustness.power_bmc_off_on` |
+| TC-ROB-P03 | 经 BMC 断电 5 分钟再上电 | 断电期间健康节点不受影响，并出现故障主机的“主机断连”告警。上电后自愈，同 P01 | 同 P01 | P0 | A，破坏性，需 BMC | `robustness.power_bmc_off_on` |
 | TC-ROB-P04 | 断电期间有在途的迁移、快照、OVA 导入 | 恢复后各任务收敛到终态。源端虚拟机完好，目标端无半成品；锁和预留释放 | 恢复后 ≤300s | P1 | M | — |
 | TC-ROB-P05 | 同一节点 30 分钟内连续断电 3 次 | 每次都能自愈，耗时不逐次变长；无累积残留（临时文件、过期锁、重复告警） | 同 P01 | P1 | M | — |
 | TC-ROB-P06 | 来电后网络晚到：主机先起，管理网卡 3 分钟后才通 | 服务不因启动时没有网络而永久失败，网络通后自动连上 | 网络通后 ≤180s | P1 | M | — |
@@ -137,7 +137,7 @@
 | TC-ROB-N01 | 计算节点管理网卡断开 60s 后恢复 | 60s 内发现。故障节点上的普通虚拟机进程不受影响，不会在健康节点重复启动。恢复后全部里程碑达成，健康节点满足 H1–H5 | 发现 ≤60s；恢复后 ≤180s | P0 | A，破坏性 | `robustness.net_nic_down_short` |
 | TC-ROB-N02 | 管理网卡断开 10 分钟后恢复 | 长时失联后自动重连，任务、清单、告警收敛，不需要人工 | 恢复后 ≤180s | P1 | A，破坏性，需点名 | `robustness.net_nic_down_long` |
 | TC-ROB-N03 | 两节点之间互相不通 120s，管理中心对两边都可达 | 不脑裂，不重复启动虚拟机，健康节点业务不中断。恢复后 Petrel 与集群状态自愈 | 恢复后 ≤180s | P0 | A，破坏性 | `robustness.net_partition_nodes` |
-| TC-ROB-N04 | 管理网卡 30% 丢包 + 200ms 时延，持续 180s | 主机状态不反复跳变，虚拟机不被误处置。解除后自愈 | 解除后 ≤180s | P1 | A，破坏性 | `robustness.net_loss_delay` |
+| TC-ROB-N04 | 管理网卡 30% 丢包 + 200ms 时延，持续 180s | 主机状态不反复跳变（由 `CONNECTED` 掉线不超过 1 次），虚拟机不被误处置。解除后自愈 | 解除后 ≤180s | P1 | A，破坏性 | `robustness.net_loss_delay` |
 | TC-ROB-N05 | 管理网卡 5s 断 / 5s 通，反复 6 次 | 不误切换，不重复启动。最后一次恢复后自愈 | ≤180s | P1 | A，破坏性 | `robustness.net_nic_flap` |
 | TC-ROB-N06 | 只断存储网（存储平面独立部署时） | 存储降级与管理面分开报告，管理面不误判主机失联 | — | P1 | M，需多平面环境 | — |
 | TC-ROB-N07 | 管理中心所在节点断网 60s | 恢复后管理中心接口、两节点 `CONNECTED`、存储与清单全部自愈 | 恢复后 ≤780s | P0 | A，破坏性，需点名 | `robustness.net_center_node_down` |
@@ -150,7 +150,7 @@
 |---|---|---|---|---|---|---|
 | TC-ROB-S01 | 故障节点上测试卷的 Petrel ublk 网关挂起 90s，同时有进程持续读写该卷 | 读写进程进入 D 状态（证明注入有效）。平台服务线程不进入 D 状态（≤5s）。其他虚拟机、健康节点不受影响。主机存储查询接口 ≤30s 返回，故障节点仍 `CONNECTED`。恢复后 30s 内 D 状态全部消失，Petrel 保持健康 | 消失 ≤30s | P0 | A | `robustness.storage_petrel_gateway_hang` |
 | TC-ROB-S02 | 故障节点上一个块设备挂死 90s（dm suspend，模拟 SAN LUN 无响应） | 同 S01。重点核对主机扫盘、监控采集、udev 不被挂死设备拖住 | 消失 ≤30s | P0 | A | `robustness.storage_block_device_hang` |
-| TC-ROB-S03 | 故障节点一块 Petrel 数据盘下线 120s 后恢复 | 降级期间业务不中断，无平台服务 D 状态，告警出现。上线后 OSD 自动回归，Petrel 回到健康 | 上线后 ≤300s | P0 | A，破坏性 | `robustness.storage_osd_disk_offline` |
+| TC-ROB-S03 | 故障节点一块 Petrel 数据盘下线 300s 后恢复 | 降级期间业务不中断，无平台服务 D 状态，下线期间出现“Petrel OSD 离线”或“Petrel 集群异常/错误”告警。上线后 OSD 自动回归，Petrel 回到健康 | 上线后 ≤300s | P0 | A，破坏性 | `robustness.storage_osd_disk_offline` |
 | TC-ROB-S04 | 故障节点一个 Petrel OSD 进程被强杀 | 自动拉起，Petrel 回到健康；两节点虚拟机不中断 | ≤300s | P0 | A，破坏性 | `robustness.storage_osd_kill` |
 | TC-ROB-S05 | 只阻断节点间 Petrel 数据端口 | 降级读写、恢复后回填；管理面不受影响 | — | P1 | M | — |
 | TC-ROB-S06 | Fulmar 守护进程挂起（SIGSTOP）60s | 访问该池的虚拟机 IO 停顿可见。主机服务不进入 D 状态，其他池上的虚拟机不受影响。恢复后虚拟机继续，不需要重启 | 消失 ≤30s | P0 | M，待补测试实例 | — |
@@ -180,7 +180,8 @@
 | `net_down_s` / `net_long_down_s` / `partition_s` / `netem_s` | 60 / 600 / 120 / 180 | 故障时长 |
 | `netem` | `delay 200ms 50ms loss 30%` | 丢包时延参数 |
 | `flap_count` / `flap_interval_s` | 6 / 5 | 抖动 |
-| `storage_hang_s` / `osd_disk_offline_s` / `bmc_off_s` | 90 / 120 / 300 | 故障时长 |
+| `storage_hang_s` / `osd_disk_offline_s` / `bmc_off_s` | 90 / 300 / 300 | 故障时长。`osd_disk_offline_s` 要长于 OSD 离线告警的 120s 持续时间加上报与评估延迟，并短于 Petrel 的 600s 踢出时限 |
+| `state_drops_max` | 1 | 丢包期间故障主机掉线次数上限（N04） |
 | `allow_center_node_faults` | false | 是否允许对管理中心所在节点注入故障 |
 | `host_units` | 4 个主机服务 | 自愈时检查的服务 |
 
