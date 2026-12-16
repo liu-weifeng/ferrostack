@@ -103,6 +103,10 @@ snapshot-helper 侧：ITERATE 只处理 ram 的 `SECTION_PART/END`，之后所�
   v1 退化为**不开能力**：迁移线程自己把换出页缺页读回，快照仍完整、VM 仍保持分层，只是慢且
   占 RAM；结果里 `memtier.mode=converged` 标明。比「先 disable 再快照」少一次拆建分层。
   v2 用 §6.2 的导出命令覆盖这类后端。
+- **拍之前先试 reflink**（2026-12-16，OBS-01M9ZAT5TZW8ST931WE0KJAZN1）：用一个 4K 小文件试。能直接到快照目录就照上面做；
+  后端与虚拟机目录不在同一文件系统时，先在后端旁边 reflink 一份临时副本，虚拟机恢复运行后再整份复制到快照目录，
+  复制完才把内存文件标成完成，中途失败或虚拟机停了则快照失败并清理；完全不能 reflink（含 Fulmar，后端是 pinned 文件）
+  按上一条退化。恢复时反过来：不能 reflink 就整份复制回后端路径。平台等待带内存快照操作的时限由 300 秒改为 7200 秒。
 - 是否分层以 `x-memtier-query` 为准，不读 sidecar（sidecar 只是意图，启用可能失败）。
 - 实现：`lictor/vm/snapshot.py` 的 `_memtier_snapshot_plan` / `_memtier_set_capability` /
   `_memtier_copy_backing`，`snapshot_create` 结果多一个 `memtier` 字段（`mode`、`regions[]`
