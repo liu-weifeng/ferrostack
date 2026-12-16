@@ -10,7 +10,8 @@
   "spec": {
     "runner_labels": [
       "linux",
-      "amd64"
+      "amd64",
+      "release"
     ],
     "container": {
       "image": "ferrostack-ci-builder:26.04.1",
