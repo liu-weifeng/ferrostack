@@ -1230,13 +1230,37 @@ Rust 只做了括号配对检查；当天 CI 的代码源不可达，跑出来�
    页面文案和已下发的主机缓存。
 2. **`perf_profile` 是否进 1.0**：它涉及建虚拟机接口、页面和模板。P0、P1 不依赖它；P2 的其余项已实现，这一项没做，
    动工前还要定 §10.3 列出的三处语义（已有虚拟机切档位、逐项覆盖怎么记、大页池不够怎么办）。
-3. **透明大页**：内存分层分支强制 `MADV_NOHUGEPAGE`；需要确认未开内存分层的匿名内存虚拟机当前是否仍能用上透明大页，
-   以及宿主机当前的透明大页模式。这一项要在测试机上看实况。
-4. **放宽 `cpuset.mems` 是否触发迁页**：§5.3 的两步走依赖「把内存节点范围从旧节点放宽到旧 ∪ 新时，内核不搬已有的页」。
-   按内核实现推断成立，但没有实测；受控迁页器动工前先在嵌套环境里用一台虚拟机验证。
-5. **嵌套测试环境放在哪台外层主机上**：需要一台 CPU 支持嵌套、内存 ≥ 48 GiB 的机器来跑这台多 NUMA 虚拟机。
+3. **透明大页（2026-12-16 物理机 `.118`/`.168` 实测已确认）**：
+   - Ubuntu 26.04（`7.0.0-48-generic`）宿主机当前默认 THP 模式为 `enabled=always [madvise] never`、`defrag=always defer defer+madvise [madvise] never`（如需消除分配规整毛刺，可在宿主机调优中将 `defrag` 切为 `defer+madvise`）。
+   - 未开内存分层的匿名内存虚拟机（实测运行中的 `center` 虚拟机 `pid=8887`）：因 QEMU `system/physmem.c:2275` 对 guest RAM 主动调用 `madvise(MADV_HUGEPAGE)`，`/proc/8887/smaps_rollup` 显示 `Rss=6,945,360 kB`、`AnonHugePages=6,651,904 kB`（**95.8% 命中 2 MiB THP**）；仅在开启内存分层时 `memtier/memtier.c:725` 才对 RAM 设 `MADV_NOHUGEPAGE`（关闭时还原为 `MADV_HUGEPAGE`），非分层观察阶段仅对抽样单元设 `MADV_NOHUGEPAGE`。结论：未开分层的匿名内存虚拟机当前可以正常使用透明大页。
+4. **放宽 `cpuset.mems` 是否触发迁页（2026-12-16 嵌套双 NUMA 实测已确认）**：
+   - 在 `xvirt-numa`（Linux `7.0.0-48-generic`，2 NUMA 节点，cgroup v2）上对绑定 `cpuset.mems=0` 的运行中 KVM 虚拟机（`N0=60.60 MiB, N1=4.83 MiB`）执行 `AllowedMemoryNodes=0-1` 并静置 5s，重读 `/proc/<pid>/numa_maps` 得 `N0=60.67 MiB, N1=4.83 MiB`（N1 增量 `0.00 MiB`）。
+   - 结论：**成立**，放宽 `cpuset.mems` 不会触发内核批量搬迁存量页；§5.3 的「放宽范围 → `move_pages(2)` 受控迁页 → 收窄范围 → `migrate_pages(2)` 补扫」两步走方案已在双 NUMA 嵌套主机上全链路验证通过。
+5. **嵌套测试环境放在哪台外层主机上（2026-12-16 已实测落位）**：
+   - 物理节点 `192.168.30.168`（Xeon E5-2696 v3 36T、`kvm_intel.nested=Y`、31 GiB 内存、20 GiB 空闲内存、`/var` 28 GiB 空闲）实测可以以 `--nodes 2 --cores-per-node 6 --threads 2 --mem-gib-per-node 6`（24 vCPU / 12 GiB）稳定承载 `tools/nested_numa_host.py` 嵌套双 NUMA 宿主机并完成全部 `stage_80_perf.py` 行为门控用例与受控迁页验证（若需同时承载更大规格多虚拟机压测，再扩至 ≥ 48 GiB 外层主机）。
 6. **独占时暴露超线程拓扑是否默认开**：它改变客户机可见的 CPU 拓扑（核数减半、每核 2 线程）。Windows 客户机可能要求重新激活，
    按核数授权的软件受影响。现在默认开、可用环境变量关；是否改成只随「性能优先」档位开启，待定。
 7. **自动 vNUMA 何时默认开**：它改变客户机看到的 NUMA 节点数与 CPU 插槽数（Windows 激活、按插槽授权的软件受影响），
    而且只对冷启动生效。现在默认关；smart-numa 设计的目标是默认全自动。建议嵌套多节点环境验证过迁移与快照恢复后再定。
 8. **数据存储轮询模式的入口**：现在要手工改 `/etc/fulmar/<名>.conf`。是否在管理面的数据存储上加开关，以及轮询核池不够时是拒绝还是降级，待定。
+
+### 10.8 嵌套双 NUMA 与真机行为验证记录（2026-12-16，WI-01M98PW70D26RGBBZ8D7A7W1C1）
+
+1. **物理单节点集群（`192.168.30.118` / `192.168.30.168` + `center 192.168.30.50`）实测**：
+   - 全部 10 项单节点 Stage 80 行为用例通过（`run 20261216-201326-4e46`，15/15 PASS：`perf.host_tuning`、`perf.io_companion_plan`、`perf.thread_placement`、`perf.nic_irq_affinity`、`perf.placement_controller_status`、`perf.placement_admission`、`perf.placement_pause_and_fixed`、`perf.placement_feedback_knobs`、`perf.net_vhost_multiqueue`、`perf.disk_perf_mode_config`），叠加 `TRUN-01MA06DVWRDWXJ8P4D7HYXRNZW`（`perf.fulmar_polling`、`perf.fulmar_fixed_buffers` PASS，`perf.rdt_allocation` 在 Haswell-EP 如实 SKIP）。
+   - **硬件专项实测结论**：
+     - **C 状态与 `halt_poll_ns`**：`.118`（Xeon E5-2673 v3，C1/C1E/C3/C6）独占核 `[5,6,17,18]` 自动关闭 >10 µs 深度状态（C3=33µs, C6=133µs），停机后恢复；`halt_poll_ns` 正常保持 `200000`。
+     - **物理网卡中断亲和与队列/环调优闪断**：`.118` `enp7s0` IRQ 38 精确落于系统核 ∪ IO 伴随核（`0-1,4,12-13,16`）；40GbE Mellanox ConnectX-3 Pro（`enp4s0d1` <-> `.168 ens4d1`，`mlx4_en`）实测 `ethtool -G 2048` 触发 **2394 ms** 物理链路闪断（`carrier_changes +2`）、`ethtool -L rx 8` 触发 **2381 ms** 物理链路闪断（`carrier_changes +2`），印证队列/环调优不得在业务运行时自动下发。
+     - **交换机上联口节点上报**：Center `virtual_switch.uplink_numa_node` 与 API 正常落库并返回（`.118/.168 br-ex=0`，嵌套主机 `br-ex=0, br-n1=1`）。
+     - **真机待验（硬件不在当前测试机）**：
+       - **Intel RDT L3 CAT / MBA**：`.118`/`.168`（Haswell-EP E5 v3）仅含 `cqm_llc`，无 `cat_l3`/`mbm`，需 Broadwell-EP 及以上真机补验。
+       - **SR-IOV 动态 VF 直通**：`.118`/`.168`（37 IOMMU 组）的 Mellanox ConnectX-3（`mlx4_core`，`sriov_totalvfs=32/8`）不支持 sysfs `sriov_numvfs` 动态切 VF（需 `mlx4_core.num_vfs` 模块参数重启），需 ConnectX-4/5（`mlx5_core`）或 Intel `ixgbe`/`i40e` 真机补验动态 VF 直通。
+2. **嵌套双 NUMA 宿主机（`xvirt-numa 192.168.30.169`，2×6C×2T = 24 vCPU，2×6 GiB，distance 10/21，`pxb0` `br-ex`/N0 + `pxb1` `br-n1`/N1 + `vdb` Fulmar/N1，`intel-iommu`）实测**：
+   - 全部 10 项多 NUMA Stage 80 行为用例 100% 通过：含门控用例 `perf.auto_vnuma_split`（10 vCPU 对称 5+5 切分）、`perf.placement_degrade_and_restore`（`run 20261216-205852-4634`，312.6s 严格等待完整 150s 稳定期并无重启升回）、`perf.placement_no_flapping`（406.2s 零抖动）、`perf.nic_irq_affinity`（双节点 `br-ex`/N0 与 `br-n1`/N1）、`perf.io_companion_plan`（`{0:[4,5], 1:[16,17]}`）。
+   - 非自动化行为全项通过：直通设备节点内存不足 / 2M 空闲大页不足开机前严格拒绝（`refuse`）、`XVIRT_PLACEMENT_ADMIT_STRICT=off` 回退放行、2M 大页空闲量准入与 `thread-context` 节点预分配线程、自动 vNUMA 内存宽切分（5120 MiB -> 2×2560 MiB）+ `V-B -> V-A` 节点内独占绑核（`{0:6,1:7,2:18,3:19}`）+ `preferred` 内存范围放宽、`fulmard` 线程自动落于盘所在 N1 的 `virt.slice`（`14-15`）、受控迁页完整状态机（`sampling` `page_idle` -> `hot` -> `paused` 快照标记冻结 -> 恢复 -> `rest` -> `done` -> 收窄至 N0 -> `migrate_pages(2)` 补扫，匿名页 100% 由 N1 迁至 N0）、管理中心 `placement_event` 落库与 `sync` 零审计噪声、`AutoPlacementCard.jsx` 迁移面板字段对齐。
+3. **验证过程发现并登记（及已修复复验）的缺陷**：
+   - `OBS-01MA0765BB87M7HNHMQ185Y6XT`（critical，已修复并复验）：`lictord` 调 `placement_admit` 未带 CurveZMQ 凭据，生产节点每次开机超时 3s 并跳过准入（修复后 `startVmv2 p50` 由 3.59s 降至 0.54–0.75s）。
+   - `OBS-01MA07ZCNMP98J6X5X4Q45SQ3Z`（medium，已修复并复验）：`legatus numa_io` 未沿父 PCI 目录查找 `virtio-net-pci` 的 `numa_node`/`msi_irqs`。
+   - `OBS-01MA09F1QQA79KH70PZ2FTVGWA`（high，已修复并复验）：放置控制器放松档位用 `tier_since` 而非连续低载起始时间 `relax_since`，高载超过稳定期后一降载即瞬间弹回。
+   - `OBS-01MA09QK0S9M2GBSFZVQZN13RC`（high，已修复并复验）：`admit_vnuma` 重复扣除待准入虚拟机自身内存，导致双 NUMA 内存宽自动 vNUMA 永远失败并退化为浮动。
+   - `OBS-01MA0769J48M4B0V3D4MGQ36XT`（low，已登记待修）：QEMU `iothread` 线程名超 15 字节导致 `pthread_setname_np` 返回 `ERANGE`，`/proc/<pid>/task/*/comm` 未显示 `IO iothread-*`。
