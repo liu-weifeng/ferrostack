@@ -144,6 +144,7 @@
 - 升降门槛与保持时间在真实链路抖动下是否会反复升降。
 - 租约 120 秒在跨公网访问仲裁服务时是否会误隔离。
 - 变化目录保留 30 分钟是否偏短：它只决定“数据已被回收的落后接收端”能否避免重做初始同步。
+- 恢复源经 `nbdkit-cdprestore` 读的性能、回迁粒度/多连接与在线切流行为（**2026-12-17 已在物理机实测评估，详见 §11**；维持默认粒度 `64 KiB` 与单 NBD 连接，明确三项低成本工程优化项，暂不切换至 `ublk`）。
 
 ## 9. 站间传输服务（cdplog-shipd）
 
@@ -218,3 +219,68 @@
 1. **HDD 池差距很小（0%–25%）：** 同开默认写回缓存时，后端磁盘与网络延迟主导，块层模式在 4K 随机读（−13.5%）、64K 顺序读（−0.5% 至 −2.6%）、64K 顺序写（−24.6%）均接近直通模式，QEMU + 守护进程 CPU 合计仅增加约 2%–15%。
 2. **NVMe 池 4K 随机读差距显著（−60% 至 −83%）：** 同开默认缓存时，64K 顺序读写已持平甚至更高（`petrel-ublk` 调用了 `prefetch_hint` 而 `petrel-vhost` 未调用），但 4K 随机读落后直通明显（QD=1 多 ~0.74 ms，QD=32 3.3k vs 19.7k IOPS）。主要原因：（a）多经 QEMU 块层、`io_uring`、内核 `ublk_drv`、`USER_COPY` `pread/pwrite` 与 `eventfd` 唤醒跳数（同为无缓存时对比 `vhost` 延迟多 ~0.26 ms）；（b）`petrel-ublk` 每次读均调用 `Volume::prefetch_hint()`，其内部 `st.last_end` 只增不减（`petrel-client/src/lib.rs:311-317`），随机读时仍可能误触发 4 MiB 整对象预取放大缓存与 OSD 竞争。
 3. **`--no-cache` 对写性能的代价：** 若为规避双主机映射读缓存陈旧而常驻 `--no-cache`，虽然高并发顺序读（NVMe 达 998 MiB/s）和 QD=32 随机写（无全局脏锁）大幅提升，但 64K 顺序写带宽会因失去写回聚批而暴跌 **80%–92%**（11–14 MiB/s vs 55–74 MiB/s）。因此正式实现 `REQ-BAK-041` 时推荐保留写回缓存并增加迁移切流清缓存接口（见设计稿 §3.3）。
+
+## 11. 实测数据：恢复链经 `nbdkit-cdprestore` 读性能、在线回迁与 QEMU 11.1 在线切流验证（REQ-BAK-038 / 设计稿 §4.12）
+
+**测试环境（2026-12-17，物理机实测）：** 宿主机 `xvirt-node1`（`192.168.30.118`，Linux `7.0.0-48-generic`，QEMU `11.1.1`，`nbdkit 1.46.2`，已安装 `nbdkit-cdprestore-plugin.so` + `cdplog` + `cdp-recorder`）。同一台 KVM 虚拟机（4 vCPU、2 GiB RAM、`virtio-blk-pci num-queues=4` + `iothread`，`fio 3.41` `libaio` `direct=1`）。被测恢复源为自包含 2 GiB CDP 日志链（1.5 GiB 非零有效数据：`base.raw` + 509 条覆盖写记录），分别部署在两类真实存储上：
+- **本地接收主机缓存（`local_nvme`）**：本地 NVMe ext4（`/var`）。
+- **共享备份池（`shared_fulmar_iscsi`）**：双节点共享集群 Fulmar（后端为 iSCSI LUN `/dev/sde`，经 FUSE 挂载）。
+- **本地 NVMe Fulmar 生产盘对照（`direct_fulmar_nvme` / `shared_to_fulmar_nvme`）**：本地 NVMe Fulmar 存储池。
+
+### 11.1 切流后直通基线 vs 切流前暖态经 `nbdkit`（纯 NBD 代理开销）
+
+| 负载 | 直通本地 NVMe (`file`+`io_uring`) | 直通本地 NVMe Fulmar (`driver=fulmar`) | 暖态经 `nbdkit-cdprestore` (UNIX socket，已 100% 回迁未切流) | 暖态经 NBD vs 直通 NVMe |
+|---|---|---|---|---|
+| 4K 随机读 QD=1 | 8,900 IOPS / 34.77 MiB/s / avg 0.101 ms / p99 0.136 ms | 8,774 IOPS / 34.27 MiB/s / avg 0.105 ms / p99 0.148 ms | 6,112 IOPS / 23.87 MiB/s / avg 0.150 ms / p99 0.204 ms | −31.3% IOPS（+0.049 ms） |
+| 4K 随机读 QD=32 | 44,711 IOPS / 174.65 MiB/s / avg 0.709 ms / p99 1.352 ms | 29,848 IOPS / 116.59 MiB/s / avg 1.068 ms / p99 1.319 ms | 40,076 IOPS / 156.54 MiB/s / avg 0.790 ms / p99 1.581 ms | −10.4% IOPS（达到直通 90%） |
+| 64K 顺序读 QD=1 | 889.41 MiB/s / avg 0.059 ms / p99 0.100 ms | 718.03 MiB/s / avg 0.076 ms / p99 0.122 ms | 579.57 MiB/s / avg 0.092 ms / p99 0.142 ms | −34.8% BW（+0.033 ms） |
+| 64K 顺序读 QD=16 | 1,199.52 MiB/s / avg 0.823 ms / p99 1.012 ms | 1,020.35 MiB/s / avg 0.968 ms / p99 1.647 ms | 1,815.03 MiB/s / avg 0.539 ms / p99 1.004 ms | +51.3%（`top` 缓冲读受页缓存加速） |
+| 4K 随机写 QD=1 | 21,449 IOPS / 83.79 MiB/s / avg 0.037 ms / p99 0.077 ms | 16,019 IOPS / 62.57 MiB/s / avg 0.053 ms / p99 0.096 ms | 12,619 IOPS / 49.29 MiB/s / avg 0.065 ms / p99 0.100 ms | −41.2% IOPS（+0.028 ms） |
+| 64K 顺序写 QD=1 | 348.50 MiB/s / avg 0.166 ms / p99 0.181 ms | 434.95 MiB/s / avg 0.129 ms / p99 0.146 ms | 544.19 MiB/s / avg 0.099 ms / p99 0.140 ms | +56.2%（缓冲写） |
+
+### 11.2 冷态未回迁 / 热点工作集 / 后台回迁并发（默认 64 KiB 粒度，清页缓存 `drop_caches=3`）
+
+| 场景与负载 | 源=本地缓存（`local_nvme` → `ext4`） | 源=共享备份池（`shared_fulmar_iscsi` → `ext4`） | 源=共享备份池 → 本地 NVMe Fulmar 生产盘 |
+|---|---|---|---|
+| **纯冷 4K 随机读 QD=1**（100% 未填 miss，触发 64K CoR） | 1,620 IOPS / avg 0.599 ms / p99 2.31 ms | 233 IOPS / avg 4.283 ms / p99 19.53 ms | 191 IOPS / avg 5.220 ms / p99 22.15 ms |
+| **纯冷 4K 随机读 QD=32** | 14,525 IOPS / avg 2.181 ms / p99 4.49 ms | 823 IOPS / avg 38.83 ms / p99 70.78 ms | — |
+| **纯冷 4K 跨粒度步进读 QD=1**（`read:60k`，100% 唯一粒度） | 2,354 IOPS / avg 0.410 ms / p99 2.06 ms | 704 IOPS / avg 1.401 ms / p99 2.15 ms | — |
+| **纯冷 4K 随机写 QD=1（RMW）**（未满 64K 需先读源再写） | 2,241 IOPS / avg 0.427 ms / p99 0.594 ms | 348 IOPS / avg 2.850 ms / p99 3.95 ms | — |
+| **冷态 64K 顺序写 QD=1**（整粒度覆盖，零恢复源读） | 486.69 MiB/s / avg 0.112 ms / p99 0.169 ms | 500.98 MiB/s / avg 0.109 ms / p99 0.151 ms | — |
+| **冷态 64K 顺序读 QD=1** | 378.70 MiB/s / avg 0.149 ms / p99 0.224 ms | 47.75 MiB/s / avg 1.288 ms / p99 2.21 ms | — |
+| **冷态 64K 顺序读 QD=16** | 506.93 MiB/s / avg 1.949 ms / p99 4.82 ms | 29.61 MiB/s / avg 33.75 ms / p99 233.8 ms | 38.26 MiB/s / avg 26.11 ms / p99 221.3 ms |
+| **热点工作集 64 MiB（CoR 预热后）4K 随机读 QD=1 / QD=32** | 12,851 IOPS (0.064 ms) / 51,842 IOPS (0.610 ms) | 9,905 IOPS (0.086 ms) / 38,794 IOPS (0.818 ms) | — |
+| **并发后台回迁 `rate=50M` + 4K 随机读 QD=1 / QD=32** | 2,566 IOPS (0.372 ms) / 13,045 IOPS (2.42 ms) | 205 IOPS (4.85 ms) / 526 IOPS (avg 60.8 ms, p99 341.8 ms) | — |
+| **并发后台回迁 `rate=50M` + 64K 顺序读 QD=1** | 352.62 MiB/s / avg 0.162 ms / p99 0.578 ms | 29.40 MiB/s / avg 2.105 ms / p99 6.72 ms | — |
+| **并发后台回迁 `rate=50M` + 64K 顺序读 QD=16** | **44.27 MiB/s / avg 22.57 ms / p99 346.0 ms / max 575.7 ms** | 28.69 MiB/s / avg 34.83 ms / p99 244.3 ms | — |
+| **插件内不限速全盘回迁（1,536 MiB 唯一数据）** | 冷缓存 **214.1 MiB/s**（7.17 s）；热缓存 163.5 MiB/s（9.40 s） | 冷缓存 **31.90 MiB/s**（48.15 s） | 冷缓存 **27.38 MiB/s**（56.11 s） |
+
+### 11.3 粒度对比与 4× NBD 多连接对比
+
+| 维度 / 配置 | 源=本地缓存（`local_nvme`） | 源=共享备份池（`shared_fulmar_iscsi`） | 结论 |
+|---|---|---|---|
+| **粒度 4 KiB**（冷 64K 顺读 QD=16 / 不限速回迁） | 332.5 MiB/s / 99.2 MiB/s（15.49 s） | **8.22 MiB/s** (avg 121.6 ms, p99 526 ms) / 26.68 MiB/s（57.57 s） | 4K 导致共享池小 IO 放大与位图膨胀，性能大跌 |
+| **粒度 64 KiB（默认）** | 500.0 MiB/s / **217.2 MiB/s**（7.07 s） | 37.73 MiB/s (avg 26.5 ms) / **28.25 MiB/s**（54.37 s） | **全局最优默认值，保持 `64 KiB` 不变** |
+| **粒度 256 KiB** | 659.8 MiB/s / 163.8 MiB/s（9.38 s） | 41.28 MiB/s (avg 24.2 ms) / 27.49 MiB/s（55.87 s） | 顺序读略升但 4K 小写 RMW 放大 4× 且回迁变慢 |
+| **4× NBD 连接 vs 单连接（暖态本地）** | 4K QD=32: 41,794 vs 40,076 IOPS (+4.3%)；64K QD=16: 1,556 vs 1,815 MiB/s | — | 单条本地 UNIX socket NBD 连接已非瓶颈 |
+| **4× NBD 连接 vs 单连接（冷态本地）** | 4K QD=32: 7,173 vs 14,525 IOPS (−50.6%)；64K QD=16: 523.5 vs 506.9 MiB/s (+3.3%) | — | 冷态高并发锁/条带竞争反降，不建议开多连接 |
+| **4× NBD 连接 vs 单连接（冷态共享池）** | — | 4K QD=32: 382 vs 823 IOPS (p99 1,099 ms)；64K QD=16: 41.5 vs 29.6 MiB/s | 随机读被共享池锁竞争恶化，保持单连接 |
+
+### 11.4 QEMU 11.1.1 在线切流与 `cdp-recorder` 采集连续性实测（设计稿 §7 待定 2）
+
+在 `xvirt-node1`（`192.168.30.118`，QEMU `11.1.1` + `cdp-recorder` + `nbdkit-cdprestore-plugin.so`）上构造真实虚拟机（128 MiB 盘，启动前先按 §4.12 挂接 `cdp-attach`），在回迁期间执行三批持续写（切流前 3.2 MiB + **横跨切流瞬间的限速并发写 6.4 MiB** + 切流且杀掉 `nbdkit` 后 3.2 MiB），最后通过 `cdplog convert && export` 从初态点 + 录得日志重建整盘并与实时生产盘逐字节比对 SHA-256：
+
+| 目标生产盘驱动 | 切流方式 | `blockdev-reopen` 耗时 | 总切换/暂停耗时 | 客户机 I/O 错误 / `CDP_DETACHED` | 重建盘 vs 实时盘 SHA-256 |
+|---|---|---|---|---|---|
+| **`driver=file`（本地 ext4/XFS）** | 零暂停在线：`blockdev-add(file)` → `blockdev-reopen` → `blockdev-del(nbd)` → 停 `nbdkit` | **2.41 ms** | **5.00 ms**（零 vCPU 暂停） | 0 / 0（`iov` 750→2050→2800 连续递增） | **逐字节一致** |
+| **`driver=fulmar`（直接在线 `blockdev-add`）** | 复现现网 `lictor` 逻辑（未停 `nbdkit` 前调 `blockdev-add(fulmar)`） | — | — | **失败（`-EBUSY`）**（`fulmard` 单写者锁拒绝并发 FUSE 写者与数据面打开，已登记 `OBS-01MA0P7F6SN3RD43S7JH0ZJKNG`） | — |
+| **`driver=fulmar`（5 步无损交接）** | `stop` → `reopen(null-co)` + `del(nbd)` → 停 `nbdkit` → `add(fulmar)` + `reopen(fulmar)` + `del(null-co)` → `cont` | **1.38 ms** | **22.27 ms**（`STOP→RESUME` **21.0 ms**） | 0 / 0（`iov` 750→2050→2700 连续递增） | **逐字节一致** |
+
+### 11.5 性能评估结论与优化优先级
+
+1. **NBD 前端与 `nbdkit` 线程模型本身不是瓶颈，当前无需切换至 `ublk`：** 本地 UNIX socket 经 `nbdkit-cdprestore` 的纯代理延迟仅 **+0.049 ms**（4K QD=1 6,112 IOPS，4K QD=32 达直通 NVMe 的 **90%**）；对共享备份池恢复源，性能完全受后端共享存储读带宽与延迟主导（~28–48 MiB/s），且 Copy-on-Read 生效后热点工作集立即可达 10k–39k IOPS（0.086 ms），整粒度写直接落本地生产盘达 501 MiB/s（完全绕过共享备份池）。回迁完成后在线切流即可恢复 100% 直通性能。
+2. **实测定位的三项高收益、低改造成本优化项（优先级排序）：**
+   - **P1（功能缺陷，优先修）：Fulmar 生产盘切流 `EBUSY` 交接**（`OBS-01MA0P7F6SN3RD43S7JH0ZJKNG`）。`lictor` `cdp_restore.rs` 对 Fulmar 盘须采用已验证的 5 步 `null-co` 交接（停顿仅 21 ms 且 `cdp-attach` 零中断），或在 `fulmard` / `nbdkit` 增加同主机写锁交接接口实现零暂停。
+   - **P1（尾延迟优化）：缩小回迁同步周期消除 346–575 ms `fdatasync` 尖峰。** 实测本地缓存源在 `rate=50M` 并发 64K QD=16 时吞吐从 507 MiB/s 暴跌至 44.3 MiB/s、p99 飙升至 **346 ms**（max **576 ms**），根因是 `nbdkit-cdprestore-plugin.c:46,171` 累积 `FLUSH_EVERY_BYTES = 256 MiB` 后一次调用 `Restore::flush()`（`top.sync_data()`），将回迁与 CoR 的数百 MiB 脏页一次性刷盘阻塞了全部并发 `top.write_all_at`。建议将回迁刷盘周期缩至 `16–32 MiB` 或采用分片 `sync_file_range(WRITE)` + `POSIX_FADV_DONTNEED` 避免回迁污染页缓存与集中刷盘停顿。
+   - **P2（共享池回迁加速）：`Restore::backfill` 连续未填粒度合批读写 + 复用缓冲。** 当前 `libcdplog/src/restore.rs:494-503` 逐个 64 KiB 粒度调用 `self.fetch(g)`（每次堆分配 `vec![0u8; 64K]` + 单次同步 64 KiB 读/写），在共享 FUSE/iSCSI 池上回迁仅 28–32 MiB/s；将连续未填粒度合批为 512 KiB–1 MiB 大块读/写（或异步双缓冲预取）并复用栈/线程缓冲即可显著缩短大盘在共享池上的回迁窗口。
+3. **不推荐的改造：** 缩小粒度至 4 KiB（共享池顺读暴跌 78%）、启用 QEMU NBD `multi-conn`（冷态高并发随机读因条带/源锁竞争反降 50%+）、立即重写为 `ublk` 前端（收益仅 ~0.04 ms 且维护面大增，仅在未来高密全闪恢复场景需要时再按 §4.12 既有库层分离直接接入）。

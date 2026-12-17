@@ -538,10 +538,10 @@ Petrel 盘原来只有一种挂法：经 vhost-user-blk 直通给虚拟机。直
 
 与在线镜像相比：新写入只写一次；回迁速率可以任意低，不存在追不平；中断后不用重来；最终的盘是 raw。
 
-要验证或确认的：
+已于 2026-12-17 在物理机（`192.168.30.118`，QEMU `11.1.1` + `cdp-recorder` + `nbdkit-cdprestore-plugin` + Fulmar/ext4）实测确认：
 
-- 采集挂在 NBD 节点之上、不随切换变化的位置时，切换前后采集连续；需在 QEMU 11.1 上确认挂接位置。
-- nbdkit 每个请求占一个线程做同步 IO，回迁期间虚拟机的全部读写都经过它。性能先不优化（已记待办）；回迁逻辑放在日志引擎库里而不是插件里，以后可以换成 ublk 前端而不重写。
+- **QEMU `blockdev-reopen` 与采集连续性（§7 待定 2 已确认）：** `cdp-attach` 挂接在 `BlockBackend` / `raw` 顶层节点之上，`blockdev-reopen` 仅替换 `raw.file` 下层协议节点，切换前后 `cdp-recorder` 连续采集（无 `CDP_DETACHED`，切流前/中/后三批写入重建盘与实时生产盘逐字节 SHA-256 一致）。本地 `driver=file` 可零暂停在线切换（`reopen` 2.41 ms、总耗时 5.00 ms）；**Fulmar 生产盘须注意单写者锁**：`nbdkit` 通过 FUSE 持写句柄期间直接 `blockdev-add(driver=fulmar)` 会报 `EBUSY`（已登记 `OBS-01MA0P7F6SN3RD43S7JH0ZJKNG`），采用 `stop → reopen(null-co)+del(nbd) → 停 nbdkit → add+reopen(fulmar)+del(null-co) → cont` 5 步无损交接实测 `STOP→RESUME` 仅 21.0 ms 且采集零中断、逐字节一致。
+- **经 NBD 读的性能评估（详细实测数据与优化优先级见[能力与默认值](vm-data-protection-defaults.md) §11）：** 本地 UNIX socket 经 `nbdkit-cdprestore` 纯代理延迟仅 +0.049 ms（4K QD=32 达直通 NVMe 的 90%），共享备份池恢复源由后端带宽主导，默认粒度 `64 KiB` 与单 NBD 连接为最优配置，当前无需切换至 `ublk`。实测定位的三项高收益低成本优化为：（1）修复 Fulmar 切流 `EBUSY` 交接；（2）缩小 `nbdkit-cdprestore-plugin` 的 `FLUSH_EVERY_BYTES`（现为 256 MiB，实测并发回迁时单次 `fdatasync` 引发 346–575 ms 尾延迟尖峰）；（3）`Restore::backfill` 对连续未填粒度合批读写以提升共享池回迁吞吐。
 
 没有采用的方案：临时写入层加 blockdev-mirror（新写入写两次，大盘时间长、可能追不平）；qcow2 最上层加 block-stream（最终不是 raw）。
 
@@ -731,7 +731,7 @@ VM 详情的“数据保护”页放在同一条时间轴上展示本地快照�
 **待定：**
 
 1. （已定：每站在管理中心之上部署单独的容灾管理服务，两两配对。它自身的高可用和升级兼容策略随详细设计确定。）
-2. **在线回迁的两项验证**（§4.12）：QEMU 11.1 现成的 blockdev-reopen 能否在线把 NBD 节点换成 raw 文件，不能则定制；采集的挂接位置是否在被换掉的节点之上。
+2. （已确认，2026-12-17 物理机实测完成：**在线回迁的两项验证与经 NBD 读性能评估**见 §4.12 与[能力与默认值](vm-data-protection-defaults.md) §11——QEMU 11.1.1 现成 `blockdev-reopen` 可在线将 `nbd` 节点切换为 `file`（零暂停 2.41 ms）或经 5 步 `null-co` 交接切换为 `fulmar`（总停顿 21.0 ms，规避 `nbdkit` FUSE 单写者锁 `EBUSY`，已登记 `OBS-01MA0P7F6SN3RD43S7JH0ZJKNG`）；`cdp-attach` 位于 `BlockBackend`/`raw` 之上，切流前/中/后写入逐字节连续无断流；经 `nbdkit` 读的代理开销极小，维持 `64 KiB` 粒度与单连接，暂不换 `ublk`，优先按 §11.5 做刷盘粒度与回迁合批优化。）
 3. （已定：实时模式不等待对端确认，不是严格的 RPO 为 0。）
 4. （已定，见上：不支持瞬时快照的存储限制开启 CDP。）
 5. （已定：预置副本盘默认关闭；目标存储池为 Petrel 要支持。）源站的 Petrel 盘通过新增的块层挂接模式纳入保护（§3.3）。
