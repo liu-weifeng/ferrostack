@@ -12,7 +12,8 @@
 |---|---|---|
 | 开启 CDP 的存储 | Fulmar、开启 reflink 的 xfs、块层挂接模式的 Petrel 盘 | NFS 不能开启（不支持瞬时快照）。直通模式的 Petrel 盘采集不到，须先改为块层模式 |
 | Petrel 盘的挂接模式 | 直通（vhost-user-blk）、块层（经 petrel-ublk 和 QEMU 块层）；块层支持在线迁移（须满足 `cache.direct=true`、切流排空及目的端无陈旧读缓存，见设计稿 §3.3） | 两种模式不能在线互换，切换在下次开机时生效；性能差距见 §10 实测 |
-| 开启 CDP 的磁盘 | raw 格式、不经 QEMU 写缓存 | 直通设备 |
+| 开启 CDP 的磁盘 | raw 格式、不经 QEMU 写缓存（`cache=none`/`directsync`） | qcow2（须暂停刷元数据并后台转 raw）、`writeback`/`unsafe` 写缓存、直通设备 |
+| 免暂停在线快照（临时 CDP） | 仅磁盘快照；全盘均为 raw + `cache.direct=true` 且落在 Fulmar / XFS（`reflink=1`）/ Petrel 块层（缓存模式须在线 `snapshot` 通道）；已开健康长期 CDP 直接复用 `cdp-checkpoint` | XFS（`reflink=0`）/ ext4 / NFS / Petrel 直通 / 直通设备 / qcow2 / 写缓存 / 带内存快照 / 混合盘含任一不支持盘 / 长期 CDP 处于降级态：均不成立，按预选策略回退传统暂停流程或中止，不发布半组快照（完整验证矩阵见设计稿 §5.1） |
 | 站点保护的拓扑 | 一对一；两站可互为灾备 | 一对多、多对一、级联本版不做 |
 | 一台虚拟机的保护组 | 至多一个 | — |
 | 同步模式 | 实时、IO 日志（逐个文件、窗口最终变化两档）、位图，自动升降 | 实时不是严格的 RPO 为 0，落后量为亚秒到秒级 |
