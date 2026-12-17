@@ -11,7 +11,7 @@
 | 能力 | 支持 | 不支持或有条件 |
 |---|---|---|
 | 开启 CDP 的存储 | Fulmar、开启 reflink 的 xfs、块层挂接模式的 Petrel 盘 | NFS 不能开启（不支持瞬时快照）。直通模式的 Petrel 盘采集不到，须先改为块层模式 |
-| Petrel 盘的挂接模式 | 直通（vhost-user-blk）、块层（经 petrel-ublk 和 QEMU 块层） | 两种模式不能在线互换，切换在下次开机时生效 |
+| Petrel 盘的挂接模式 | 直通（vhost-user-blk）、块层（经 petrel-ublk 和 QEMU 块层）；块层支持在线迁移（须满足 `cache.direct=true`、切流排空及目的端无陈旧读缓存，见设计稿 §3.3） | 两种模式不能在线互换，切换在下次开机时生效；性能差距见 §10 实测 |
 | 开启 CDP 的磁盘 | raw 格式、不经 QEMU 写缓存 | 直通设备 |
 | 站点保护的拓扑 | 一对一；两站可互为灾备 | 一对多、多对一、级联本版不做 |
 | 一台虚拟机的保护组 | 至多一个 | — |
@@ -136,7 +136,7 @@
 - 合并阈值 10 GiB、按档强制合并在写入量大的虚拟机上的备份池写入量与耗时；各保留档的空间占用。
 
 - 日志文件周期 10 秒：每块盘每天约 8640 个文件，日志引擎登记和合并的开销。
-- Petrel 盘块层模式相对直通模式的性能差距。
+- Petrel 盘块层模式相对直通模式的性能差距（**2026-12-16 已在物理双机实测，详见 §10**；后续实现 `REQ-BAK-041` 并为 `petrel-ublk` 补切流清缓存与修复 `prefetch_hint` 随机读放大后复测）。
 - 实时档推送缓冲在高写入量下对记录服务的影响；64 MiB 和 80% 这两个初始值。
 - 每台主机同时取数的流数上限 64 是否合适。
 - 共同同步点间隔 30 秒和 5 秒对虚拟机 IO 的影响。
@@ -176,3 +176,44 @@
 | 推送缓冲的高水位 | 80% 并持续 5 秒 | 系统 | 达到即结束推送，降为逐个文件 |
 | 判定传输服务卡住 | 读位置 5 秒没有前进 | 系统 | 记录服务据此停止推送 |
 | 目的端回报位置的间隔 | 1 秒 | 系统 | 实时档下用于计算落后量 |
+
+## 10. 实测数据：Petrel 块层挂接模式与直通模式性能对比（REQ-BAK-041 AC-12）
+
+**测试环境（2026-12-16，物理双机集群）：** 宿主机 `xvirt-node2`（`192.168.30.168`，Xeon E5-2696 v3 36T，31 GiB RAM，Linux `7.0.0-48-generic`，QEMU `11.1.1`），双节点 Petrel 集群（10 OSD：8 HDD + Optane DB/WAL + 2 NVMe，2 副本，`HEALTH_OK`）。同一台虚拟机（4 vCPU、2 GiB RAM、`num-queues=4`）、同一块 4 GiB 卷（预填 2 GiB 有效工作集，超出守护进程 1 GiB 读缓存上限）、`fio 3.41`（`libaio`、`direct=1`、`ramp_time=2s`、`runtime=10s`；纯读用例单独在无前序脏缓存污染下测量）。宿主机 CPU 占用为 `qemu-kvm + petrel` 进程 `utime+stime` 折算核数百分比（`100%` = 1 核满载）。
+
+三种被测模式：
+- **直通（`petrel-vhost`）**：`vhost-user-blk-pci`（4 队列），默认缓存 256 MiB 脏 / 1024 MiB 总量。
+- **块层默认缓存（`petrel-ublk`）**：`petrel-ublk serve`（4 队列，同缓存 256 MiB / 1024 MiB）+ QEMU `host_device`（`aio=io_uring`、`cache.direct=true`、`iothread`、`virtio-blk-pci` 4 队列）。
+- **块层无缓存直达（`petrel-ublk --no-cache`）**：同上并加 `--no-cache`（当前零代码改动支持安全双主机并发映射的模式）。
+
+### 10.1 NVMe 池（`tier-nvme`，pool 2，64 PG，2 副本）
+
+| 负载 | 直通 `petrel-vhost` | 块层 `petrel-ublk`（默认缓存） | 块层 `petrel-ublk --no-cache` | 块层缓存 vs 直通 | 块层无缓存 vs 直通 |
+|---|---|---|---|---|---|
+| 4K 随机读 QD=1 | 2,003 IOPS / 7.82 MiB/s / avg 0.48 ms / p99 0.95 ms / CPU 63.6% | 806 IOPS / 3.15 MiB/s / avg 1.22 ms / p99 1.71 ms / CPU 42.1% | 1,309 IOPS / 5.11 MiB/s / avg 0.75 ms / p99 0.96 ms / CPU 44.4% | −59.8% IOPS (+0.74 ms) | −34.6% IOPS (+0.26 ms) |
+| 4K 随机读 QD=32 | 19,737 IOPS / 77.11 MiB/s / avg 1.61 ms / p99 6.19 ms / CPU 388.5% | 3,287 IOPS / 12.85 MiB/s / avg 9.72 ms / p99 34.87 ms / CPU 120.2% | 8,640 IOPS / 33.76 MiB/s / avg 3.69 ms / p99 5.01 ms / CPU 213.9% | −83.3% IOPS | −56.2% IOPS |
+| 4K 随机写 QD=1 | 684 IOPS / 2.67 MiB/s / avg 1.45 ms / p99 0.12 ms / CPU 24.7% | 1,445 IOPS / 5.64 MiB/s / avg 0.68 ms / p99 0.14 ms / CPU 37.4% | 472 IOPS / 1.84 MiB/s / avg 2.10 ms / p99 2.24 ms / CPU 23.5% | +111.2%（受脏刷盘节流主导） | −31.0%（p99 2.24 ms） |
+| 4K 随机写 QD=32 | 362 IOPS / 1.42 MiB/s / avg 229.7 ms / p99 0.17 ms / CPU 14.1% | 435 IOPS / 1.70 MiB/s / avg 118.1 ms / p99 0.15 ms / CPU 14.7% | 1,082 IOPS / 4.24 MiB/s / avg 29.5 ms / p99 109.6 ms / CPU 31.3% | +20.4%（同受写回刷盘节流） | +199.3% IOPS（无全局脏锁） |
+| 64K 顺序读 QD=1 | 994 IOPS / 62.15 MiB/s / avg 0.99 ms / p99 54.26 ms / CPU 53.8% | 1,981 IOPS / 123.84 MiB/s / avg 0.49 ms / p99 17.17 ms / CPU 96.4% | 1,427 IOPS / 89.20 MiB/s / avg 0.68 ms / p99 0.96 ms / CPU 69.6% | +99.3% BW（ublk 启预取） | +43.5% BW（p99 0.96 ms） |
+| 64K 顺序读 QD=16 | 2,225 IOPS / 139.17 MiB/s / avg 7.20 ms / p99 69.73 ms / CPU 124.9% | 2,768 IOPS / 173.07 MiB/s / avg 5.77 ms / p99 36.96 ms / CPU 131.2% | 15,962 IOPS / 997.72 MiB/s / avg 0.99 ms / p99 2.47 ms / CPU 676.3% | +24.4% BW | +616.9% BW（998 MiB/s） |
+| 64K 顺序写 QD=1 | 880 IOPS / 54.98 MiB/s / avg 1.12 ms / p99 0.28 ms / CPU 59.6% | 934 IOPS / 58.35 MiB/s / avg 1.06 ms / p99 0.29 ms / CPU 66.2% | 178 IOPS / 11.12 MiB/s / avg 5.59 ms / p99 5.60 ms / CPU 19.9% | +6.1% BW（CPU +11%） | −79.8% BW |
+| 64K 顺序写 QD=16 | 954 IOPS / 59.68 MiB/s / avg 21.27 ms / p99 1.07 ms / CPU 55.6% | 928 IOPS / 58.03 MiB/s / avg 22.23 ms / p99 3.56 ms / CPU 64.3% | 194 IOPS / 12.21 MiB/s / avg 82.14 ms / p99 261.1 ms / CPU 22.3% | −2.8% BW（CPU +16%） | −79.5% BW |
+
+### 10.2 HDD + Optane 元数据池（`fulmar`，pool 1，256 PG，2 副本）
+
+| 负载 | 直通 `petrel-vhost` | 块层 `petrel-ublk`（默认缓存） | 块层 `petrel-ublk --no-cache` | 块层缓存 vs 直通 | 块层无缓存 vs 直通 |
+|---|---|---|---|---|---|
+| 4K 随机读 QD=1 | 219 IOPS / 0.85 MiB/s / avg 4.55 ms / p99 11.99 ms / CPU 20.9% | 226 IOPS / 0.88 MiB/s / avg 4.41 ms / p99 12.12 ms / CPU 21.4% | 142 IOPS / 0.55 MiB/s / avg 7.03 ms / p99 34.34 ms / CPU 15.6% | +3.3%（HDD 延迟主导） | −35.1% IOPS |
+| 4K 随机读 QD=32 | 2,585 IOPS / 10.11 MiB/s / avg 12.41 ms / p99 135.3 ms / CPU 80.3% | 2,236 IOPS / 8.75 MiB/s / avg 14.38 ms / p99 181.4 ms / CPU 85.9% | 1,434 IOPS / 5.61 MiB/s / avg 22.30 ms / p99 173.0 ms / CPU 46.0% | −13.5% IOPS | −44.5% IOPS |
+| 4K 随机写 QD=1 | 484 IOPS / 1.89 MiB/s / avg 2.06 ms / p99 0.11 ms / CPU 19.6% | 793 IOPS / 3.10 MiB/s / avg 1.25 ms / p99 0.12 ms / CPU 29.7% | 341 IOPS / 1.33 MiB/s / avg 2.91 ms / p99 9.37 ms / CPU 20.1% | +63.9% | −29.6% |
+| 4K 随机写 QD=32 | 368 IOPS / 1.44 MiB/s / avg 181.6 ms / p99 0.17 ms / CPU 15.6% | 238 IOPS / 0.93 MiB/s / avg 351.3 ms / p99 0.18 ms / CPU 15.6% | 2,880 IOPS / 11.26 MiB/s / avg 11.10 ms / p99 83.36 ms / CPU 73.7% | −35.2% | +682.5% IOPS |
+| 64K 顺序读 QD=1 | 1,278 IOPS / 79.90 MiB/s / avg 0.77 ms / p99 36.44 ms / CPU 62.9% | 1,272 IOPS / 79.48 MiB/s / avg 0.78 ms / p99 37.49 ms / CPU 64.5% | 967 IOPS / 60.46 MiB/s / avg 1.01 ms / p99 6.32 ms / CPU 52.1% | −0.5%（持平） | −24.3% BW |
+| 64K 顺序读 QD=16 | 1,349 IOPS / 84.43 MiB/s / avg 11.86 ms / p99 98.04 ms / CPU 98.3% | 1,315 IOPS / 82.26 MiB/s / avg 12.20 ms / p99 119.0 ms / CPU 103.0% | 2,617 IOPS / 163.68 MiB/s / avg 6.10 ms / p99 36.44 ms / CPU 125.0% | −2.6%（持平） | +93.9% BW |
+| 64K 顺序写 QD=1 | 1,115 IOPS / 69.66 MiB/s / avg 0.88 ms / p99 0.35 ms / CPU 73.7% | 839 IOPS / 52.42 MiB/s / avg 1.18 ms / p99 0.28 ms / CPU 58.9% | 93 IOPS / 5.84 MiB/s / avg 10.69 ms / p99 8.22 ms / CPU 15.6% | −24.7% BW | −91.6% BW |
+| 64K 顺序写 QD=16 | 1,183 IOPS / 73.99 MiB/s / avg 18.04 ms / p99 11.60 ms / CPU 76.2% | 892 IOPS / 55.82 MiB/s / avg 29.08 ms / p99 34.87 ms / CPU 64.7% | 220 IOPS / 13.84 MiB/s / avg 72.41 ms / p99 549.5 ms / CPU 22.2% | −24.6% BW | −81.3% BW |
+
+### 10.3 结论与归因
+
+1. **HDD 池差距很小（0%–25%）：** 同开默认写回缓存时，后端磁盘与网络延迟主导，块层模式在 4K 随机读（−13.5%）、64K 顺序读（−0.5% 至 −2.6%）、64K 顺序写（−24.6%）均接近直通模式，QEMU + 守护进程 CPU 合计仅增加约 2%–15%。
+2. **NVMe 池 4K 随机读差距显著（−60% 至 −83%）：** 同开默认缓存时，64K 顺序读写已持平甚至更高（`petrel-ublk` 调用了 `prefetch_hint` 而 `petrel-vhost` 未调用），但 4K 随机读落后直通明显（QD=1 多 ~0.74 ms，QD=32 3.3k vs 19.7k IOPS）。主要原因：（a）多经 QEMU 块层、`io_uring`、内核 `ublk_drv`、`USER_COPY` `pread/pwrite` 与 `eventfd` 唤醒跳数（同为无缓存时对比 `vhost` 延迟多 ~0.26 ms）；（b）`petrel-ublk` 每次读均调用 `Volume::prefetch_hint()`，其内部 `st.last_end` 只增不减（`petrel-client/src/lib.rs:311-317`），随机读时仍可能误触发 4 MiB 整对象预取放大缓存与 OSD 竞争。
+3. **`--no-cache` 对写性能的代价：** 若为规避双主机映射读缓存陈旧而常驻 `--no-cache`，虽然高并发顺序读（NVMe 达 998 MiB/s）和 QD=32 随机写（无全局脏锁）大幅提升，但 64K 顺序写带宽会因失去写回聚批而暴跌 **80%–92%**（11–14 MiB/s vs 55–74 MiB/s）。因此正式实现 `REQ-BAK-041` 时推荐保留写回缓存并增加迁移切流清缓存接口（见设计稿 §3.3）。
