@@ -1,6 +1,6 @@
 # 系统健壮性测试用例：断电、断网、存储异常后的自愈与影响范围
 
-版本 v0.1（2026-12-16）。自动化实现：`xvirt-autotest/autotest/cases/stage_96_robustness.py`（Stage 96，`robustness`），主机侧采样脚本 `xvirt-autotest/tools/rob_dstate_sampler.py`。
+版本 v0.2（2026-12-17）。自动化实现：`xvirt-autotest/autotest/cases/stage_96_robustness.py`（Stage 96，`robustness`），主机侧采样脚本 `xvirt-autotest/tools/rob_dstate_sampler.py`。
 
 ## 1. 目的与范围
 
@@ -153,8 +153,8 @@
 | TC-ROB-S03 | 故障节点一块 Petrel 数据盘下线 300s 后恢复 | 降级期间业务不中断，无平台服务 D 状态，下线期间出现“Petrel OSD 离线”或“Petrel 集群异常/错误”告警。上线后 OSD 自动回归，Petrel 回到健康 | 上线后 ≤300s | P0 | A，破坏性 | `robustness.storage_osd_disk_offline` |
 | TC-ROB-S04 | 故障节点一个 Petrel OSD 进程被强杀 | 自动拉起，Petrel 回到健康；两节点虚拟机不中断 | ≤300s | P0 | A，破坏性 | `robustness.storage_osd_kill` |
 | TC-ROB-S05 | 只阻断节点间 Petrel 数据端口 | 降级读写、恢复后回填；管理面不受影响 | — | P1 | M | — |
-| TC-ROB-S06 | Fulmar 守护进程挂起（SIGSTOP）60s | 访问该池的虚拟机 IO 停顿可见。主机服务不进入 D 状态，其他池上的虚拟机不受影响。恢复后虚拟机继续，不需要重启 | 消失 ≤30s | P0 | M，待补测试实例 | — |
-| TC-ROB-S07 | Fulmar 守护进程被杀 | 服务自动拉起并重新挂载，虚拟机按设计暂停或报错后可恢复，不出现永久 D 状态 | — | P0 | M | — |
+| TC-ROB-S06 | Fulmar 守护进程挂起（SIGSTOP）60s | 访问该池的虚拟机 IO 停顿可见。主机服务不进入 D 状态，其他池上的虚拟机不受影响。恢复后虚拟机继续，不需要重启 | 消失 ≤30s | P0 | A | `robustness.storage_fulmar_sigstop` |
+| TC-ROB-S07 | Fulmar 守护进程被杀 | 服务自动拉起并重新挂载，虚拟机按设计暂停或报错后可恢复，不出现永久 D 状态 | — | P0 | A，破坏性 | `robustness.storage_fulmar_kill` |
 | TC-ROB-S08 | 主机系统盘写满（`/var/log` 所在分区） | 主机服务不崩溃、不进入 D 状态，告警出现；清理后自愈 | — | P1 | M | — |
 | TC-ROB-S09 | 存储池写满 | 见 DFX-020 | — | — | 引用 | Stage 93 |
 | TC-ROB-S10 | 共享存储全部路径丢失 / 永久设备丢失 | 见 DFX-010 | — | — | 引用 | — |
@@ -180,7 +180,7 @@
 | `net_down_s` / `net_long_down_s` / `partition_s` / `netem_s` | 60 / 600 / 120 / 180 | 故障时长 |
 | `netem` | `delay 200ms 50ms loss 30%` | 丢包时延参数 |
 | `flap_count` / `flap_interval_s` | 6 / 5 | 抖动 |
-| `storage_hang_s` / `osd_disk_offline_s` / `bmc_off_s` | 90 / 300 / 300 | 故障时长。`osd_disk_offline_s` 要长于 OSD 离线告警的 120s 持续时间加上报与评估延迟，并短于 Petrel 的 600s 踢出时限 |
+| `storage_hang_s` / `fulmar_hang_s` / `osd_disk_offline_s` / `bmc_off_s` | 90 / 60 / 300 / 300 | 故障时长。`osd_disk_offline_s` 要长于 OSD 离线告警的 120s 持续时间加上报与评估延迟，并短于 Petrel 的 600s 踢出时限 |
 | `state_drops_max` | 1 | 丢包期间故障主机掉线次数上限（N04） |
 | `allow_center_node_faults` | false | 是否允许对管理中心所在节点注入故障 |
 | `host_units` | 4 个主机服务 | 自愈时检查的服务 |
@@ -191,9 +191,9 @@
 - **建议顺序**：
   1. 预检
   2. D 状态基线
-  3. S02 → S01
+  3. S02 → S01 → S06
   4. N05 → N04 → N01 → N03
-  5. S04 → S03
+  5. S04 → S03 → S07
   6. P01，有 BMC 再做 P03
   7. N07、P02
 
@@ -207,4 +207,4 @@
 3. **管理中心位置**：管理中心虚拟机在 node2 上，所以默认故障打在 node1。管理中心所在节点的两条用例会中断整个测试环境，默认不跑。
 4. **告警判定**：自愈里程碑里的“告警清除”按活动告警中提到该主机的条数回到基线计算。若平台把“曾经失联”设计成需要人工确认的告警，这一项会一直不达成，需要先确认告警策略再定判定。
 5. **业务停顿只作参考**：金丝雀客户机只记每秒序号，没有时钟，结束时给出的“停顿估计”含开机和 `sync` 开销。精确的 IO 停顿以健康节点虚拟机线程的 D 状态时长为准。
-6. **S06 / S07 未自动化**：Fulmar 守护挂起与被杀需要独立的测试实例，避免挂起生产池；待补。
+6. **S06 / S07 测试池隔离**：S06 与 S07 自动创建并销毁独立的测试用集群 Fulmar 存储池（承载于 Petrel 共享卷之上），不触碰管理中心所在存储池与现有业务池。
