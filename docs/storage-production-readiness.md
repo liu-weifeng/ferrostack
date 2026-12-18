@@ -1,17 +1,17 @@
 # fulmar 与 petrel 生产化：差距与提升计划
 
-版本 v0.4（2026-12-17）。依据：fulmar `e70199c`、petrel `f6178a8`、ferrovirt `e189a45`、lictor `e5ac09f`、legatus `7728aa7`、xvirt-autotest `702df9b`、cdp `23b5542` 的代码、Cairn 缺陷记录、流水线日志和双物理机实机验证记录。v0.2 对齐 DFX 合入后的提交，补入 1.0 备份存储池门禁冲突、块层网关（`petrel-ublk`）缺口、默认副本与写入下限风险、Fulmar `ro_compat` 挂载门禁及 FUSE 路径问题。v0.3 按已有决定改正 1.0 范围，单列 P-14，更正 F-4 与 F-11 的事实。v0.4 完成第一步全部 P0 项与协议 v2 握手头改造（P-1 到 P-4、P-13、P-14、F-1、F-3、F-11、V-1），通过全部组件 Cairn CI 与 deb 打包，并在双物理机完成硬重启（TC-ROB-P01）、Fulmar 守护挂起/强杀（TC-ROB-S06/S07）、内核 `dm-log-writes` 刷盘点崩溃回放、Petrel 块模式在线快照与网关强杀无感恢复及 v1/v2 OSD 混跑升级实测。
+版本 v0.5（2026-12-18）。依据：fulmar `dfbd6d1`、petrel `eec557f`、ferrovirt `091a44c`、lictor `d0f61bf`、legatus `e8bc9eb`、qemu `d2cb285`、xvirt-autotest `f184e0c`、cdp `b3690fb` 的代码、Cairn 缺陷记录、流水线日志和双物理机实机验证记录。v0.2 对齐 DFX 合入后的提交，补入 1.0 备份存储池门禁冲突、块层网关（`petrel-ublk`）缺口、默认副本与写入下限风险、Fulmar `ro_compat` 挂载门禁及 FUSE 路径问题。v0.3 按已有决定改正 1.0 范围，单列 P-14，更正 F-4 与 F-11 的事实。v0.4 完成第一步全部 P0 项与协议 v2 握手头改造（P-1 到 P-4、P-13、P-14、F-1、F-3、F-11、V-1）及单轮实机校验。v0.5 在双物理机完成全量 4 批次实机验证与高轮次浸泡门禁（存储基础/专项 `37/37`、在线迁移/共享备份池/CDP/块模式热迁移与租约隔离 `27/27`、Stage 93/96 故障自愈全集 `22/22`、高轮次浸泡 `F-11` 50 轮 + `P-1` 200+200 轮 + `F-1` 50+50 轮 `3/3` 全绿），实机暴露的 10 个缺陷全部在 Cairn 提单、修复、CI 打包重部署并回归闭环。
 
-文中的高轮次浸泡与性能验收数值（次数、毫秒、倍数）仍为**提议值**，待 V-4 基线与浸泡轮次实测校准。
+文中的性能基线验收数值（IOPS、倍数）仍为**提议值**，待 V-4 基线实测校准；P-1、F-1、F-11 的高轮次浸泡门禁已完成双物理机实测达标。
 
 ## 1. 结论
 
-P0 设计缺口（网关写回缓存崩溃丢写、卷独占代次锁、OSD 在途内存上限、数据帧校验和与协议 v2 握手、超时重发迟到旧写防护、3+ 节点默认副本策略、Fulmar `ro_compat` 挂载门禁与集群区 `fsck`）均已落地并通过流水线及双物理机功能/故障验证；但两者仍需补齐高轮次浸泡、大规模与真实整机掉电证据后才能承载不可丢的生产数据。
+全部 P0 设计项以及现有双物理机范围内的功能回归、跨子系统迁移/备份/CDP 联跑、Stage 96 故障注入自愈与高轮次浸泡门禁（`P-1` 直通/块层各 200 次强杀零丢写、`P-2` 块模式带 CDP 热迁移与旧代次租约隔离、`F-1` 集群池 50 次挂起 + 50 次强杀零丢写、`F-11` 集群池 50 次建删零残留）均已全部跑通达标；两者进入正式生产级前仍需补齐 `F-2`（1000 轮随机故障注入）、`P-5`（写回缓存刷盘限速）、`V-4`（性能基线）以及依赖外部硬件的真实整机掉电（`V-2`）和 3+ 节点长稳/满盘重建（`V-3`、`V-5`、`P-13` 三节点真机）。
 
 | | fulmar 本地 | fulmar 集群 | petrel |
 |---|---|---|---|
-| 现在能用到哪 | 有备份的试点 | 小规模受控试用（待 F-2 长循环） | 受控试用（待高轮次浸泡与 3 节点真机验收） |
-| 离生产级 | 较近（差 V-2 真实掉电） | 中等（差 F-2、V-2、V-3） | 中等（P0 代码已齐，差 P-5、V-2、V-3、V-5 及 3 节点真机） |
+| 现在能用到哪 | 有备份的试点（P0 与浸泡门禁已全过） | 小规模受控试用（F-1/F-3/F-11 浸泡已过，待 F-2 1000 轮） | 受控试用（P-1..P-4/P-14 浸泡与热迁移联跑已过，待 3 节点真机验收） |
+| 离生产级 | 较近（差 V-2 真实掉电） | 中等（差 F-2、V-2、V-3） | 中等（P0 与双机浸泡已齐，差 P-5、V-2、V-3、V-5 及 3 节点真机） |
 
 **1.0 范围以已有决定为准**：
 
@@ -24,15 +24,18 @@ P0 设计缺口（网关写回缓存崩溃丢写、卷独占代次锁、OSD 在�
 ## 2. 已经具备的
 
 - **自动测试与组件流水线全绿**：
-  - `fulmar` `e70199c`：`PIPE-FS-FULMAR-CI` #15（`JOB-01MA2PKQ50XENS39VKP0HYEANV`）通过，新增 `ro_compat` 读写拒绝/只读零写校验、集群区与 `PRIVATE` extent `fsck` 校验及 `LogWritesBackend` Flush/FUA 崩溃回放测试。
-  - `petrel` `f6178a8`：`PIPE-FS-PETREL-CI` #26（`JOB-01MA2QAW5GPGX11QWP39H9AHZR`）通过（含全部单测与 T-1 故障注入套件），覆盖 `/dev/shm/petrel/<vol>.wb` 写回缓存恢复、`<vol>.lease` 独占代次锁、连接/全局在途字节背压、v2 协议握手与帧 `xxh64` 翻转位重试、写序号防迟到旧写及 3 节点模拟集群单盘下线零丢写。
-  - 控制面与宿主侧：`ferrovirt` `e189a45`（`JOB-01MA2PSZX4WQF3RB12TVY8SGKM`）、`legatus` `7728aa7`（`JOB-01MA2QJ70NJMW2CCA2SWS6TG40`）、`lictor` `e5ac09f`（`JOB-01MA2WGPDSZ6HXDDHAFJE6B8G4`）及全套 deb 打包 `PIPE-FS-DEB-XVIRT` #174（`JOB-01MA2WGP2895NHGMKZXXNBYECA`）全部通过。
-- **petrel 数据与控制面安全**：2026-11-27 审计出的问题与本次 6 项 P0 设计缺口均已落地，包括主身份与 epoch 检查、删除进 PG 日志、落盘逐块校验和、副本超时、双向认证、新主追平后才接受写、3+ 节点多实例 Mon Raft（DP-P19 至 DP-P24）、`/dev/shm` 崩溃安全写回缓存与 `ublk` 用户态原位恢复、OSD PG 层持久化的卷代次锁（`_vfence`）与对象写序号水位（`_wfence`）、连接/整机在途字节信号量、向后兼容的 `MUX_PROTO_V2` 能力协商与帧 `xxh64` 校验和，以及 `lictor` 1 秒周期的 `petrel-ublk` 网关巡检重拉起。
-- **双物理机故障与专项实机验证**（Stage 96 / Stage 97）：
-  - **硬重启 `TC-ROB-P01` 复测通过**（`run 20261217-211230-54f4`，2✓ 0✗）：故障发现 `37.0s`，全部自愈 `53.9s`（SSH 可达后仅 `7.7s`，10/10 OSD `HEALTH_OK`），健康节点平台服务与 `fulmar-hb` 心跳线程 D 状态峰值降至 `1.0s`（前次复测 `2.0s`，均满足 `<= 5s` 要求，消除了 v0.3 的 15 秒 D 状态超标），在途建虚机任务正常收敛，金丝雀客户机零重启且数据校验一致。
-  - **Fulmar 守护故障 `TC-ROB-S06` / `S07` 实机通过**：独立测试集群池 `SIGSTOP` 60s（`run 20261217-205428-78e1`）与 `<30s` 无感重连 + `SIGKILL` 自动拉起并重挂 FUSE `6.47s`（`run 20261217-204321-ee02`）均零重启、客户机数据一致、平台服务 D 状态 `<= 2.0s`。
-  - **内核 `dm-log-writes` 崩溃回放实机通过**：在 `xvirt-node1` 使用真实内核 `dm-log-writes` 记录 231 条块写并回放校验全部 69 个 `REQ_PREFLUSH`/`REQ_FUA` 及未刷盘撕裂状态，全部可挂载且增强后的 `fulmar-fsck` 零报错；Stage 97 集群区坏心跳槽检测与 `ro_compat` 回归通过（`run 20261217-202256-6000`）。
-  - **Petrel 块模式与 v1/v2 混跑升级实机通过**：Stage 97（`run 20261217-210041-cc72`）验证 `q35` 块模式虚机启动、`UBLK_ATTR_VOLATILE_CACHE`、`209.5ms` 在线免暂停快照、`kill -9 petrel-ublk` 后 `lictord` 通过 `--recover-dev` 原位恢复同一 `/dev/ublkbN` 且客户机零重启；双节点逐台升级 OSD 验证 v1（`1c1a5a3`）与 v2（`f6178a8`）混跑 16 秒内收敛至 `10/10 OSD HEALTH_OK`。
+  - `fulmar` `dfbd6d1`：`PIPE-FS-FULMAR-CI` #29（`JOB-01MA4EKH0TWRB1Y15R11GWWC31`）全 8 阶段通过，覆盖 `ro_compat` 挂载门禁、集群区与 `PRIVATE` extent `fsck`、`LogWritesBackend` 刷盘点崩溃回放、跨 AG 多检查点与丢失 TCP ACK 下的 `RefDelta` 幂等恢复（`AgHeader` 128 槽去重环 + 2-record `Checkpoint` 门控）、以及 `fulmard` 共享内存环非 FUA 分配写应答前 journal 持久化与 `SIGKILL` 零丢写 C ABI 回归。
+  - `petrel` `eec557f`：`PIPE-FS-PETREL-CI` #32（`JOB-01MA3SFSKBNFJTEGP0576KTVTQ`）通过（含全部单测与 T-1 故障注入套件），覆盖 `/dev/shm/petrel/<vol>.wb` 写回缓存恢复、`<vol>.lease` 独占代次锁（含 `petrel-snapdiff apply-stream` 与离线拷贝代次接管）、连接/全局在途字节背压、高丢包下 `mux` 握手超时重试与 Mon 连续心跳防抖、`MUX_PROTO_V2` 帧 `xxh64` 校验和、写序号防迟到旧写及 3 节点模拟集群单盘下线零丢写。
+  - 控制面、宿主侧与 QEMU：`ferrovirt` `091a44c`（`JOB-01MA3WT079Z7PYS2DC9MQ7EX0E`）、`legatus` `e8bc9eb`（`JOB-01MA3WVM7NCEMBAAE9SV81MX1V`）、`lictor` `d0f61bf`（`JOB-01MA46GB7ZW3YB31A628YP8SV7`）、`qemu` `d2cb285`（`PIPE-FS-DEB-QEMU` #39 `JOB-01MA4381XJKW26CD1QC1FWW950`）及 deb 打包 `PIPE-FS-DEB-XVIRT` #187（`JOB-01MA4EQARTQJWRK1BV0SSV0J83`）全部通过。
+- **petrel 数据与控制面安全**：2026-11-27 审计出的问题与本次 6 项 P0 设计缺口均已落地并完成双机高轮次实测，包括主身份与 epoch 检查、删除进 PG 日志、落盘逐块校验和、副本超时、双向认证、新主追平后才接受写、3+ 节点多实例 Mon Raft（DP-P19 至 DP-P24）、`/dev/shm` 崩溃安全写回缓存与 `ublk` 用户态原位恢复、OSD PG 层持久化的卷代次锁（`_vfence`）与对象写序号水位（`_wfence`）、连接/整机在途字节信号量、向后兼容的 `MUX_PROTO_V2` 能力协商与帧 `xxh64` 校验和，以及 `lictor` 1 秒周期的 `petrel-ublk` 网关巡检重拉起。
+- **双物理机全量 4 批次实机验证与高轮次浸泡门禁全绿**（2026-12-18，`xvirt-node1` `.118` + `xvirt-node2` `.168` + Center `.50`）：
+  - **Batch 1 — 存储基础、Fulmar、Petrel 局部性/分层与 Stage 97 回归（`37/37` 通过）**：`run 20261218-002357-d242` 全绿，覆盖内核 `dm-log-writes` 69 个崩溃点回放、`ro_compat` 读写拒绝与只读零写、坏心跳槽 `fsck`、Petrel `q35` 块模式免暂停快照与 v1/v2 OSD 混跑升级。
+  - **Batch 2 — 跨主机/跨存储在线迁移、共享备份池、CDP 与块模式租约隔离（`27/27` 通过）**：`run 20261218-003049-cc13`、`run 20261218-021346-c4d7`、`run 20261218-030927-2e38` 全绿，含新增用例 `regression.petrel_block_mode_live_migration_cdp_and_lease_fencing`，验证 Petrel `block` 模式虚机开启 CDP 在线热迁移至对端主机后 CDP 持续写与任意点恢复正常、源端旧 `lease_epoch` 写请求被 OSD `_vfence` 精确拦截。
+  - **Batch 3 — Stage 93 DFX 与 Stage 96 故障自愈全集（`22/22` 通过）**：`run 20261218-064706-834e` 与 `run 20261218-091651-1975` 全绿，覆盖硬断电重启 `TC-ROB-P01`、双机断网分区、30% 丢包 + 200ms 延迟（`hb_dead=16, self_fence_after=13`，零误自隔离）、单盘下线、OSD/Mon/网关/代理强杀等全部 18 项健壮性场景。
+  - **Batch 4 — 生产门禁高轮次双机浸泡（`3/3` 全绿）**：
+    - **`F-11` 集群 Fulmar 池 50 轮建删浸泡**（`robustness.soak_f11_fulmar_cluster_pool_50x`，`run 20261218-065856-d655`）：50 轮基于 Petrel 共享卷的集群 Fulmar 存储池创建 + 双节点 FUSE 挂载读写校验 + 删除，`50/50` 零失败、零 `EBUSY` 超时、零残留挂载（创建 p50 `8.07s` / p95 `8.08s` / max `8.08s`；删除 p50 `6.06s` / p95 `8.07s` / max `8.08s`）。
+    - **`P-1` Petrel 双网关各 200 次强杀浸泡**（`robustness.soak_p1_petrel_gateway_kill_200x`，`run 20261218-082458-9e91`）：持续非 `fsync` `O_DIRECT` 4 KiB 直写下，`petrel-vhost` 连续 `kill -9` 200 次（恢复 p50 `251.0ms` / p95 `351.6ms` / max `452.0ms`，`5261/5261` 已应答块零丢失，`boot_count=1`），`petrel-ublk` 连续 `kill -9` 200 次（原位 `--recover-dev` 恢复 `/dev/ublkb3` p50 `251.3ms` / p95 `301.7ms` / max `351.8ms`，`5307/5307` 已应答块零丢失，`boot_count=1`）。
+    - **`F-1` Fulmar 守护进程 50 次挂起 + 50 次强杀浸泡**（`robustness.soak_f1_fulmar_daemon_faults_50x`，`run 20261218-113246-2c7f`）：独立集群 Fulmar 池承载持续非 FUA `O_DIRECT` 4 KiB 直写虚机并叠加宿主机 FUSE 并发备份探针，连续执行 50 轮 `SIGSTOP`（48 轮 `<30s` 无感重连 p95 `0.29s` + 2 轮 `34s` `>30s` 自隔离与 QEMU 暂停保护恢复 `long_pause_resumed=2`）+ 50 轮 `SIGKILL` 自动拉起与 FUSE 重挂（重挂 p50 `17.55s` / p95 `17.94s` / max `18.23s <= 30s`），FUSE 探针 `0` 非预期错误、`0` 僵尸挂载，虚机零重启（`boot_count=1`），`18953/18953` 已应答 4 KiB 块 100% 零丢失，无关平台服务 D 态峰值 `2.0s`，`hung_task=0`。
 
 ### 2.1 petrel 流水线的偶发失败（已修，2026-12-17）
 
@@ -53,18 +56,33 @@ petrel `ee1a073` 的流水线曾失败在断网恢复用例：持续写入时，
 - **修复与验证**（petrel `ad51fdf` → `f6178a8`）：改为与主的当前版本比较；副本追到它没跟上的那个版本后才放行本地读；期间有新写入不再算降级，深扫不比对期间写过的对象。补了持续写入期间恢复的用例，`PIPE-FS-PETREL-CI` #26（`JOB-01MA2QAW5GPGX11QWP39H9AHZR`）已全绿通过。
 - **剩余限制**：深扫期间写入太多、日志已被裁剪时无法判断，PG 会保持降级，等下次恢复再查。周期恢复默认关闭（`--recover-interval-secs` 为 0），此时要等集群图变化才会再触发。
 
+### 2.3 双物理机全量实测与高轮次浸泡发现的 10 个缺陷（已全部修复闭环，2026-12-18）
+
+| Cairn 单号 | 触发阶段 | 现象与根因 | 修复提交与实机回归 |
+|---|---|---|---|
+| `OBS-01MA3B4WZSF11E0R7CHE176189` | Batch 2 跨存储迁移/回滚 | `petrel-snapdiff apply-stream` 与离线卷拷贝写入既有租约卷时未获取 `<vol>.lease` 新代次，被 P-2 OSD `_vfence` 拒绝 | `petrel` `eec557f`（写入前获取租约代次）；`run 20261218-021346-c4d7` 通过 |
+| `OBS-01MA3B51M5DT28HWYT1PV11YV9` | Batch 2 块模式开启 CDP | `lictor` CDP 采集未识别 `petrel-disks.json` 中 `attach_mode=block` 的磁盘且缺少免暂停 COW 起点导出 | `lictor` `d0f61bf`（支持 `block` 盘 CDP 采集与在线控制套接字快照导出）；`run 20261218-021346-c4d7` 通过 |
+| `OBS-01MA3FKY1M8GSGF36JAY54THF0` | Batch 2 带 CDP 跨主机迁移 | 开启 CDP 的虚机迁移后未切换目的节点缓存池路径且未归档源端收尾代次，报 `cache root does not exist` | `ferrovirt` `091a44c`、`lictor` `d0f61bf`（源端收尾归档 + 目的端缓存池重绑）；`run 20261218-030927-2e38` 通过 |
+| `OBS-01MA3Q8Y3B8KFGW8F6BQNGF57C` | Batch 3 崩溃撕裂恢复 | 写超级块前断电在非活跃乒乓槽遗留 `gen > checkpoint_seq` 的孤儿 AG 头，后续 `checkpoint_seq` 追平后被 `read_ag_header` 误复活 | `fulmar` `dfbd6d1`（挂载时 `scrub_future_ag_header_slots` 清理未提交未来槽）；`run 20261218-064706-834e` 通过 |
+| `OBS-01MA3NMZ17T3Z64RR20QQXD4YC` | Batch 3 双机断网/丢包 | SCSI PR 已注销键抢占死锁、冷启动自身过期锁超时、以及 Petrel 后备集群池在高丢包下 3s 误自隔离 | `fulmar` `dfbd6d1`（PR 抢占回退、自身死槽接管、`--caw-socket` 默认 `hb_dead=16 / self_fence_after=13`）；`run 20261218-091651-1975` 通过 |
+| `OBS-01MA3S7KHD4Z6WCNN1HDWD0WVK` | Batch 3 30% 丢包 + 200ms 延迟 | Petrel `mux` 握手超时被误判为不可重试安全错误，且 Mon 单拍心跳恢复导致 OSD 状态抖动 | `petrel` `eec557f`（握手超时归类瞬态可重试，Mon 连续健康心跳防抖）；`run 20261218-064706-834e` 通过 |
+| `OBS-01MA3WJSNKY1MGS0FF7WAAKYMT` | Batch 3 `net_loss_delay` | `ferrovirt` 对账将恢复后的存储池状态写成 `connected` 而非 `available`，且 `legatus`/udev 对 `ublkb` 缓冲读触发 `folio_wait_bit_common` D 态 | `ferrovirt` `091a44c`、`legatus` `e8bc9eb`（统一恢复为 `available`，块设备探测改 `O_DIRECT` + udev 豁免）；`run 20261218-064706-834e` 通过 |
+| `OBS-01MA4219Z4AWBQS8PTETW0KRJ6` | Batch 4 `P-1` 200 次强杀浸泡 | QEMU `chardev/char-socket.c` 异步重连遇 `ENOENT/ECONNREFUSED` 时对未注册实例误调 `yank_unregister_function` 触发 `SIGABRT` 杀掉虚机 | `qemu` `d2cb285`（修正异步重连 `yank` 状态跟踪）；`run 20261218-082458-9e91` 200+200 轮零重启通过 |
+| `OBS-01MA42NVEJ4QYP98FVS76W4627` | Batch 4 `F-1` `>30s` 挂起浸泡 | QEMU `block/fulmar.c` 超 `30s` 重连超时后将 `s->disconnected` 永久锁死，`fulmard` 恢复后虚机磁盘永久 `-EIO` 无法自愈 | `qemu` `d2cb285`（分离 `transient_down` 与永久错误，收到 `cont`/新 IO 自动非阻塞重连）；`run 20261218-113246-2c7f` 通过 |
+| `OBS-01MA462JA46VHT816HSAH9FX2P` | Batch 4 `F-1` 50+50 轮强杀浸泡 | (1) `SIGKILL` 重挂等待自身死槽耗时 `42s > 30s` 且 Fulmar 盘缺 `werror/rerror=stop`；(2) 多检查点与丢失 ACK 下跨 AG `RefDelta` 重放触发 `double free`；(3) `fulmard` 5ms 内存组提交在非 FUA 分配写落 journal 前提前应答环 `CqEntry`，强杀丢已应答块 | `fulmar` `dfbd6d1`、`lictor` `d0f61bf`（250ms 轮询同伴清槽使重挂 p95 降至 `17.94s`；默认 `werror/rerror=stop`；`AgHeader` 128 槽去重环 + 2-record 门控；发布 `CqEntry` 前 `ensure_journal_durable` 落盘 + Disk FUSE `FOPEN_DIRECT_IO` + `read_superblock` 透传 `Error::Fenced`）；`run 20261218-113246-2c7f` 18953/18953 块零丢失通过 |
+
 ## 3. petrel 的欠缺与计划
 
 ### 3.1 P0：不做就不能放生产数据
 
 | 编号 | 欠缺 | 做法与当前进展 | 验收与剩余门禁 | 工作项 |
 |---|---|---|---|---|
-| P-1 | `petrel-vhost` 与块层网关 `petrel-ublk` 默认开启内存写回缓存，网关崩溃会丢已应答的写；且 `lictor` 块层挂接与 `q35` PCIe 槽位分配存在缺陷（`OBS-01MA2K11FSZJC26AJHH429B9FX`） | **已实现并通过双机单轮实测**（petrel `f6178a8`、lictor `e5ac09f`）：未落盘写持久化到 `/dev/shm/petrel/<vol>.wb`（`tmpfs`，带代次与 `xxh64` 校验头）；`petrel-ublk` 开启 `UBLK_F_USER_RECOVERY \| UBLK_F_USER_RECOVERY_REISSUE`（`--recover-dev`）、`UBLK_ATTR_VOLATILE_CACHE` 与 `--control-socket` 在线免暂停快照；`lictor` 1s 巡检自动重拉起网关并保留 `q35` 块盘 PCIe 地址。`OBS-01MA2K11FSZJC26AJHH429B9FX` 已解决（`run 20261217-210041-cc72`） | CI 与双机块模式强杀恢复已通过；待跑直通与块层持续写各强杀 200 次浸泡 | WI-01MA27K1NHEB62KWYMZBGNYBGE（`pending_verification`） |
-| P-2 | 卷没有独占锁，两台主机可同时写，OSD 只认对象不认卷会话 | **已实现并通过 CI**（petrel `f6178a8`、lictor `e5ac09f`）：`<vol>.lease` 原子 `CompareAndWrite` 登记持有者与递增代号，OSD PG 层持久化 `_vfence_<vol>` 拒绝旧代号迟到刷盘；热迁移通过 `--defer-lease` 显式交接，共享 Fulmar 集群池底层卷走 `--no-cache` 多写者豁免 | 单测与双机共享 Fulmar / 块模式回归已通过；待与在线迁移/HA 故障联跑验收 | WI-01MA27KARZ0TS40V71YKK5D0Q9（`pending_verification`） |
-| P-3 | OSD 服务端每个请求起一个任务，在途没有上限（`mux.rs` 的 `serve_conn`），单帧最大 64 MiB | **已实现并通过 CI**（petrel `f6178a8`）：`serve_conn` 按连接（128 MiB）和整 OSD（512 MiB）限制在途字节信号量，超限时停止读套接字形成 TCP 背压 | 并发压满背压单测已通过（`JOB-01MA2QAW5GPGX11QWP39H9AHZR`） | WI-01MA27JG5488YDWP0TWMBHS0NT（`pending_verification`） |
-| P-4 | 数据面网络帧没有校验和 | **已实现并通过双机混跑实测**（petrel `f6178a8`）：落地向后兼容的 `MUX_PROTO_V2` 握手与能力位（`MUX_CAP_FRAME_CRC`、`MUX_CAP_WRITE_FENCING`，与 P-6 共用协议头），每帧附加 `xxh64` 校验尾，翻转位即断连重试 | 翻转位注入单测与双机 v1/v2 OSD 混跑升级均已通过 | WI-01MA27KJY1T422MB5GEJCHH3MQ（`pending_verification`） |
-| P-13 | 建池原本默认 `size=2, min_size=1`，副本写失败时只写 1 份就应答，单盘再坏即丢已确认写 | **已实现并通过模拟 3 节点 CI + 双机告警实测**（ferrovirt `e189a45`、legatus `7728aa7`、petrel `f6178a8`）：统一为 `>=3` 节点默认 `size=3, min_size=2`、2 节点 `size=2, min_size=1`、单节点 `size=1, min_size=1`；低于 `3/2` 的池在 API 返回 `redundancy_warnings` | 模拟 3 节点单盘下线零丢写单测与双机告警回归（`run 20261217-210041-cc72`）已通过；待补第 3 台物理节点做真机单盘下线验收 | WI-01MA2K06X9Z7DHEC51A92VW5QA（`pending_verification`） |
-| P-14 | 客户端超时换连接重发后，OSD 端未取消的旧写可能盖回新数据 | **已实现并通过 CI**（petrel `f6178a8`）：写请求携带 `client_session_id` 与单调 `client_write_seq`，OSD PG 层持久化对象级 `_wfence` 水位并拒绝旧序号 | 注入延迟超时重发复现与防旧写盖回单测已通过（`JOB-01MA2QAW5GPGX11QWP39H9AHZR`） | WI-01MA2K0EQSMFND7SQHKAV58KMT（`pending_verification`） |
+| P-1 | `petrel-vhost` 与块层网关 `petrel-ublk` 默认开启内存写回缓存，网关崩溃会丢已应答的写；且 `lictor` 块层挂接、QEMU socket 重连 `yank` 存在缺陷（`OBS-01MA2K11FSZJC26AJHH429B9FX`、`OBS-01MA4219Z4AWBQS8PTETW0KRJ6`） | **已实现并通过双机各 200 次强杀浸泡**（petrel `eec557f`、lictor `d0f61bf`、qemu `d2cb285`）：未落盘写持久化到 `/dev/shm/petrel/<vol>.wb`（带代次与 `xxh64` 校验头）；`petrel-ublk` 开启 `UBLK_F_USER_RECOVERY \| UBLK_F_USER_RECOVERY_REISSUE`（`--recover-dev`）、`UBLK_ATTR_VOLATILE_CACHE` 与 `--control-socket` 在线免暂停快照；`lictor` 1s 巡检自动重拉起网关 | **已全部达成**（`run 20261218-082458-9e91`）：持续非 `fsync` 4K 直写下 `petrel-vhost` 强杀 200 次（恢复 p95 `351.6ms`，`5261/5261` 块零丢）+ `petrel-ublk` 强杀 200 次（原位恢复 p95 `301.7ms`，`5307/5307` 块零丢），客户机均零重启 | WI-01MA27K1NHEB62KWYMZBGNYBGE（`pending_verification`） |
+| P-2 | 卷没有独占锁，两台主机可同时写，OSD 只认对象不认卷会话 | **已实现并通过双机热迁移+CDP+租约隔离联跑**（petrel `eec557f`、lictor `d0f61bf`、ferrovirt `091a44c`）：`<vol>.lease` 原子 `CompareAndWrite` 登记持有者与递增代号，OSD PG 层持久化 `_vfence_<vol>` 拒绝旧代号迟到刷盘；热迁移通过 `--defer-lease` 显式交接并自动切换目的节点 CDP 缓存池；`petrel-snapdiff apply-stream` 与离线拷贝统一接入租约代次 | **已全部达成**（`run 20261218-021346-c4d7`、`030927-2e38`）：Stage 92/89/83 跨池迁移与 `regression.petrel_block_mode_live_migration_cdp_and_lease_fencing` 全绿，旧代次写被 OSD 精确拒绝 | WI-01MA27KARZ0TS40V71YKK5D0Q9（`pending_verification`） |
+| P-3 | OSD 服务端每个请求起一个任务，在途没有上限（`mux.rs` 的 `serve_conn`），单帧最大 64 MiB | **已实现并通过 CI**（petrel `eec557f`）：`serve_conn` 按连接（128 MiB）和整 OSD（512 MiB）限制在途字节信号量，超限时停止读套接字形成 TCP 背压 | **已达成**：并发压满背压单测通过（`JOB-01MA3SFSKBNFJTEGP0576KTVTQ`） | WI-01MA27JG5488YDWP0TWMBHS0NT（`pending_verification`） |
+| P-4 | 数据面网络帧没有校验和 | **已实现并通过双机混跑实测**（petrel `eec557f`）：落地向后兼容的 `MUX_PROTO_V2` 握手与能力位（`MUX_CAP_FRAME_CRC`、`MUX_CAP_WRITE_FENCING`，与 P-6 共用协议头），每帧附加 `xxh64` 校验尾，翻转位即断连重试 | **已达成**：翻转位注入单测与双机 v1/v2 OSD 混跑升级（`run 20261218-002357-d242`）均通过 | WI-01MA27KJY1T422MB5GEJCHH3MQ（`pending_verification`） |
+| P-13 | 建池原本默认 `size=2, min_size=1`，副本写失败时只写 1 份就应答，单盘再坏即丢已确认写 | **已实现并通过模拟 3 节点 CI + 双机告警实测**（ferrovirt `091a44c`、legatus `e8bc9eb`、petrel `eec557f`）：统一为 `>=3` 节点默认 `size=3, min_size=2`、2 节点 `size=2, min_size=1`、单节点 `size=1, min_size=1`；低于 `3/2` 的池在 API 返回 `redundancy_warnings` | 模拟 3 节点单盘下线零丢写单测与双机告警回归（`run 20261218-002357-d242`）已通过；待补第 3 台物理节点做真机单盘下线验收 | WI-01MA2K06X9Z7DHEC51A92VW5QA（`pending_verification`） |
+| P-14 | 客户端超时换连接重发后，OSD 端未取消的旧写可能盖回新数据 | **已实现并通过 CI**（petrel `eec557f`）：写请求携带 `client_session_id` 与单调 `client_write_seq`，OSD PG 层持久化对象级 `_wfence` 水位并拒绝旧序号 | **已达成**：注入延迟超时重发复现与防旧写盖回单测通过（`JOB-01MA3SFSKBNFJTEGP0576KTVTQ`） | WI-01MA2K0EQSMFND7SQHKAV58KMT（`pending_verification`） |
 
 ### 3.2 P1：能长期运行
 
@@ -90,10 +108,10 @@ petrel `ee1a073` 的流水线曾失败在断网恢复用例：持续写入时，
 
 | 编号 | 欠缺 | 做法与当前进展 | 验收与剩余门禁 | 工作项 |
 |---|---|---|---|---|
-| F-1 | 守护进程挂起、被杀原先无真机自动化，且宿主机备份与 CDP 走 `/datastore/<段>` FUSE 挂载点 | **已完成自动化并通过双机实测**（xvirt-autotest `702df9b`）：自动创建独立测试集群 Fulmar 存储池执行 `TC-ROB-S06`（`SIGSTOP` 60s，`run 20261217-205428-78e1`）与 `TC-ROB-S07`（`<30s` 无感重连 + `SIGKILL` 自动重启并 `6.47s` 重挂 FUSE，`run 20261217-204321-ee02`），客户机零重启、数据一致、无僵尸挂载 | 双机单轮已全过；待跑各 50 次循环浸泡及在途备份/CDP 并发打断压测 | WI-01MA27NMWFNXH8VQ7VX07AEJPM（`pending_verification`） |
-| F-2 | 集群模式刚修完多个严重缺陷（12-10 到 12-17：元数据重复释放、健康节点误自杀、崩溃节点无法重新加入、PR 抢占键校验）；另在 F-3 崩溃回放中观察到：若集群池**全部节点同时掉电**且掉电瞬间某节点正持有 `ClusterConfig` 或自身 `NodeSlot` 盘上锁（无存活对端执行心跳超时清理），冷启动 `ClusterCoordinator::join()` 会在启动心跳观察器前报 `Error::Busy` | 随机注入断网、断心跳、杀进程、暂停进程，每轮跑 fsck；并一并补齐整集群全掉电冷启动时的自身过期锁自清理/超时接管 | 连续 1000 轮无元数据错误、无双写、无误自杀，整集群冷启动可自愈挂载 | WI-01MA27NWR6FTCM96WJBGXG00N8 |
-| F-3 | 原先无块层掉电测试，且 `fulmar-fsck` 不检查集群区（成员、心跳、锁记录） | **已完成并通过 CI + 内核实测**（fulmar `e70199c`）：`fulmar-fsck` 补齐集群区（`MemberEntry`/`HeartbeatSlot`/`LockRecord`）与 `PRIVATE` extent（`refcount==1`）校验；CI 新增 `LogWritesBackend` Flush/FUA 回放；`xvirt-node1` 实机用内核 `dm-log-writes` 回放 231 条写记录、校验全部 69 个崩溃状态，Stage 97 坏心跳槽检测回归通过（`run 20261217-202256-6000`） | 已达成：全部 69 个刷盘与撕裂崩溃状态均可挂载且增强后的 fsck 干净 | WI-01MA27P4PJNWH7Q9ET276TJ7J5（`pending_verification`） |
-| F-11 | `Fulmar::mount` 原先只检查 `incompat`，未检查 `ro_compat` | **已完成并通过 CI + 双机实测**（fulmar `e70199c`）：读写挂载遇到未知 `ro_compat` 位拒绝、只读挂载严格零写放行（已知位含 `RO_COMPAT_REFCOUNT`）。Stage 97 实机验证未知位读写拒、只读盘镜像 SHA-256 零字节变化，且本轮双机验证期间集群池重复建删 13+ 次均在 `5.9~7.7s` 完成、零 `EBUSY` 超时（`run 20261217-202256-6000`） | 功能与多轮实机回归已通过；待补满 50 次建删集群池循环记录 | WI-01MA2K0P9D6ZTS441C3Y4RFAB4（`pending_verification`） |
+| F-1 | 守护进程挂起、被杀原先无真机高轮次自动化，且宿主机备份与 CDP 走 `/datastore/<段>` FUSE 挂载点；高轮次浸泡暴露 `>30s` QEMU 重连锁死、集群池 `SIGKILL` 重挂慢、跨 AG `RefDelta` 重复释放及非 FUA 环写入未先落 journal 四个实机缺陷（见 §2.3） | **已全部修复并通过双机 50+50 轮并发浸泡**（fulmar `dfbd6d1`、lictor `d0f61bf`、qemu `d2cb285`、xvirt-autotest `f184e0c`）：`block/fulmar.c` 引入 `transient_down` 超 30s 自愈重连；`lictor` 为 Fulmar 盘注入 `werror/rerror=stop`；`fulmard` 快速轮询同伴清槽重挂、持久化 `AgHeader` 128 槽跨 AG 去重环并在发布环 `CqEntry` 前经 `ensure_journal_durable` 落盘元数据记录、对 Disk/Pinned 只读 FUSE 启用 `FOPEN_DIRECT_IO` | **已全部达成**（`run 20261218-113246-2c7f`）：50 轮 `SIGSTOP`（含 2 轮 `34s` 超窗自隔离暂停恢复）+ 50 轮 `SIGKILL`（重挂 p50 `17.55s` / p95 `17.94s` / max `18.23s`）+ 并发 FUSE 探针 `0` 非预期错误、`0` 僵尸挂载，客户机 `boot_count=1`、`18953/18953` 已应答 4K 块零丢失 | WI-01MA27NMWFNXH8VQ7VX07AEJPM（`pending_verification`） |
+| F-2 | 集群模式连续修复多项跨节点并发与崩溃恢复缺陷（12-10 到 12-18：元数据重复释放、健康节点误自杀、崩溃节点重入、PR 已注销键抢占、自身过期死槽接管、跨 AG `RefDelta` 幂等去重环） | 随机注入断网、断心跳、杀进程、暂停进程、整集群同时掉电冷启动，每轮跑 `fulmar-fsck` | 连续 1000 轮无元数据错误、无双写、无误自杀，整集群冷启动可自愈挂载 | WI-01MA27NWR6FTCM96WJBGXG00N8 |
+| F-3 | 原先无块层掉电测试，且 `fulmar-fsck` 不检查集群区（成员、心跳、锁记录）及未提交孤儿乒乓 AG 头 | **已完成并通过 CI + 内核实测**（fulmar `dfbd6d1`）：`fulmar-fsck` 补齐集群区与 `PRIVATE` extent（`refcount==1`）校验，挂载补齐 `scrub_future_ag_header_slots` 清理撕裂孤儿 AG 头；CI 新增 `LogWritesBackend` 回放；`xvirt-node1` 实机用内核 `dm-log-writes` 回放 231 条写记录、校验全部 69 个崩溃状态 | **已达成**：全部 69 个刷盘与撕裂崩溃状态均可挂载且增强后的 `fsck` 干净（`run 20261218-002357-d242`、`064706-834e`） | WI-01MA27P4PJNWH7Q9ET276TJ7J5（`pending_verification`） |
+| F-11 | `Fulmar::mount` 原先只检查 `incompat`，未检查 `ro_compat`；且集群池高频建删需验证无 FUSE 卸载残留与 `EBUSY` | **已完成并通过 CI + 双机 50 轮建删浸泡**（fulmar `dfbd6d1`、xvirt-autotest `f184e0c`）：读写挂载遇到未知 `ro_compat` 位拒绝、只读挂载严格零写放行；双机 Stage 97 校验未知位读写拒与只读盘 SHA-256 零字节变化 | **已全部达成**（`run 20261218-065856-d655`）：`robustness.soak_f11_fulmar_cluster_pool_50x` 连续 50 轮集群池创建 + 双节点 FUSE 读写 + 删除 `50/50` 全绿（创建 p95 `8.08s`，删除 p95 `8.07s`，`0` 残留挂载） | WI-01MA2K0P9D6ZTS441C3Y4RFAB4（`pending_verification`） |
 
 ### 4.2 P1
 
@@ -116,7 +134,7 @@ petrel `ee1a073` 的流水线曾失败在断网恢复用例：持续写入时，
 
 | 编号 | 内容 | 前置条件 | 工作项 |
 |---|---|---|---|
-| V-1 | **已完成**：fulmar `e70199c` 流水线全绿（`JOB-01MA2PKQ50XENS39VKP0HYEANV`）；petrel `f6178a8` 流水线全绿（`JOB-01MA2QAW5GPGX11QWP39H9AHZR`，`OBS-01MA2KH08J471Y1JEBV2Y4N5NS` 已解决）；最新全套 deb（`JOB-01MA2WGP2895NHGMKZXXNBYECA`）部署双物理机后复测硬重启 `TC-ROB-P01` 全绿通过（`run 20261217-211230-54f4`）：全部自愈 `53.9s`，健康节点平台与 fulmar 心跳线程 D 状态峰值 `1.0s <= 5s` | 现有双机（已达成） | WI-01MA27R9XCVC8ESRZH9ACD24N6（`pending_verification`） |
+| V-1 | **已完成**：全部组件最新 CI 与 deb 打包通过（`JOB-01MA4EKH0TWRB1Y15R11GWWC31`、`JOB-01MA3SFSKBNFJTEGP0576KTVTQ`、`JOB-01MA4EQARTQJWRK1BV0SSV0J83`、`JOB-01MA4381XJKW26CD1QC1FWW950`）；双物理机 Batch 1~4 共 89 项用例与高轮次浸泡全绿通过（含 `TC-ROB-P01` 硬断电重启、`net_loss_delay`、`F-11` 50×、`P-1` 200×+200×、`F-1` 50×+50×），10 项实机发现缺陷全部闭环 | 现有双机（已达成） | WI-01MA27R9XCVC8ESRZH9ACD24N6（`pending_verification`） |
 | V-2 | 带数据校验的真实断电，至少 100 次。`sysrq` 重启不会让盘的缓存掉电，不能代替 | 带外管理或可控电源，**现在没有** | WI-01MA27RKD3QEMAQ8X6MP28VGV8 |
 | V-3 | 连续 7 天混合负载并穿插故障，之后延长到 30 天。现有的“72 小时”用例只验证判定函数，没有真跑 | 至少三台存储节点，**现有记录只有两台** | WI-01MA27RW92H2MQH0RBDP1N426A |
 | V-4 | 跑存储性能基线，用实测值替换提议值。目前 234 条没有运行记录 | 先用现有双机；校准要企业级 NVMe | WI-01MA27S4KD659R0TGV9JJKSQ16 |
@@ -124,8 +142,8 @@ petrel `ee1a073` 的流水线曾失败在断网恢复用例：持续写入时，
 
 ## 6. 顺序
 
-1. **第一步（代码与双机首轮验证已完成）**：V-1、F-11、F-1、F-3、P-1、P-2、P-3、P-13、P-14 及协议 v2 握手头（P-4，含 P-6 能力协商位与 P-2/P-14 围栏字段）均已合入并通过 CI 与双物理机实测；剩余高轮次浸泡（P-1 200 次、F-1 50 次、F-11 50 次）可在现有双机后台批量跑满。
-2. **第二步（当前推进重点）**：在现有双机继续推进 **P-5**（写回缓存后台分批刷盘与前台限速）、**F-2**（含整集群掉电冷启动过期锁恢复与 1000 轮故障注入 + fsck）及 **V-4** 双机性能基线摸底。
+1. **第一步（已完成）**：V-1、F-11、F-1、F-3、P-1、P-2、P-3、P-4（含 `MUX_PROTO_V2` 协议头）、P-13（代码与双机告警）、P-14 均已合入并通过 Cairn CI、双物理机全量回归及高轮次浸泡门禁（`P-1` 200×+200×、`F-1` 50×+50×、`F-11` 50×、`P-2` 热迁移+CDP+租约隔离）。
+2. **第二步（当前推进重点）**：在现有双机继续推进 **P-5**（写回缓存后台分批刷盘与前台限速）、**F-2**（1000 轮集群随机故障注入 + `fulmar-fsck`）及 **V-4** 双机性能基线摸底与阈值校准。
 3. **第三步（待硬件到位）**：补齐可控电源/BMC 与第 3 台存储节点后执行 V-2、V-3、V-5 及 P-13 三节点真机单盘下线验收。开始前冻结磁盘格式和协议，否则长稳结果作废。
 4. **第四步**：F-4 到 F-7、P-6 滚动升级编排、P-7、P-8，以及规模测试。
 
@@ -133,15 +151,15 @@ petrel `ee1a073` 的流水线曾失败在断网恢复用例：持续写入时，
 
 | 范围 | 条件 |
 |---|---|
-| fulmar 本地，强制备份 | V-1（已过）、F-3（已过）、F-11（差 50 次浸泡）、F-1（差 50 次浸泡）、V-2（缺可控电源）；备份要落在 fulmar 集群池上，见下一行 |
+| fulmar 本地，强制备份 | V-1（已过）、F-3（已过）、F-11（已过，含 50 次浸泡）、F-1（已过，含 50+50 次浸泡）、V-2（缺可控电源）；备份要落在 fulmar 集群池上，见下一行 |
 | fulmar 集群 | 上一行，加 F-2、V-3。底层用 SAN LUN 再加 F-8；用 Petrel 共享卷则要满足下一行全部条件 |
-| petrel | V-1（已过）、P-3（已过）、P-4（已过）、P-14（已过）、P-1（差 200 次浸泡）、P-2（差迁移/HA 联跑）、P-13（差 3 节点真机）、P-5、P-6、V-2、V-3、V-5 |
+| petrel | V-1（已过）、P-1（已过，含 200+200 次浸泡）、P-2（已过，含热迁移+CDP+租约隔离联跑）、P-3（已过）、P-4（已过）、P-14（已过）、P-13（代码已过，差 3 节点真机）、P-5、P-6、V-2、V-3、V-5 |
 
 ## 8. 待决定
 
 | # | 问题 | 建议 |
 |---|---|---|
-| 1 | P-1、P-6、P-7 对应的问题单（SYS-20、SYS-64、OT-K10、SYS-63）在 2026-12-14 定为延后到 1.x，是否提前 | P-1 与 P-4（含 P-6 共用的 `MUX_PROTO_V2` 版本与能力握手头）已提前落地并完成双机验证。若 1.0 把 petrel 标为试用（见第 4 条），P-6 的自动滚动升级编排与 P-7 可维持延后；若 1.0 要正式开放 petrel，§7 列出的各项都必须完成 |
+| 1 | P-1、P-6、P-7 对应的问题单（SYS-20、SYS-64、OT-K10、SYS-63）在 2026-12-14 定为延后到 1.x，是否提前 | P-1 与 P-4（含 P-6 共用的 `MUX_PROTO_V2` 版本与能力握手头）已提前落地并完成双机高轮次浸泡验证。若 1.0 把 petrel 标为试用（见第 4 条），P-6 的自动滚动升级编排与 P-7 可维持延后；若 1.0 要正式开放 petrel，§7 列出的各项都必须完成 |
 | 2 | F-4 是否进 1.0 | F-11 已在 `Fulmar::mount` 补齐 `ro_compat` 读写拒绝校验；**`fulmar-mkfs` 不提前置位**，数据校验和功能放到 1.x |
 | 3 | 第三台存储节点、可控电源和 SAN 阵列 | 没有可控电源做不了 V-2，§7 三行都放不开；没有第三台存储节点做不了 V-3、V-5，也做不了 P-13 的三节点真机单盘下线验收；没有 SAN 阵列做不了 F-8 |
 | 4 | fulmar 集群和 petrel 都在 1.0 范围内，但 §7 的硬件与长稳条件现在满足不了，1.0 怎么发布 | 范围不变，先把 fulmar 集群（含备份池）和 petrel 标为试用发布，条件满足后去掉标记。备份池优先用 SAN LUN，不依赖 petrel。不建议改成本地备份池：违反 `REQ-STO-036`，主机坏了备份也一起丢 |
@@ -149,4 +167,4 @@ petrel `ee1a073` 的流水线曾失败在断网恢复用例：持续写入时，
 ## 9. 文档与工作项欠账
 
 - 两仓的 `README.md` 和 `docs/ARCHITECTURE.md` 的“已知偏离”已过时，不能用来判断进度。例如 fulmar 的 README 仍写“未编译、未测试”。应随各项工作更新。
-- Cairn 上最初建的 26 个 `[存储生产化 *]` 工作项 `component_id` 均挂在顶层 `ferrostack` 下（其中本次完成的 10 个 P0 工作项已推进至 `pending_verification`），尚未按实际归属切分到 `fulmar`、`petrel`、`lictor` 并关联 `REQ-STO-*` / `REQ-DFX-*`。
+- Cairn 上最初建的 26 个 `[存储生产化 *]` 工作项 `component_id` 均挂在顶层 `ferrostack` 下（其中已完成第一步代码的 10 个 P0 工作项均已推进至 `pending_verification` 并附齐双物理机实测与浸泡证据），尚未按实际归属切分到 `fulmar`、`petrel`、`lictor` 并关联 `REQ-STO-*` / `REQ-DFX-*`。
