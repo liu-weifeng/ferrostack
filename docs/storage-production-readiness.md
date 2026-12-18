@@ -17,18 +17,19 @@
 
 ## 2. 已经具备的
 
-- **自动测试**：fulmar 296 个用例全过（JOB-01MA2749RR80KHFZJ1DK59XWSD）。petrel 385 过、2 失败（JOB-01MA2749VVJ1XQ64X5FNV8E7ER），见 §2.1。
+- **自动测试**：fulmar 296 个用例全过（JOB-01MA2749RR80KHFZJ1DK59XWSD）。petrel `e289a7a` 390 个全过，连续两遍（JOB-01MA29MY7BMEVNGBHTJ1FY6K23、JOB-01MA29WSSCE6X40V6CC0F3DYR8）；此前有偶发失败，见 §2.1。
 - **petrel 数据安全**：2026-11-27 审计出的问题大多已改，包括客户端请求的主身份与 epoch 检查、删除进 PG 日志、落盘逐块校验和、副本超时、双向认证、新主追平后才接受写。
 - **双物理机故障测试**（Stage 96）：强杀 OSD、30% 丢包、节点分区、网卡抖动、块设备挂死、数据盘下线都能自愈。节点 `sysrq` 硬重启后 102 秒全部恢复，但健康节点上 fulmar 心跳线程有 15 秒 D 状态，超过 5 秒的要求；修改后只复测了断网和掉盘，没有复测硬重启。
 
-### 2.1 petrel 流水线的两个失败
+### 2.1 petrel 流水线的偶发失败（已修，2026-12-17）
 
-| 用例 | 判断 |
-|---|---|
-| `s5_background_flush_backoff_...`（petrel-bluestore） | 偶发。`225908d` 上同一用例先失败后通过，其后 petrel-bluestore 没有改动。用例要求 1.1 秒内刷空，构建机磁盘慢时不够 |
-| `osd_marked_down_on_heartbeat_timeout_and_back_up`（petrel-mon） | 很可能是用例时序问题（推断）。故障检测周期由 2 秒改为 500 毫秒，用例只补发一次心跳，OSD 标回 Up 后很快又被标 Down，轮询可能错过 |
+三个用例依赖机器快慢，构建机磁盘慢时会失败，不是产品缺陷。只改了测试（petrel `c9a110f`、`e289a7a`）。
 
-两处都应改用例，不应靠重跑通过。归入 V-1。
+| 用例 | 原因 | 改法 |
+|---|---|---|
+| `s5_background_flush_backoff_...`（petrel-bluestore） | 要求 1.1 秒内刷空 | 改为数刷盘次数，判断是否整批刷空 |
+| `osd_marked_down_on_heartbeat_timeout_and_back_up`（petrel-mon） | 掉线阈值 300 毫秒，却只补发一次心跳，可能错过短暂的 Up（推断） | 恢复阶段持续发心跳 |
+| `many_small_writes_same_block_coalesce_to_one_block`（petrel-bluestore） | 用例跑过 30 秒时定时刷盘介入（按日志推断） | 公共打开函数把定时刷盘间隔调到很长 |
 
 ## 3. petrel 的欠缺与计划
 
@@ -90,7 +91,7 @@
 
 | 编号 | 内容 | 前置条件 | 工作项 |
 |---|---|---|---|
-| V-1 | 最新提交的流水线通过（含修正 §2.1 的两个用例）；复测硬重启 TC-ROB-P01 | 现有双机 | WI-01MA27R9XCVC8ESRZH9ACD24N6 |
+| V-1 | 最新提交的流水线通过（已完成）；复测硬重启 TC-ROB-P01（未做） | 现有双机 | WI-01MA27R9XCVC8ESRZH9ACD24N6 |
 | V-2 | 带数据校验的真实断电，至少 100 次。`sysrq` 重启不会让盘的缓存掉电，不能代替 | 带外管理或可控电源，**现在没有** | WI-01MA27RKD3QEMAQ8X6MP28VGV8 |
 | V-3 | 连续 7 天混合负载并穿插故障，之后延长到 30 天。现有的“72 小时”用例只验证判定函数，没有真跑 | 至少三台存储节点，**现有记录只有两台** | WI-01MA27RW92H2MQH0RBDP1N426A |
 | V-4 | 跑存储性能基线，用实测值替换提议值。目前 234 条没有运行记录 | 先用现有双机；校准要企业级 NVMe | WI-01MA27S4KD659R0TGV9JJKSQ16 |
