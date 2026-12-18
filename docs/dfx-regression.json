@@ -1,0 +1,2050 @@
+{
+  "date": "2026-12-14",
+  "scope": "14 个子仓本地提交。仅两条用例使用合成时间序列，未实测产品 RTO。12 月 13 日历史证据与 14 日补充回归分别记录，组件测试互有重叠。",
+  "work_item": "WI-01M9MSC6EZV721MMYG1VT7JFEN",
+  "counts": {
+    "局部改动": 131,
+    "仅计时工具": 7,
+    "仅验证工具": 4,
+    "回放通过": 2
+  },
+  "runs": [
+    {
+      "id": "TRUN-01M9MVDSTZAR1YFRHANM9V4PM3",
+      "environment": "macOS-offline-replay",
+      "results": [
+        {
+          "case_code": "TC-DFX-036-01",
+          "id": "TRES-01M9MVDSV0BXKGS4S5759BTEXK",
+          "status": "passed",
+          "note": "3600 秒回放业务中断并集 60 秒，管理 120 秒；可用率分别 98.3333% 与 96.6667%"
+        },
+        {
+          "case_code": "TC-DFX-036-03",
+          "id": "TRES-01M9MVDSV0BXKGS4S5759BTEXM",
+          "status": "passed",
+          "note": "119900/120000/120100 ms 和 600000 ms 截止未恢复，分别达标/达标/超限/超时，2/4 达标"
+        }
+      ],
+      "evidence": [
+        {
+          "id": "TEV-01M9NCM0TNANF4B2D8HX3HMJ3X",
+          "file_name": "20261212-190511-d243.xml",
+          "sha256": "fdd521733616843cb48ffde4bfb7fb7a6a14d50d9419fc5fee7c1b60de1eabe5"
+        },
+        {
+          "id": "TEV-01M9NCM1AX4DATJ9DY9ZA1R10M",
+          "file_name": "replay.json",
+          "sha256": "622e197b17386aba2ea117649a7b98b5e7a43a8f3b5be1a02be44e099d4e8b8f"
+        }
+      ]
+    },
+    {
+      "id": "TRUN-01M9PA9NN8FTMBW23F3C9F2G59",
+      "environment": "macOS-offline-replay",
+      "results": [
+        {
+          "case_code": "TC-DFX-036-01",
+          "id": "TRES-01M9PA9NN8FTMBW23F3C9F2G5A",
+          "status": "passed",
+          "note": "3600秒回放，业务中断并集60秒，管理中断120秒"
+        },
+        {
+          "case_code": "TC-DFX-036-03",
+          "id": "TRES-01M9PA9NN8FTMBW23F3C9F2G5B",
+          "status": "passed",
+          "note": "119.9/120/120.1秒与600秒仍未恢复，达标2/4，超限和超时各1次"
+        }
+      ],
+      "evidence": [
+        {
+          "id": "TEV-01M9PA9PBE5DVTD3Y281EBJD8R",
+          "file_name": "20261213-084322-82af.xml",
+          "sha256": "6f06a408a830555e4cdef86a0e5879ce0e113152378ffbb46b6ce69c0473f9ff"
+        },
+        {
+          "id": "TEV-01M9PAPRBJ41W5VZNFXYYQ0C7J",
+          "file_name": "replay2.json",
+          "sha256": "d23e380114ce3e3002770a158d4c289883d6c3b6c6e9f0ede80169b066945c01"
+        }
+      ]
+    }
+  ],
+  "repositories": {
+    "concilium": {
+      "head": "ba85deed2ba756d4a52a3ce9a7124e50f4e2a625",
+      "base": "4bf9e48fa65a6163fbe5684e9d1dd706162e371f",
+      "branch": "main",
+      "local_files_sha256": {
+        "conciliumd.conf.example": "42b7d1f2a402617a8a54999bbb7d4f505c2217dd12ec31eb79c92e1fac10d79b",
+        "include/concilium/concilium.h": "28ac1985ddc66d2ac4d2b08028976b8c6386e5e24cf8b89f4c4e0365054fb915",
+        "src/api/apiserver.c": "d5757c4d1737dbac3621e221c4f223cad11bba67b668e288be241d6d7a2225b5",
+        "src/cli/conc.c": "aba0ef807f001bc03b5e67786d1e7a986f03ccb88e8816a0c2506ddd1badc842",
+        "src/core/cfg.c": "a37fd45f5b70082536594c32362d0df77759f4292fda6111855cd870dd4709d4",
+        "src/core/cib.c": "de48499bda5398ba66554b1692d66bdf2ef3a5ef88989e5810549d95edfbb734",
+        "src/core/policy.c": "65bb3e28221323faadb1902e0f3a7f2b27a7c220121a750e4118826736746a2f",
+        "src/daemon/membership.c": "a9a12b0031929c7fc09c9bfd9408c41ca6cb43d8ec22b363d2ab4501185e4357",
+        "src/daemon/monitor.c": "7ba1b41cf619a2e55f42572ce11795265ccbbf5833fa4c0654c852a26e5ecd42",
+        "src/daemon/stonith.c": "7be425df919ea07288fed92ab89ba4cd80dbb6baddb4e7fe99905a01e889d424",
+        "src/daemon/xport_socket.c": "585344f786cf36b1a435485ba0ccbd29736a4736c774420fa836870fa7912a28",
+        "tests/integration_c_test.c": "485f406ae02fd7368fa1c8c9ba432d8d06c068a4213f73e26e28f12e00b01abf",
+        "tests/sm_policy_test.c": "55d47dc9d7b6d85be56740bb6d7fd175d3a01118b3063b5e12f0ae59f6234579",
+        "tests/test_cli_reply.py": "143c865ae28a4996b048f225a55c7452f2d9a1af29615946326d76a5f2cba8f0"
+      }
+    },
+    "ferrovirt": {
+      "head": "9ba36252fd39d9eeefef3e5c8d7188ee7267fca1",
+      "base": "c08dafecc7e9b2c4983e293be84b8f37b021865b",
+      "branch": "main",
+      "local_files_sha256": {
+        "Cargo.lock": "bc028d18003b7fbe2ae125981a2bdc6568396ccbf8222cf5ee4893bcba56e246",
+        "Cargo.toml": "d1e7db0aa2f69f1288d178c3d1f025ce57d1c5451cfb0a8f5cac3fd3373551d5",
+        "ops/center-witness.sql": "84be5370c58417493bb2854f08a4ca7e0f38a67191ff6df3739b0068c362bfb0",
+        "ops/center-writer-enrollment.sql": "48354f2a70a7a0bf996b8ee3a7186c06f9708628ef76fcb99e68fd594706edda",
+        "src/center_backup.rs": "e5a31369b14626af5dc6246cc1edfc04ba4d0c298ed8d73443eec217582666db",
+        "src/center_writer.rs": "ce0931987eab52c65f9b11713e24f3ebea0b6f08a5d78adc5c65c5acc7dabbd5",
+        "src/controller/auth.rs": "68733957a407b7b2accec9bd16f167fa27cc3401dd7e8f1d5f1c7bf49e3310b3",
+        "src/controller/internal.rs": "c09eef0ee93f5d1d494fd8a1e0eae99d0e28650afcfb010fb2ff3f78689bb20e",
+        "src/controller/vcenter/dr.rs": "2181994018817bf6d6785941103d785965de58a46762b784571d775c447a07d6",
+        "src/controller/vcenter/host.rs": "2d8b80d4b227fbf71cd5ae678f38135b5bd88b791f78aca00106813ac5a4ef9d",
+        "src/controller/vcenter/host/internal_ip.rs": "3378b7bcb287a694a4410f0779405699f52db43ff5f5ed09c2eee856591fc31f",
+        "src/controller/vcenter/host/internal_ip/inventory.rs": "1a4be2035870873413f92912a7e9a39a0f604c246b9c2faaa53650e2bf3f17af",
+        "src/controller/vcenter/vm.rs": "578ba36005ca011b55d03fb2f81a179cb18616345e95b947e65b939d13c4f218",
+        "src/main.rs": "4fd9598c2d8fdaf7fe7e88296e94d77fec8a03fde6629ad5dc07af2e40910726",
+        "src/repository.rs": "c05e6c8c6ca788b7e5fdeef7e5196adeef1c8c7d04e161192df6e960ba06c32f",
+        "src/service.rs": "f75e0c3af2984f026e28bf4a62b83c393e08f1ac6ebf662a4a1e5e00aba15d91",
+        "src/service/alert.rs": "39181cd51888bd51f931dd79684901eb1c16b80368739b8a536b0c7dcd5ccb99",
+        "src/service/alert_notify.rs": "99b23b5b04da07c1eaab11ca77767287b1fd726e8005aff123022d839fd5f022",
+        "src/service/alert_rule.rs": "bf5e2f62f4aadba3ee318eac23bb3ad75af2b375ad315f35c2dd3a0878737b43",
+        "src/service/auth.rs": "386dea4826a715087df3906d5bbc2cca9f61d2ac7b89499d50713b4e98dd4143",
+        "src/service/backup_orch.rs": "fe9e48e631e37a33e7d40fe669b2975517d3067bf247f279b57cbdd2869dbfee",
+        "src/service/backup_restore.rs": "60f94517dfcc295eb116a00af1d3b26f8d8d1f1ea4849ef3b92f53fc9ae7b68c",
+        "src/service/cluster_sched.rs": "d415486e4e4801dd7295ec9b70946a18566d5765ae917a447d79e7fb91720f37",
+        "src/service/cluster_view.rs": "0148b9093428dffb91faccf41a8336cc5820d959fd83d6adea0e91e806d0ee98",
+        "src/service/disk_datastore.rs": "f700edd482ce9a8bd0ce56a563937b051cec518ea83a5769d7e5f5dc317cf520",
+        "src/service/dr_realize.rs": "cf7d75e6a7daaf391493b0a140a55b8fda06a0e0f657c044a49844f4709cf234",
+        "src/service/ds_capacity.rs": "2e98323132a62faba7dd78131324ff77ec3d0d09562bb0c5e2e702bd459292fc",
+        "src/service/event.rs": "1e8f13d6dd74fccda2394a538d2f585f147b81b5cf89c54fa6e96604a8e05b03",
+        "src/service/host_maint.rs": "d0f2340edcf288f50845594d81d3aef019ecdb2bfae30b6f645ede34513e3724",
+        "src/service/host_manager.rs": "e6c76b2e2d0a06a9bae310b30070af896d0388a623809c8af81b56563faf7cf6",
+        "src/service/host_sync_vms.rs": "4e066edca695d1cefbb296df88fcc062b766200cd660d8800c2ec1bd4b347931",
+        "src/service/local_cdp.rs": "c7efeec11cbbed7e441d73a25fb9b1f07a31f29a6d8d5d1b194297de231fb61e",
+        "src/service/log_export.rs": "552d44f50191203cc9fac79c05de98f0f1df818c71e2b359705759f89b5cfb04",
+        "src/service/placeholders.rs": "9eb15888560bb8be3ac87d7d31735457fcb48374c91d81fd60e2d073312ee621",
+        "src/service/protection.rs": "7eb24a965fccc48d33381e485235e5e569cb548e8eb00eaaa4371225edee0131",
+        "src/service/protection_sched.rs": "b60e520f464b9ecb710a2e528b1cf89590533589e269055c2f12e39b3fefa7d5",
+        "src/service/schema_fix.rs": "1560b7ffc55fdf2765e38d5b72a1193bd96bbb6d59660cb64f709acd34faf5c6",
+        "src/service/self_check.rs": "20fb130877cbd8e1e978d3fd476802088a1c73a6e8e97a9ade2dbb9128541a18",
+        "src/service/snapshot_migrate.rs": "5968493a54dc2a6aae58fc3fc8da0da90b2e10b5b4c626cd5704de89cfa8bbb7",
+        "src/service/state_reconcile.rs": "dfb80c5d1abb869ce7931240703591e5c3e7fec02179b7da02c2b4db6267c348",
+        "src/service/storage_net.rs": "4f48bef24f8f6b5dccf3b99b3de31c3a2cf3634b2efc788f44627721422f4b1a",
+        "src/service/task_manager.rs": "193784d65ec162a770df6bc525efd76cd8e1bf1789a4e48b44e920b21707e336",
+        "src/service/task_unknown.rs": "51c55195deba0e0308e33bbcf648df4e307c3b0f6ab404562bf9869823343875",
+        "src/service/vm_create.rs": "c5d028b68c6930fb4b933b84070028196754fc3c4f990565dabd707f8fb68674",
+        "src/service/vm_create_request.rs": "81678550a3bc7022edb46c3f689b2351aab9364f3267ef52094a5faa1fa1564b",
+        "src/service/vm_migrate.rs": "5027ea2b71d11f397499a7247b4920477cae43d526a313574f7e6f4a31dce9f2",
+        "src/service/vm_migrate/preflight.rs": "0d6d192d752999e60397b2771e2e6e4e211eb2e7e5330fbcf7ca693384c677b8",
+        "src/service/vm_storage_journal.rs": "dac2883cb63ab6fe12e1193bb02178e2f05be81d7fd4e78b45962dfe7a47c74f",
+        "src/service/write.rs": "7246f0f5442a837e43d9a4c406f6264ba5e33d1d0bbc3366c2c68f08ab306336",
+        "tests/test_dfx_sql.py": "357ac8c24229eb0c7d5a6b36735951e84e18dd284725922f772e14d3d489169e"
+      }
+    },
+    "fulmar": {
+      "head": "16f4c4233533bc715bc45b25024c326efae1da24",
+      "base": "554af5b61f534d571fbea1db871892278e94ac79",
+      "branch": "main",
+      "local_files_sha256": {
+        "bins/fulmard/src/io_thread.rs": "cf4d7f73932bd75a8be07ae04b3d4672e0f6e3477d4c6b223754669e5b407cff",
+        "bins/fulmard/src/main.rs": "b2b0a6a6ea4f879d9c2ce84d58e32af337af51cc2d85ac8e55b4d8209a4a5b61",
+        "bins/fulmard/src/server.rs": "615266fbbc44123ca0ae6e29f4a8a060aea4d207c5dc24a13034a447c47c4155",
+        "crates/fulmar-blockdev/Cargo.toml": "19511365611e16317ae48c990fc61766245f0bf6872ca7e1d385fe7299c2ba5a",
+        "crates/fulmar-blockdev/src/caps.rs": "de9177d6fa99c6360d6c95d694a7c27ec4f8593c0b750d7c35336b6ec6497218",
+        "crates/fulmar-blockdev/src/caw_unix_test.rs": "1bbdffe6c01c77457d58d59ae5fcda91e88e59f2109474fe4bd4ffe354b599e1",
+        "crates/fulmar-blockdev/src/lease_gate.rs": "7bece9b948fe892f8704a5b684c41cd7fc903bbbf8489268c8cdfc4b87b9043e",
+        "crates/fulmar-blockdev/src/lease_gate_test.rs": "95d2a7480da33840e0abe5f8e12c3e029abd67d91ae7105e27881206fd5b0828",
+        "crates/fulmar-blockdev/src/lib.rs": "2dbd0e2053492b556c80739383bb845534c8b61b7e10463c045f8085b1a99c58",
+        "crates/fulmar-blockdev/src/mem.rs": "a26c26e77ba83eaba5c9f5cdf69b0c0b98b3911342a3f606a5ac5f00626ffde5",
+        "crates/fulmar-blockdev/src/pr.rs": "7c85355dcc2ce95e13bf6de78893fc3e9e1d530fa916858b04bc2f33a6a83ba5",
+        "crates/fulmar-blockdev/src/uring.rs": "856e6c82361a9981c1950b6f076cad24126908425ef34729d8be0abc7a85252f",
+        "crates/fulmar-cluster/src/ats.rs": "55bc0368ec1289f7469ef74af1e79736938d691d6bd9f478522b92816e65cfca",
+        "crates/fulmar-cluster/src/config.rs": "7f2989697000e185cc80bf397ea3f0886b7fb80cddcbddb8ef99e576fac70a85",
+        "crates/fulmar-cluster/src/coordinator.rs": "48bb8b184f4b50087386778d1025f206bdb97b51e316c34ba3ecff1b087e7ee2",
+        "crates/fulmar-cluster/src/coordinator_test.rs": "2c9910040771f5853ebd00b752d1ee3025c41de2094d392c18d4af8eea661f7b",
+        "crates/fulmar-cluster/src/fence.rs": "f68b33701420ff487ae9e8f9bca91d420883dd1c82a19fa6f43d9fdae07dd110",
+        "crates/fulmar-cluster/src/heartbeat.rs": "e8e3bb158e702c10387ac0205a9bfd34e73a59bf086bbe832ad8ae41b65f607a",
+        "crates/fulmar-cluster/src/lib.rs": "0d3997f15d8b93f3e4562e0b82ac1de25d0f31c18da6097bba27bb1002959c95",
+        "crates/fulmar-cluster/src/member.rs": "fbc126c9ae08443bb6e33be7142551d52a2a9064e570a81ef58d7d1614a14e8f",
+        "crates/fulmar-core/src/campaign_d_test.rs": "6b60c78aba3e6c5572bf32d6507945e2df48439dc619aefc4f5b7cccbcaea562",
+        "crates/fulmar-core/src/cluster_ops.rs": "6818ee113f0802b8eea1ed30bbca2a36cb442b0172086d2542750c9547105049",
+        "crates/fulmar-core/src/io_path.rs": "e0ee7a9b2755bb4d2864d52aa21568097b32cb5ece54f67ab77a7fc3429716ab",
+        "crates/fulmar-core/src/mount.rs": "85a35de35f5ca6623c0e95ec537e0feb8f98af02287b7606556f94fb523f1b3b",
+        "crates/fulmar-core/src/replay.rs": "d96931e9dba9f3d7f861c30fa40ec2ae9adbf3df6c19ce4201fa84c5a8c78e6c",
+        "crates/fulmar-core/src/tests.rs": "8d81574e8491c01dfca9eb35c61eed59c45611c2d98acee4eaa15197af585877"
+      }
+    },
+    "hyper-agent": {
+      "head": "f17a53b88771589caab970e754290a875502c07c",
+      "base": "08724a0f552684ad7bf90cef6698a7628548aab2",
+      "branch": "main",
+      "local_files_sha256": {
+        "hyper_agent/support/ha_events.py": "5a11107053d616796c8e09ad7c8b38bfbf8e7a6638507bf78d05c97284d0f760",
+        "ra/xvirt-vm/_impl": "fd9401dd88fa1a44dd7333bc060dd37ccfbac2f4addc81e3986d52cb00624372",
+        "ra/xvirt-vm/guest-watchdog": "820660901295d8400b94ea91cba384d52f831ef7399cfb11b454f6b4b0b876df",
+        "setup.cfg": "cb514e10e02eaee52d15acaf636e69258ac89105ae13baf6d4ae7751b24f627e",
+        "tests/test_ha_events.py": "2069fe83c823cb48f737b1fe0fd2428436ce574b70915ea37b888e33b17cbc8a",
+        "tests/test_xvirt_vm_ra.py": "022b2b0dca4caa49adadaf6f80b62b1ce3944a5743329013621474ff77922e19"
+      }
+    },
+    "kestrel": {
+      "head": "c6ce368b3d08cb912de35fffc363418e74e59aec",
+      "base": "702545fd7ac7787500508d38fe678ab160d16762",
+      "branch": "main",
+      "local_files_sha256": {
+        "bins/kestreld/src/http.rs": "0bad2fbf48052d9ca17ad161751536b3847b29e6f614cbe6859e716abbd060bd",
+        "crates/kestrel-store/src/engine.rs": "cfd99a7fa6006f70d73a4ec3a9d6061dcb02406f6b489b740d078f22e7b17f78",
+        "crates/kestrel-store/src/registry.rs": "2e76c3e332babcfab0bbec38e02cbf6ff67d4fc3a62265a17853a7ef9b65a867",
+        "crates/kestrel-store/tests/store.rs": "49ff78548a3e5407e7b9d80e5e02f68b8876267284d40137f4c1dc7313a75d47"
+      }
+    },
+    "legatus": {
+      "head": "05a627555c9c2aee9090b802f2e90e4d69cae10d",
+      "base": "cb498fe721d1bf6b9fbc80f4700d50dcbd080112",
+      "branch": "main",
+      "local_files_sha256": {
+        "crates/legatus/Cargo.toml": "80c67cd7b3af292085dcc66d77697a8997bf86e5da48fabd918fb2437937887b",
+        "crates/legatus/src/modules/device/multipath.rs": "0215992cb7fb89183ddaa2f4f118e21272fc72bd0b6de03e367744f1cc1f09d1",
+        "crates/legatus/src/modules/device/storage_devices.rs": "c1928110be63ebc47d2a17ee0b93f82b3440cde5f7ab17394beb661968cbacf4",
+        "crates/legatus/src/modules/dr/fence.rs": "ca21a3f3c97321e1d4a733b66cca923e30e629e26e5b8e0a72318868b3482b0b",
+        "crates/legatus/src/modules/dr/ops.rs": "f9536d2a2016ebf160818ed70f51549e295d1970f3b3d7e0a9efbcd159c3f139",
+        "crates/legatus/src/modules/dr/ops/bridge_tests.rs": "4007f5421d99166dc51cc6c0a0ca41030ad61c61280bd2a1ffbef499795469b5",
+        "crates/legatus/src/modules/host/migration_probe.rs": "5ea60240653f409265630f6acdeee48f28f7973ab6ef6a20d3999213b449a4fd",
+        "crates/legatus/src/modules/host/mod.rs": "c22e3d8f5c68588a47803eef534e15f64e00baaa2b531763c6f09f49d91ad762",
+        "crates/legatus/src/modules/host/ops_diag.rs": "a5b1afac2fbbbec3e3c58d0dd1a1c56d4add0dacb64094f36cf20b41a121f9ea",
+        "crates/legatus/src/modules/network/bond.rs": "ae3d9ca56cad7afea90694753cd8fa8763e2839e940b3b52db35f70374417ef2",
+        "crates/legatus/src/modules/network/ip_guard.rs": "2ea0013a8ad01ad5d0f71c3c64566e5d548481b1d38323f70c0eb471d0c3ff90",
+        "crates/legatus/src/modules/network/mod.rs": "db510b4758dee5e0f0d7cc16b7009d17937d513ff5527b892d91df42e8a7f434",
+        "crates/legatus/src/modules/storage/backends_dist.rs": "ba51907ddd8a504f5df1e53cd15f4e48fa0bafc8560e9996efcd72172a125310",
+        "crates/legatus/src/modules/storage/backends_fs.rs": "e8823b229892245df1aed9ed8d694453119df6e4beefd7c68138bec970c2e21f",
+        "crates/legatus/src/modules/storage/mod.rs": "01c59ec3b742a113a5f0f86468e87641943659346e15175e06be54a7cde8ea9a",
+        "crates/legatus/src/modules/storage/mpath_guard.rs": "6bda1c61ee40a152d2f2d4e2174b4fd013ddcecde6582a12695a78fe88f8bd03",
+        "crates/legatus/src/modules/storage/partition.rs": "236123b10e15761b738a3bf3a6358a2a2ca56827e137f612c774053fa1ecbf1a"
+      }
+    },
+    "lictor": {
+      "head": "5b37c58f682fc798e5cf8ad6d4e9478ded8f89ad",
+      "base": "6c4712c5c6b803507d2cce7959a4a751702a1b31",
+      "branch": "main",
+      "local_files_sha256": {
+        "rust/bins/lictor-cli/src/args.rs": "95e8eddd281e2986f776518f15c4ebcbb071705ad5a3572b2929f15678368cc9",
+        "rust/bins/lictor-cli/src/main.rs": "eae7ef7423e231d507fc27ddf81d8933fa07ad449425341c80fec87cd98c04cf",
+        "rust/crates/lictor-vm/src/actions.rs": "b33d236b3bd222a491f22532a317af0d7d816be7fcf8c35550a60c27c7da1678",
+        "rust/crates/lictor-vm/src/lifecycle.rs": "809395d0aafdc06a95b982106d56f8c3f8bd93f9a74244b06e29b6d22bfb0d99",
+        "rust/crates/lictor-vm/src/net.rs": "b8eda47926e489246a6916ab0d3bf4c39497344fb3d49a81e87eab3026515513",
+        "rust/crates/lictor-vm/src/xvt.rs": "0fc8612c07c0e9a14dd298c943058c173a7b4344ecbcdddca1d140dc58f1d14e",
+        "rust/crates/lictor-xvt/src/client.rs": "32f206a90399df2d45198063b4a48452933bdfd727f6d0b8fc442a9d53b71eda",
+        "rust/crates/lictor-xvt/src/runner.rs": "e4dc1d5c6fbdaccb11fb181b68e9aaac1957b6eef56dd429d2254e36357ee4cb",
+        "rust/crates/lictor-xvt/src/tests.rs": "6c24f7141e03e1595ae28594f52f19946b0c7a7b1fb7fca39e82f1e193d7f4e6"
+      }
+    },
+    "petrel": {
+      "head": "f195ee7266f58b8f8fb7ccd49468af0e8a02e9ee",
+      "base": "9614283cd8491f6fe31c14d4a050b3744f4a42b1",
+      "branch": "main",
+      "local_files_sha256": {
+        "crates/petrel-cluster-map/src/lib.rs": "787fb2e21285a2a6953ee1039cd8cc235f34e013307c9c9efd0fb531199be637",
+        "crates/petrel-pg/src/ec.rs": "4ed8e8201063b19d213e6db3e071456d7008f2a94626a8426cf300ce6c38f1db",
+        "crates/petrel-pg/src/lib.rs": "f4239384002e8e928ec7a2a00e7a3ed01ae5485fb5705c8c35596d4552241ae7",
+        "crates/petrel-pg/src/recovery.rs": "d1f27c9410c9a6276adbe86ec1f737ea374c7e8540a0443dd5b31242500950c9",
+        "crates/petrel-pg/src/scrub.rs": "09dcfa336d92022c4ef9ba4830a832e08e4005625f712093ddebbc049ede2fc2",
+        "crates/petrel-pg/src/tests.rs": "2d671da304e6d40989c6504a2901db1e9752db804e64d465cacfebc6f4375951",
+        "crates/petrel-pg/src/write.rs": "4b5c0c0b1567e623f4319712dce415880b5b46692b1403416459f731b5150fe2",
+        "crates/petrel-pg/tests/replica.rs": "200c77a46ed575d2216f80bc640f50d875e0c4929bdff50a95256fb38017a923"
+      }
+    },
+    "praesidium": {
+      "head": "fd894cdf4e9fa4ec6740a7033fd5ed1d66c83da8",
+      "base": "e2d29c9208651e08282a7125751d84955cfda63e",
+      "branch": "main",
+      "local_files_sha256": {
+        "src/api/admin.rs": "537d3e84e607f03f294d5c96680051c4a4638e0fa21586310603deb139ff7c69",
+        "src/arbiter.rs": "e6ee087f2553c9e5d9d46ffa1a8d6363adcca26ea4d989827b15c4f6f09a1d09",
+        "src/center.rs": "4f6bd3edb25102ab2a0c8036be990021f412f212dd2ba2d3aaec86352457c593",
+        "src/config.rs": "c67e7485ec6ebb7ccf24b089916ca523440d6ae98beca0aeb7320ee00d16fa9c",
+        "src/drill.rs": "bc62235da8b33ddba3d87e1d6e2e89c5d3111c9536e65fbab660a76db08d5c79",
+        "src/engine.rs": "d7f0065384ff9d264b2bce8fae40133585430d50ab622d12b1be47bca3319511",
+        "src/failover.rs": "47da6fdfb8fb4467867ba03ff7d2347aa0001d7cf85d5f0205dc1825096785f1",
+        "src/jwt.rs": "7b6f193948878fd9ca7ae37e498a096f01b8a8413272156a22fbc5f260346927",
+        "src/rbac.rs": "0c049cdfb2aab9b341480d60111bfb8a6e4e52a9f2b12a2273b9cf7d6f46c110"
+      }
+    },
+    "xvirt": {
+      "head": "ead51571312997db2e66cf4c2e9e8cdf9dc1c3e2",
+      "base": "8f7c550edd510e486dafddabc806a6e6aa7cc146",
+      "branch": "main",
+      "local_files_sha256": {
+        "build-deb-xvirt/assets/mariadb-xvirt.conf": "8bee8b489b1349f15ecc74acbbf73b9cff4e0ec4cf4fe816c8c6d5af9ea157b6",
+        "build-deb-xvirt/assets/nginx-xvirt.conf": "f958ac46fb8c05006b902c8678b68d32a907eecd2f7ee288eb59ae8c03e6598e",
+        "build-deb-xvirt/assets/praesidium.service": "5564afc6d97365feed1d75cbecb521fc19182e9484f96daa97fad5935b049a7c",
+        "build-deb-xvirt/assets/xvirt-ferrovirt.service": "cb36315a2ce68c77193d91f6e38251bebb29184516538268d4eb0d57bd8d02b8",
+        "build-deb-xvirt/assets/xvirt-init": "0e796aad4d38b1b0433341e954fe77c735dacd520e00077fe2e53fd843db5a93",
+        "build-deb-xvirt/assets/xvirt-legatus.service": "54adfb942d49a4fc5800b7f019617023e1adbd10ae70201c1831e8169e57c340",
+        "build-deb-xvirt/assets/xvirt-log-guard": "9e0f3a2f6da5ae396d5725e623f1d1beb6e43f69ded05fa444c0c907f67664ed",
+        "build-deb-xvirt/assets/xvirt-system-mirror": "a236393c9ba84f96c65be46510836e78e6db21389637c82c0397dc8cc98946ac",
+        "build-deb-xvirt/assets/xvirt-system-mirror.service": "b2bc6c5bfb65f2fde6be676908fda5e6bff822772c66bfdc2c43e2415185f3dc",
+        "build-deb-xvirt/assets/xvirt-system-mirror.timer": "6b8d04c82ad5092e257b36b6c3f9e5a18eb1594b293f1db207047fb94da3245a",
+        "build-deb-xvirt/build-xvirt-debs.sh": "d1a3040ece0c1deac507f4a3fe1a935334951b004071c79c9132d74acf6fc972",
+        "build-deb-xvirt/packages/xvirt-init/control.in": "3928a60ddaea6c8c49a569bb33995cf310c41f9dd5a4232cfe08a9712f9c2b8e",
+        "build-deb-xvirt/packages/xvirt-init/postinst": "4932976fb2833c5cb3b21067ef0db69f5e13125a16b13a084ead858416ffd1d9",
+        "build-deb-xvirt/packages/xvirt-init/postrm": "16473e7766bd503607f1f8ab3234f4c641a69b02c5a704566603affb01d7de7a",
+        "build-deb-xvirt/packages/xvirt-init/prerm": "06d7808a76999dc836a1d531f51fe3367d31df75c0b9f9c300b0537fbcb12f21",
+        "build-deb-xvirt/packages/xvirt-legatus/postinst": "db34986b4904491c778900a601b5a05ae5b795c91e1087f5d7932c1415da8c39",
+        "tests/test_center_recovery.py": "0a81d28955ec7f5106c2fab82e312cfea30914c706cf2189de13813c17a19f2f",
+        "tests/test_log_guard.py": "014cbe02d8baa57759c21ce0043d91133aa934d0ea96e8fb0c6a0bede8e95b36",
+        "tests/test_storage_pool.sh": "3938a91cc63cacd0173a6009b991dd3e6826bafdcdec9ddacf5a48546eb46fde",
+        "tests/test_system_mirror.py": "76689ee7e739154a60fb2e44e2c82d7c0721c0dd4b4e375a715dff224bed45a0"
+      }
+    },
+    "xvirt-autotest": {
+      "head": "3766d6bf303ed7fa1702a3d47190b62e2e70480d",
+      "base": "6a06998e2aab642f125f106095f14c8035523403",
+      "branch": "main",
+      "local_files_sha256": {
+        "autotest/__init__.py": "3e5fc6cb20d8d3ff066ac84f8f8f578d6168635aef9307a237dfa90f24751dc5",
+        "autotest/cases/stage_81_perf_baseline.py": "1bf336c6ee016fb91178bcbd8faf8e18bce254493d3b9d0bcc590d9dea2c1b4c",
+        "autotest/cases/stage_91_dfx.py": "4edad63ae805a9e4a91c3742a195c3203e823e5fe1abca1842592ef821d54de7",
+        "autotest/cli.py": "83eab214e26ba8fb044181d3b42998c3bd66b754bc879e98dd67ff5de21a9bb3",
+        "autotest/framework/dfx.py": "4e9e13942b47f05bc27aa426a4bf272e8882ded12843470af77d27dae0fd5763",
+        "autotest/framework/dfx_load.py": "b1d869d746af25dbee56d9d13d028b03febde86a1ec8909b5458a99b678ffc47",
+        "autotest/framework/dfx_tls.py": "d92d1753aeb8456f495c1f32020284902db6e9a2978ae854d445878ba3d1eacc",
+        "autotest/framework/runner.py": "2028cbedded4b1658f3280a7172cb3b9fec5222a755359b8b7e34c179b873a91",
+        "autotest/framework/store.py": "71a1d28a90c538a7d91fc8555192ed4fa08cdf6a8359563b72ed4fc2fb87e180",
+        "conf/dfx-cycles.json": "46dfc5bd0a5f42cacc5743ac619b4c5b2bf5c0e449ab1d855fdb49dd491a9263",
+        "conf/dfx-offline.json": "166e875f484970f2eb12e63487bdab624585eb95e1d8dbafb4af48b51fe62a68",
+        "conf/dfx-rebuild.json": "5589a28dc2c8dc87946a90587952052dc57b639d9b52af22289d187cc7b8d25a",
+        "conf/dfx-replay.json": "11dc5ced78efa652f8412b9c164bbfce68a5bb055ce78a6be9621dcb997c2c2e",
+        "tests/test_dfx.py": "cee7dd9d4b69ef3b8956e8dd329df0d4ecd52607de758d74a1d6be161b725ddb",
+        "tests/test_dfx_load.py": "9c753e3221619c197c87da8b9d59eb9557407834c43681cc4ef6af0c0b78ba5d",
+        "tests/test_dfx_restart.py": "e6dcabc2b3b29cd61261a4966a55157c59c7d9c71520050f75edc3e47798f877",
+        "tests/test_dfx_tls.py": "0b9c878d9834a43d526ef43076db53242a0c157df04d1bc83109aa62c7f6cda1",
+        "tests/test_framework_and_client.py": "f2c8ea4b51609b24a1bf62b05172e2b85f868655e28bcaa7e5578009beda20f3"
+      }
+    },
+    "xvirt-client": {
+      "head": "a3efa1da25243550ea9f3b0e8aa176810d772883",
+      "base": "4e710dd5bce5d2803ded88ce146cc18cf60c4ba2",
+      "branch": "main",
+      "local_files_sha256": {
+        "src/api/protection.js": "965f4a92669cc7ca11784c51e56c55c6d147744550544946881a1b20f269ff32",
+        "src/api/vcenter.js": "480ada95a27b7c439c1de803a02be25877b5c9dc5c6c35fda761c8dd97bb7245",
+        "src/components/network/InternalPortsView.jsx": "350e7cb997593ad5ae13bb492a96c1e50f6f18a225626415523d5810d923de56",
+        "src/components/network/utils.test.mjs": "44fb508ba9fdf01210f055f345b742bbe1c0938f1242b4c7311e044dd0bc9de2",
+        "src/components/ops/LogExportPanel.jsx": "ed0d3528868516df8c3b8ff4083541dd4da770c7f6377f2c473950e5af5d5804",
+        "src/components/protection/DatastoreProtectionTabs.jsx": "bb64c592c3e42e8afeb661b2b56a9e2ce57565f4b7400d9fa4a066806b335b67",
+        "src/components/protection/RestoreWizard.jsx": "ad4ecb6923a3fe7fb883c810bf2f8eea602124adba63729bc0f3ef4642d0e039",
+        "src/components/protection/protectionModel.js": "8df08717032413fa23f2d7f44f57423f6c9ec1602300cc01bb97a3018faa677a",
+        "src/components/protection/protectionModel.test.mjs": "46b9914120257f8c0a99831f8ae5857a190083f1d4bc4814ef6bf90812960756",
+        "src/components/srm/SrmFailoverDialog.jsx": "88fa6dba38f421cd137850f518ba58d2d5c3013a74f3251d0e7cfd10cdc00d98",
+        "src/components/wizards/EditInternalPortDialog.jsx": "e35f9bae8a733660398b209e8f9a5489a9b16939c57766113b403619cdc02e96"
+      }
+    },
+    "lycan": {
+      "head": "73a9a5bdb451759a5108eaddb1901801deddadad",
+      "base": "f6747f9777a3cfb112979f6b3195ea6fcfbfd732",
+      "branch": "master",
+      "local_files_sha256": {
+        "lycan/autoinstall.py": "08ed9f72b70a3d4d3b8f313f9bca0da364fd15911741e0cbe3a7703d4ce30eb9",
+        "lycan/config.py": "ac731c3c5c5256b1bdcb7a9da07fc21751689e06f087489cb4c81e8af12085c1",
+        "tests/test_dfx_preflight.py": "1302c3bfd0593335fd161fe88656f7c48605878a3f1930418f14efd4a4378e75"
+      }
+    },
+    "fledge": {
+      "head": "c9b503a17a42edae79a0edbadf6cbe95d7135894",
+      "base": "02f8704cc1575811f886f3417d04df8878a8a15d",
+      "branch": "main",
+      "local_files_sha256": {
+        "fledge.py": "7409a072cbcee1853141fc49df1ff0e33e048a67cc89da657f7a3e6b4db844e8",
+        "tests/test_dfx_attempts.py": "b411aba5b128c69d54335024ec102ba56a48132e9d8eafcd96df8457454f068a"
+      }
+    }
+  },
+  "components": {
+    "H": {
+      "repository": "concilium",
+      "scope": "本轮隔离票据在重连、失仲裁及重启时失效，启动前复核归属。默认 600 秒内最多自动重启 3 次",
+      "check": "make -j4 test 和 python3 tests/test_cli_reply.py",
+      "result": "24 + 68 + 59 个 C 断言和 2 个分段回复测试通过。未操作 BMC 或进行跨机断电",
+      "selected_tests": [
+        "DFX-034: changed prior owner invalidates claim even when state name did not change",
+        "DFX-034: new pending fence cannot be elided by an outdated executor",
+        "DFX-004: concurrent placement exclusion invalidates old start intent",
+        "DFX-034: direct local start must not bypass pending secondary fence",
+        "DFX-034: duplicate create cannot clear pending fence",
+        "DFX-005: policy example allows three retries in ten minutes",
+        "DFX-005: automatic retries one through three allowed",
+        "DFX-005: fourth retry suppressed, no stale history after manual intervention",
+        "DFX-005: moving wall clock back cannot grant extra retries",
+        "DFX-005: only the first retry expires at the rolling ten-minute boundary",
+        "DFX-002: persisted isolation flag from a previous daemon never grants takeover",
+        "DFX-002: self, live and unknown peers cannot be fenced",
+        "DFX-002: reject late power-off for a peer that rejoined and left again",
+        "DFX-004: one proof covers a batch in the same outage, receipt is single use",
+        "DFX-002: failed fence backs off per host; replay cannot turn failure into success",
+        "DFX-002: new cluster membership invalidates the old power-off receipt",
+        "DFX-002: ambiguous chassis output cannot serve as proof of isolation",
+        "DFX-005: actual daemon stops retrying after one user request and three failed restarts"
+      ],
+      "date": "2026-12-13"
+    },
+    "S": {
+      "repository": "fulmar",
+      "scope": "旧心跳拒续租，隔离或重放异常时禁止放行，先确认所有新增跨区引用再释放旧树根",
+      "check": "cargo test --locked -p fulmar-cluster -p fulmar-blockdev -p fulmar-core -- --test-threads=2",
+      "result": "修复前跨节点校验 8 次中 2 次失败，修复后原样连续 40 次通过。7 + 16 + 40 项连续三轮通过。Linux 三库及临时适配 fuser 的守护进程交叉检查通过",
+      "selected_tests": [
+        "lease_gate_test::late_heartbeat_completion_does_not_revive_expired_lease",
+        "caw_unix_test::hex_encode_and_response_parser_cases",
+        "lease_gate_test::lease_gate_blocks_zero_bytes_after_simulated_sigstop_freeze",
+        "lease_gate_test::lease_gate_rejects_slow_heartbeat_and_async_queue_submit",
+        "mem::tests::mem_queue_depth_ops_and_fence",
+        "mem::tests::sync_ops_caw_pr_snapshot_and_fence",
+        "config::tests::strict_fence_window_boundaries_and_overflow",
+        "coordinator::dead_registry_tests::dead_only_after_recovery_and_only_recovering_thread_meanwhile",
+        "coordinator::dead_registry_tests::heartbeat_slot_reuse_restarts_detection_and_corrupt_reads_never_kill",
+        "coordinator::dead_registry_tests::corrupted_lock_never_becomes_free_or_completes_cleanup",
+        "coordinator::dead_registry_tests::rejoin_and_writes_blocked_until_replay_and_lock_cleanup_succeed",
+        "coordinator::dead_registry_tests::stale_disk_observation_requires_same_epoch_and_network_loss",
+        "coordinator::dead_registry_tests::recovery_lock_is_global_and_interrupted_recoverer_can_be_isolated",
+        "tests::ats_locks_acquire_contend_steal_and_release",
+        "tests::ats_self_test_and_inode_linear_probing",
+        "tests::disk_heartbeat_detects_dead_peer_and_self_fence_on_io_error",
+        "tests::fencer_local_mode_and_dlm_master",
+        "tests::coordinator_three_nodes_tcp_dlm_partition_self_fence_and_recovery",
+        "campaign_d_test::dp_u03_re_mkfs_on_same_device_never_replays_stale_journal",
+        "campaign_d_test::dp_u04_cluster_requires_pr_by_default_and_lease_gate_fences_frozen_writer",
+        "campaign_d_test::dp_u05_u06_durable_cross_ag_ref_deltas_idempotency_and_inbound_ag_bounds",
+        "tests::cluster_add_preserves_live_epoch_and_cross_node_overwrite_no_double_free",
+        "tests::cluster_watchdog_self_fences_when_hb_write_stalls",
+        "tests::crash_replay_recovers_data_and_snapshots",
+        "tests::cross_ag_cow_pins_both_phases_and_waits_for_increment_ack",
+        "tests::live_open_handle_respects_concurrent_snapshot_and_backup_superblock_recovers",
+        "tests::cluster_dead_locks_untakeable_until_off_thread_recovery_finishes",
+        "tests::randomized_snapshot_crash_replay_and_space_reclamation_model",
+        "tests::p2_cluster_crash_recovery_replays_victim_journal_and_reclaims_locks"
+      ],
+      "date": "2026-12-13"
+    },
+    "C": {
+      "repository": "ferrovirt",
+      "scope": "按主机、状态和启动代次作条件更新。管理断连保留清单，分批复查不确定任务",
+      "check": "cargo test --offline -j 3",
+      "result": "合入 c08dafe 后完整回归 362 项通过。macOS 临时适配 PAM 与 libzmq，未连真实管理集群",
+      "selected_tests": [
+        "controller::vcenter::host::internal_ip::tests::management_requires_a_current_enabled_admin_not_a_service_token",
+        "controller::vcenter::dr::service_identity_tests::center_login_cannot_invoke_dr_service_actions",
+        "controller::vcenter::host::internal_ip::inventory::tests::only_final_matching_profile_can_refresh_an_address",
+        "controller::vcenter::host::internal_ip::tests::never_send_window_to_legacy_action_or_allow_target_overrides",
+        "controller::vcenter::host::internal_ip::tests::temporary_ack_is_not_persistent_and_legacy_or_mismatched_replies_fail",
+        "controller::auth::signoff_tests::signed_group_and_actor_are_single_use_and_expire_on_deadline",
+        "controller::vcenter::host::internal_ip::inventory::tests::concurrent_edit_or_shared_record_requires_reconciliation",
+        "service::cluster_view::tests::dfx_014_fenced_source_does_not_authorize_another_vm_or_destination",
+        "service::cluster_view::tests::dfx_014_live_node_list_must_confirm_current_fence",
+        "service::cluster_view::tests::dfx_014_only_the_executor_may_have_live_fence_evidence",
+        "service::cluster_view::tests::dfx_014_pub_quorum_also_requires_active_state",
+        "service::cluster_view::tests::dfx_014_live_cib_and_target_identity_must_agree",
+        "service::cluster_view::tests::dfx_014_relocation_requires_same_cluster_and_original_source",
+        "service::event::tests::dfx_014_replayed_running_must_be_confirmed_on_new_host",
+        "service::event::tests::dfx_014_uncertain_or_still_alive_owner_cannot_be_replaced",
+        "service::host_sync::adapter_type_tests::unknown_or_missing_type_becomes_null",
+        "service::host_sync_vms::tests::dfx_014_bad_inventory_cannot_purge_a_host",
+        "service::log_export::tests::includes_unknown_requested_nodes_without_duplicating_management",
+        "controller::vcenter::host::internal_ip::tests::both_ip_routes_require_interactive_auth_and_explicit_confirmation_fields",
+        "service::sched::tests::unknown_task_holds_lock_and_blocks_conflicting_queued_tasks",
+        "service::state_reconcile::tests::dfx_014_transient_qemu_must_not_be_promoted_to_running",
+        "service::state_reconcile::tests::dfx_014_missing_or_contradictory_old_state_does_not_transfer_ownership",
+        "service::state_reconcile::tests::global_reconcile_detects_dual_running_split_brain_and_ignores_inmigrate",
+        "service::state_reconcile::tests::global_reconcile_relocates_only_when_unreachable_old_host_is_confirmed_fenced",
+        "service::state_reconcile::tests::streak_maps_prune_deleted_vm_uuids",
+        "service::storage_net::disk_action_tests::unknown_actions_rejected",
+        "service::task_manager::tests::localized_task_name_old_rows_and_unknown_kinds_fall_back_to_stored",
+        "service::task_unknown::tests::acpi_request_does_not_prove_stopped",
+        "service::task_unknown::tests::unknown_resolution_guard_is_per_task_and_released_on_drop",
+        "task_kinds::tests::render_kind_unknown_falls_back_to_generic_name"
+      ],
+      "date": "2026-12-13"
+    },
+    "B": {
+      "repository": "xvirt",
+      "scope": "守护进程退避重试，首启盘识别、配置原子写和主机关联重试",
+      "check": "bash tests/test_storage_pool.sh 和 python3 -B -m unittest discover -s tests -p test_center_recovery.py",
+      "result": "16 组模拟、2 项打包与时间模型通过。未启动实际 systemd",
+      "selected_tests": [
+        "1. Syntax check",
+        "2. Freshly carved xvirt-ds -> Fulmar local pool (by-partuuid) + register_datastore",
+        "3. Freshly carved Fulmar pool fallback to raw partdev when by-partuuid absent",
+        "4. Preserved Fulmar datastore recovery via PRESERVED_POOL_PART (OT-I08, wiped /etc)",
+        "5. Existing Fulmar datastore recovery via PARTLABEL=xvirt-ds with empty superblock label (fsid fallback)",
+        "6. Existing Fulmar datastore with existing /etc/fulmar/<uuid>.conf preserves custom conf",
+        "7. Preserved legacy XFS datastore recovery (OT-I08, blkid TYPE=xfs)",
+        "8. Fallback to legacy mkfs.xfs ONLY when fulmar-mkfs is absent",
+        "9. Fulmar mount failure fails storage_pool and defers register_datastore (no permanent done_mark)",
+        "10. Fulmar pool unmounted during register_datastore defers without registering rootfs capacity",
+        "11. Power loss after datastore insert must not skip host link on retry",
+        "12. Explicit preserved device not ready: never create a replacement",
+        "13. Mount replaced by unrelated FUSE pool",
+        "14. Refuse ambiguous xvirt-ds labels",
+        "15. Interrupted configuration must remain retryable",
+        "16. Existing Fulmar datastore recovery via datastore-<uuid> PARTLABEL & superblock label"
+      ],
+      "date": "2026-12-13"
+    },
+    "A": {
+      "repository": "hyper-agent",
+      "scope": "补齐失仲裁、停机失败和切换超时事件，限制握手等待并脱敏结构化字段",
+      "check": "python -m unittest discover -s tests -p test_ha_events.py 和同目录 test_concilium_routing.py",
+      "result": "2 + 9 项通过，未压测事件风暴",
+      "date": "2026-12-13"
+    },
+    "R": {
+      "repository": "praesidium",
+      "scope": "原子持久化仲裁结果，复核组、持有者、代次和隔离回执。过期租约拒绝续期",
+      "check": "cargo test --locked --offline",
+      "result": "102 项通过，含空见证、租期、权限、网桥创建回执与清理失败。未做双站断链和应急入口联调",
+      "selected_tests": [
+        "arbiter::tests::host_lease_never_extends_an_expired_or_queued_grant",
+        "arbiter::tests::grant_must_match_requested_identity",
+        "arbiter::tests::lost_storage_cannot_grant_or_advance_a_lease",
+        "arbiter::tests::epochs_cannot_roll_back_or_be_shared_after_expiry",
+        "arbiter::tests::restart_rejects_corrupt_state_and_honors_existing_lease",
+        "arbiter::tests::peer_fenced_claim_transfers_immediately_without_waiting_margin",
+        "arbiter::tests::monotonic_lease_blocks_competing_claim_until_ttl_plus_margin",
+        "arbiter::tests::empty_witness_is_not_proof_of_old_site_isolation",
+        "drill::tests::drill_bridge_validation_and_collision_resistance",
+        "drill::tests::failed_bridge_cleanup_blocks_completion_and_only_retries_unconfirmed_hosts",
+        "drill::tests::formats_ttl_alert_with_space_and_pin_details",
+        "drill::tests::lost_bridge_create_receipt_preserves_intent_without_claiming_ownership",
+        "drill::tests::only_new_isolated_bridges_receive_cleanup_ownership",
+        "drill::tests::picks_latest_common_sync_point_at_or_before_time_ns",
+        "drill::tests::resolves_point_policies_and_rejects_invalid_combinations",
+        "failover::tests::failover_request_accepts_signoff_and_old_branch_fields",
+        "failover::tests::only_vms_already_taken_over_can_be_started",
+        "failover::tests::signoff_binds_operator_and_distinguishes_emergency_cli",
+        "failover::tests::only_vms_this_site_receives_can_be_taken_over",
+        "failover::tests::survey_says_what_stands_in_the_way",
+        "failover::tests::the_old_owner_must_be_known_to_be_stopped",
+        "rbac::tests::resolves_admin_token_proxy_actor_and_jwt"
+      ],
+      "date": "2026-12-13"
+    },
+    "U": {
+      "repository": "xvirt-client",
+      "scope": "管理 IP 二次确认、可选隔离恢复、灾备签认绑定账号和保护组并在 300 秒后失效",
+      "check": "package.json 的 test 脚本与 ferrovirt 测试",
+      "result": "142 项前端测试与 Vite 构建通过。未验证真实浏览器、撤权和应急联动",
+      "date": "2026-12-13"
+    },
+    "K": {
+      "repository": "kestrel",
+      "scope": "过滤过期、乱序和时钟回退造成的未来样本",
+      "check": "cargo test -p kestrel-store -p kestrel-proto -p kestrel-client 及独立 HTTP 测试",
+      "result": "选取的 64 项与 HTTP 6 项通过。Darwin 下 /dev/full 和 statvfs 两个磁盘用例失败，需 Linux 重跑",
+      "date": "2026-12-13"
+    },
+    "L": {
+      "repository": "legatus",
+      "scope": "按虚拟机并行隔离，复查进行中代次、关机终态与租约",
+      "check": "隔离模块独立测试与 cargo check --target aarch64-unknown-linux-gnu --tests",
+      "result": "5 项通过，Linux 交叉检查通过。进程内租约丢失和已发关机指令的重启风险待验",
+      "selected_tests": [
+        "modules::fence::tests::malformed_updates_stale_release_and_short_ttl_do_not_extend_lease",
+        "modules::fence::tests::monotonic_lease_tracks_expiry_and_rejects_stale_epoch",
+        "modules::fence::tests::queued_force_off_is_skipped_if_released_or_replaced",
+        "modules::fence::tests::slow_vm_does_not_delay_others_or_mark_renewed_lease_fenced",
+        "modules::fence::tests::only_positive_off_confirmation_counts_and_other_results_retry"
+      ],
+      "date": "2026-12-13"
+    },
+    "P": {
+      "repository": "petrel",
+      "scope": "最小写副本门槛、降级写及断点恢复",
+      "check": "cargo test --locked --offline -p petrel-pg -p petrel-cluster-map -p petrel-crush",
+      "result": "68 项通过。健康前深扫覆盖已知异常的副本池，未覆盖首次加载、纠删码池、物理故障和重建限速",
+      "selected_tests": [
+        "tests::dfx019_duplicate_recovery_is_coalesced_and_stale_result_not_clean",
+        "tests::dfx019_behind_source_must_not_replay_or_report_clean",
+        "tests::dfx019_backfill_markers_do_not_regress_across_restart",
+        "tests::compare_and_write_absent_zero_match_and_mismatch",
+        "tests::compare_and_write_replicated_fencing_and_fanout",
+        "tests::dfx019_duplicate_members_cannot_fake_quorum",
+        "tests::dfx019_map_change_rejects_inflight_ack_and_queued_remove",
+        "tests::dfx019_unreadable_version_and_progress_stop_backfill",
+        "tests::dfx019_lost_host_rebuilds_onto_a_distinct_spare",
+        "tests::dfx019_degraded_then_below_min_size_and_recover",
+        "tests::dfx019_same_version_different_bytes_do_not_clear_degradation"
+      ],
+      "date": "2026-12-13"
+    },
+    "N": {
+      "repository": "legatus",
+      "scope": "限时二次确认、连接身份复核、失败回退。管理中心复核已启用管理员，确认后按版本更新库存",
+      "check": "临时命令替身 cargo test --locked --offline --bin dfx_ip modules::network",
+      "result": "网络 12 项、Linux 交叉检查、前端与 Center 回归通过。未实测断网、数据库和主机重启",
+      "selected_tests": [
+        "modules::network::bridge::tests::delete_port_param_validation_rejects_empty_and_unsafe_names",
+        "modules::network::bond::tests::bond_options_formats_correctly",
+        "modules::network::nic_scanner::tests::strip_quotes_and_arphrd_work",
+        "modules::network::nic_scanner::tests::backfill_sets_master_and_ovs_internal",
+        "modules::network::bond::tests::validate_enforces_bond_rules",
+        "modules::network::ovs_pg::tests::quote_for_ovs_escapes_quotes_and_backslashes",
+        "modules::network::sriov::tests::render_rules_adds_updates_and_removes",
+        "modules::network::ip_guard::tests::no_confirmation_leaves_timed_checkpoint_and_original_profile",
+        "modules::network::ip_guard::tests::only_matching_confirmation_saves_original_settings_once",
+        "modules::network::ip_guard::tests::no_unguarded_fallback_for_bad_input_or_unavailable_checkpoint",
+        "modules::network::ip_guard::tests::changed_connection_or_lost_checkpoint_cannot_persist",
+        "modules::network::ip_guard::tests::apply_or_save_error_requests_immediate_rollback"
+      ],
+      "date": "2026-12-13"
+    },
+    "T": {
+      "repository": "xvirt-autotest",
+      "scope": "按对象复算 HA、Fence、Center 步骤及先后顺序，含重建和 RPO、十轮 HA 增长、断采与超时",
+      "check": "python -m autotest.cli --lab conf/dfx-offline.json run --stage dfx --export junit",
+      "result": "两条回放通过。21 项 DFX 单元测试计入框架总数，重建与十轮计时样例只用于自检",
+      "synthetic_examples": [
+        {
+          "timelines": {
+            "example-rebuild": {
+              "profile": "center_rebuild",
+              "origin": "fault",
+              "metrics": {
+                "Tmanual": {
+                  "elapsed_ms": 120000,
+                  "target_ms": null,
+                  "verdict": null
+                },
+                "Tinstall": {
+                  "elapsed_ms": 600000,
+                  "target_ms": null,
+                  "verdict": null
+                },
+                "Tctl": {
+                  "elapsed_ms": 4140000,
+                  "target_ms": null,
+                  "verdict": null
+                },
+                "Tsync": {
+                  "elapsed_ms": 4200000,
+                  "target_ms": null,
+                  "verdict": null
+                },
+                "Trebuild": {
+                  "elapsed_ms": 3600000,
+                  "target_ms": 3600000,
+                  "verdict": "within",
+                  "origin": "Tinstall"
+                },
+                "Ttotal": {
+                  "elapsed_ms": 4200000,
+                  "target_ms": null,
+                  "verdict": null
+                },
+                "RPO": {
+                  "elapsed_ms": 86400000,
+                  "target_ms": 86400000,
+                  "verdict": "within",
+                  "origin": "last_consistent"
+                }
+              },
+              "order": {}
+            }
+          }
+        },
+        {
+          "ha_cycles": {
+            "example-Tvm": {
+              "total": 10,
+              "completed": 9,
+              "counts": {
+                "within": 9,
+                "timeout": 1
+              },
+              "verdicts": [
+                "within",
+                "within",
+                "within",
+                "within",
+                "timeout",
+                "within",
+                "within",
+                "within",
+                "within",
+                "within"
+              ],
+              "max_ms": 97000,
+              "round_ids": [
+                "01",
+                "02",
+                "03",
+                "04",
+                "05",
+                "06",
+                "07",
+                "08",
+                "09",
+                "10"
+              ],
+              "first_median_ms": 80000,
+              "last_median_ms": 96000,
+              "growth_limit_pct": 20,
+              "growth_verdict": "within"
+            }
+          }
+        }
+      ],
+      "date": "2026-12-13"
+    },
+    "F": {
+      "repository": "xvirt-autotest",
+      "scope": "异常中断保留已结束用例并清理现场。重启基线核验新服务实例、原 QEMU 进程与有效探针",
+      "check": "python -m unittest discover -s tests",
+      "result": "框架 94 项通过，其中 7 项重启模拟。未覆盖执行器掉电、独立撤销和生产服务重启",
+      "selected_tests": [
+        "test_install_and_total_use_distinct_origins (test_dfx.CenterRebuild.test_install_and_total_use_distinct_origins)",
+        "test_late_transaction_and_old_restore_point (test_dfx.CenterRebuild.test_late_transaction_and_old_restore_point)",
+        "test_missing_evidence_never_implies_recovery_or_zero_loss (test_dfx.CenterRebuild.test_missing_evidence_never_implies_recovery_or_zero_loss)",
+        "test_reject_reversed_evidence_and_forged_durations (test_dfx.CenterRebuild.test_reject_reversed_evidence_and_forged_durations)",
+        "test_cli_rejects_duplicate_object_names (test_dfx.HACycles.test_cli_rejects_duplicate_object_names)",
+        "test_guest_observation_cannot_replace_transaction (test_dfx.HACycles.test_guest_observation_cannot_replace_transaction)",
+        "test_inclusive_growth_and_middle_timeout_both_retained (test_dfx.HACycles.test_inclusive_growth_and_middle_timeout_both_retained)",
+        "test_no_replacement_for_missing_first_round_or_zero_baseline (test_dfx.HACycles.test_no_replacement_for_missing_first_round_or_zero_baseline)",
+        "test_reject_partial_series_or_duplicate_round (test_dfx.HACycles.test_reject_partial_series_or_duplicate_round)",
+        "test_interrupt_keeps_completed_cases_and_runs_cleanup (test_dfx.InterruptedRun.test_interrupt_keeps_completed_cases_and_runs_cleanup)",
+        "test_provider_error_closes_pending_run_and_releases_lock (test_dfx.InterruptedRun.test_provider_error_closes_pending_run_and_releases_lock)",
+        "test_example (test_dfx.RecoveryEvidence.test_example)",
+        "test_gaps_reset_stability (test_dfx.RecoveryEvidence.test_gaps_reset_stability)",
+        "test_offline_cases (test_dfx.RecoveryEvidence.test_offline_cases)",
+        "test_quantiles_exclude_timeouts_but_not_overruns (test_dfx.RecoveryEvidence.test_quantiles_exclude_timeouts_but_not_overruns)",
+        "test_reject_unusable_clocks (test_dfx.RecoveryEvidence.test_reject_unusable_clocks)",
+        "test_timing (test_dfx.RecoveryEvidence.test_timing)",
+        "test_unknown_overlaps_failure (test_dfx.RecoveryEvidence.test_unknown_overlaps_failure)",
+        "test_center_distinguishes_transaction_from_inventory (test_dfx.RecoveryTimelines.test_center_distinguishes_transaction_from_inventory)",
+        "test_storage_uses_one_fault_origin_and_separate_heartbeat_origin (test_dfx.RecoveryTimelines.test_storage_uses_one_fault_origin_and_separate_heartbeat_origin)",
+        "test_vm_requires_an_independent_post_boot_transaction (test_dfx.RecoveryTimelines.test_vm_requires_an_independent_post_boot_transaction)",
+        "test_alive_but_detached_is_not_recovery (test_dfx_restart.LictorRestart.test_alive_but_detached_is_not_recovery)",
+        "test_command_success_without_new_instance_fails (test_dfx_restart.LictorRestart.test_command_success_without_new_instance_fails)",
+        "test_no_probe_evidence_cannot_pass (test_dfx_restart.LictorRestart.test_no_probe_evidence_cannot_pass)",
+        "test_replaced_guest_is_not_continuity (test_dfx_restart.LictorRestart.test_replaced_guest_is_not_continuity)",
+        "test_restart_failure_keeps_probe_cleanup (test_dfx_restart.LictorRestart.test_restart_failure_keeps_probe_cleanup)",
+        "test_restarts_each_round_with_serializable_evidence (test_dfx_restart.LictorRestart.test_restarts_each_round_with_serializable_evidence)",
+        "test_transport_failure_cannot_be_masked_by_guest_success (test_dfx_restart.LictorRestart.test_transport_failure_cannot_be_masked_by_guest_success)"
+      ],
+      "date": "2026-12-13"
+    },
+    "D": {
+      "repository": "ferrovirt",
+      "scope": "独立 RAW 备份补多盘清单校验、换盘强制全量、扫描过滤、应用冻结核对与隔离恢复选项",
+      "check": "cargo test --offline -j 3",
+      "result": "备份编排 7 项计入 Center 的 362 项。扫描只核返回元数据，真实 RAW 文件、MariaDB、Guest 解冻、跨盘 RPO、换主首写待验",
+      "selected_tests": [
+        "service::backup_orch::tests::dual_bitmap_mode_selection_handles_first_explicit_valid_and_missing_bitmap",
+        "service::backup_orch::tests::application_requires_explicit_live_quiesce_and_matching_prepare",
+        "service::backup_orch::tests::parses_scanned_backup_pool_points_and_disks",
+        "service::backup_orch::tests::replacement_disk_never_inherits_a_baseline_from_its_reused_slot",
+        "service::backup_orch::tests::raw_transfer_requires_all_artifacts_and_matching_totals",
+        "service::backup_restore::isolation_tests::isolated_restore_never_falls_back_to_the_production_bridge",
+        "service::backup_orch::tests::wire_payloads_align_with_legatus_and_lictor_contracts",
+        "service::backup_restore::tests::deleted_vm_restore_new_builds_valid_request_from_backup_config_and_disks",
+        "service::backup_orch::tests::scan_rejects_partial_manifests_and_uses_actual_legatus_config",
+        "service::dr_realize::tests::drill_body_enforces_isolated_network_rules",
+        "service::dr_realize::tests::host_parameters_come_from_the_completed_configuration",
+        "service::dr_realize::tests::bad_requests_and_bad_placeholders",
+        "service::dr_realize::tests::offline_restore_allows_no_network_only_when_no_interfaces_exist",
+        "service::dr_realize::tests::mapping_must_cover_the_vm",
+        "service::dr_realize::tests::request_is_built_from_the_placeholder",
+        "service::local_cdp::tests::an_empty_or_misdirected_export_is_not_a_success",
+        "service::local_cdp::tests::cross_disk_restore_uses_time_ordered_intersection_and_distinct_seqs",
+        "service::local_cdp::tests::archive_requires_every_disk_and_no_blocked_partial_or_skipped_reports",
+        "service::local_cdp::tests::deleted_vm_cdp_clone_falls_back_to_saved_vm_config_json",
+        "service::local_cdp::tests::extracts_disks_defaults_and_strips_clone_macs",
+        "service::local_cdp::tests::rollback_checks_current_disk_inventory_before_overwriting_any_disk",
+        "service::local_cdp::tests::unavailable_wrong_or_shortened_chains_do_not_validate",
+        "service::local_cdp::tests::rollback_requires_positive_host_evidence_of_poweroff",
+        "service::local_cdp::tests::validates_restore_request_modes_and_points",
+        "service::protection::tests::missing_checkpoints_create_gaps_without_hiding_a_separate_snapshot",
+        "service::protection::tests::failed_incomplete_or_unbacked_points_cannot_be_selected",
+        "service::protection::tests::restore_task_identity_works_for_snapshot_and_nested_cdp_tasks",
+        "service::protection::tests::timeline_etag_changes_with_points_and_boundaries",
+        "service::protection::tests::resolves_snap_and_blocks_thinned_interior",
+        "service::protection_sched::tests::cdp_restore_never_mixes_selector_with_timestamp",
+        "service::protection_sched::tests::cron_parser_computes_next_due_time_and_detects_due_schedules",
+        "service::protection_sched::tests::extracts_cdp_archive_bytes_and_disk_seqs",
+        "service::protection_sched::tests::raw_restore_requires_the_recorded_independent_disk_inventory",
+        "service::protection_sched::tests::restore_backing_classifies_backup_pool_orphaned_cdp_and_snapshot",
+        "service::protection_sched::tests::retention_preserves_last_good_point_even_when_all_expire",
+        "service::protection_sched::tests::retention_prunes_by_count_and_days_while_protecting_pinned_and_named_points",
+        "service::protection_sched::tests::snapshot_clone_sources_parses_petrel_snap_variants_and_fallback_uuid",
+        "service::protection_sched::tests::snapshot_clone_sources_rejects_unbacked_or_incomplete_snapshots",
+        "service::protection_sched::tests::snapshot_clone_sources_supports_mixed_fulmar_and_petrel_disks",
+        "service::storage_role::tests::backup_pool_guard_selects_preferred_or_rejects_empty",
+        "service::storage_role::tests::backup_pool_accepts_shared_fulmar_san_and_petrel_vol",
+        "service::storage_role::tests::backup_pool_rejects_bare_petrel_and_local_and_non_fulmar",
+        "service::storage_role::tests::production_role_blocks_backup_and_cache_datastores",
+        "service::vm_create::tests::ordinary_clone_and_restore_have_separate_disk_and_network_rules"
+      ],
+      "date": "2026-12-13"
+    },
+    "W": {
+      "repository": "legatus",
+      "scope": "创建、复用与导入时核验多路径 WWID，核对分区与持久标识，身份变化阻止格式化或清理",
+      "check": "独立执行 mpath_guard 测试及 Linux AArch64 cargo check --tests",
+      "result": "6 项通过，Center 362 项通过。需实际阵列提供 DM UUID 和稳定 by-id 映射。旧配置未提供 WWID 且路径不含 DM UUID 时无法证明身份，仍需补采。未测热拔插竞争",
+      "selected_tests": [
+        "mpath_guard::tests::non_multipath_paths_do_not_require_sysfs",
+        "mpath_guard::tests::exact_match_for_both_inventory_formats",
+        "mpath_guard::tests::invalid_ids_fail_closed",
+        "mpath_guard::tests::partition_does_not_fall_back_to_disk_or_sibling",
+        "mpath_guard::tests::recheck_catches_remapping_after_initial_lookup",
+        "mpath_guard::tests::existing_alias_is_not_proof_of_identity"
+      ],
+      "date": "2026-12-13"
+    },
+    "G": {
+      "repository": "legatus",
+      "scope": "检查演练网桥类型、上联和归属。只清理确认创建的桥，失败保留记录和待清理主机",
+      "check": "独立运行 dr 模块测试、Linux AArch64 交叉检查及 Praesidium 全量回归",
+      "result": "13 项通过，其中 4 项模拟网桥。创建结果未确认时保留待人工核实的记录，旧版未标记的桥不能自动删除。未执行真实 ip link 操作",
+      "selected_tests": [
+        "modules::dr::ops::tests::validates_drill_bridge_and_caps_output",
+        "modules::dr::ops::bridge_tests::only_proven_absence_is_idempotent",
+        "modules::dr::ops::bridge_tests::missing_port_inventory_or_non_bridge_never_counts_as_isolated",
+        "modules::dr::ops::bridge_tests::ownership_requires_matching_alias_on_an_empty_bridge",
+        "modules::dr::ops::bridge_tests::attached_ports_and_nested_bridges_block_reuse_and_removal"
+      ],
+      "date": "2026-12-13"
+    },
+    "J": {
+      "repository": "ferrovirt",
+      "scope": "三路并发采集、缺失节点清单、压缩和普通日志脱敏、大小与摘要核对、中文路径归档、自检缺测告警",
+      "check": "cargo test --offline -j 4，Legatus 诊断模块隔离测试及 Linux AArch64 cargo check --tests",
+      "result": "Center 本地适配 362 项通过。Legatus 隔离测试 13 项通过，未调用宿主探针。旧代理未回传 redaction_version ≥ 2 时标记该节点采集失败。主机包内联上限 24 MiB，外层归档上限 512 MiB。管理端本地日志仍需核对归档目录与按时段、组件筛选",
+      "selected_tests": [
+        "service::log_export::tests::includes_unknown_requested_nodes_without_duplicating_management",
+        "service::log_export::tests::ustar_preserves_long_unicode_names_and_rejects_unrepresentable_paths",
+        "service::log_export::tests::validates_export_time_range_format_order_and_31_day_limit",
+        "service::log_export::tests::redacts_secrets_and_private_keys",
+        "service::log_export::tests::rpc_success_requires_a_valid_redacted_archive_written_to_disk",
+        "service::log_export::tests::writes_valid_ustar_archive",
+        "service::log_export::tests::gzip_is_redacted_across_members_and_invalid_data_is_excluded",
+        "service::self_check::tests::connected_and_available_datastores_score_100_with_zero_critical_findings",
+        "service::self_check::tests::disabled_skipped_and_optional_services_do_not_penalize_healthy_node",
+        "service::self_check::tests::disconnected_evidence_is_scoped_to_the_current_report",
+        "service::self_check::tests::missing_or_zero_capacity_does_not_count_as_healthy",
+        "service::self_check::tests::missing_storage_evidence_is_neither_connected_nor_confirmed_offline",
+        "service::self_check::tests::perfect_system_scores_100_healthy",
+        "service::self_check::tests::failed_inventory_query_does_not_become_an_empty_healthy_inventory",
+        "service::self_check::tests::single_critical_finding_caps_overall_score_at_69",
+        "service::self_check::tests::warning_only_reduces_score_into_warning_band",
+        "ops_diag::tests::archive_date_range_filtering",
+        "ops_diag::tests::detects_separate_var_log_mount",
+        "ops_diag::tests::failed_optional_and_stopped_enabled_or_core_units_are_flagged_unhealthy",
+        "ops_diag::tests::disabled_or_static_optional_units_are_skipped_not_critical",
+        "ops_diag::tests::condition_unmet_enabled_optional_unit_is_skipped",
+        "ops_diag::tests::log_export_dirs_never_include_libvirt",
+        "ops_diag::tests::healthy_compute_node_has_zero_non_active_services_for_ferrovirt",
+        "ops_diag::tests::parses_node_role_from_role_conf_and_defaults_standalone",
+        "ops_diag::tests::parses_fulmard_template_instances_and_classifies_states",
+        "ops_diag::tests::role_core_unit_classification_matches_node_roles",
+        "ops_diag::tests::redacts_passwords_tokens_and_private_keys",
+        "ops_diag::tests::manifest_counts_only_staged_nonempty_command_outputs_within_budget",
+        "ops_diag::tests::gzip_is_redacted_across_members_and_invalid_data_is_excluded"
+      ],
+      "date": "2026-12-13"
+    },
+    "X": {
+      "repository": "xvirt",
+      "scope": "限长副本发布成功后截断活动文件，失败保留旧槽并继续扫描",
+      "check": "python3 -B -m unittest discover -s tests -p test_log_guard.py",
+      "result": "4 项隔离测试通过，含复制和发布失败、突发日志、30/31 日保留边界。每分钟轮转不能保证两个扫描时刻之间的瞬时上限。85% 和 95% 水位会分别按 14 天和 3 天清理归档",
+      "selected_tests": [
+        "test_archive_keeps_thirty_days_and_does_not_count_other_streams (test_log_guard.LogGuard)",
+        "test_burst_preserves_inode_permissions_and_last_slot (test_log_guard.LogGuard)",
+        "test_failed_copy_preserves_current_and_previous_slots (test_log_guard.LogGuard)",
+        "test_failed_publication_does_not_block_other_streams (test_log_guard.LogGuard)"
+      ],
+      "date": "2026-12-13"
+    },
+    "DFX-004-02": {
+      "files": [
+        "ferrovirt/src/service/cluster_sched.rs",
+        "ferrovirt/src/service/vm_create.rs"
+      ],
+      "change": "指定宿主的普通创建和克隆在分配资源前检查 HA 容量，按最大 N 台失效计算异构预留，主机数量或已知容量不足拒绝，返回内存缺口并累计本进程在途申请。",
+      "test": "Center 适配测试 dfx004_lost_host_and_heterogeneous_reserve_are_not_ignored、dfx022_parallel_requests_count_pending_bytes_and_release_on_drop 通过。",
+      "remaining": "待验证跨进程并发、连续两机失效后的 60 秒缺口事件、补足后 120 秒接管及 OOM。",
+      "phase": "局部改动",
+      "commits": {
+        "ferrovirt": "9ba36252fd39d9eeefef3e5c8d7188ee7267fca1"
+      },
+      "receipt": "RCM-01M9R5DH4AZMPEDAE3R56R3Z3F",
+      "date": "2026-12-14"
+    },
+    "DFX-004-03": {
+      "files": [
+        "ferrovirt/src/service/host_maint.rs",
+        "ferrovirt/src/service/cluster_sched.rs",
+        "concilium/src/daemon/monitor.c",
+        "concilium/src/api/apiserver.c",
+        "hyper-agent/hyper_agent/support/ha_events.py"
+      ],
+      "change": "维护迁出排除维护或待机节点，逐台校验 CPU、硬亲和及当前迁出计划，未确认 HA 退组不返回成功。接管无合法候选时发告警，迁移不能绕过 allowed-nodes。",
+      "test": "Center 适配测试 dfx004_maintenance_requires_an_affirmative_ha_leave_receipt 通过。Concilium 仲裁 24、策略 73、模拟集成 59 个断言均通过。",
+      "remaining": "需验证接管路径实时重算 CPU、硬规则，以及解除冲突后唯一启动和 60/120 秒时限。",
+      "phase": "局部改动",
+      "commits": {
+        "ferrovirt": "9ba36252fd39d9eeefef3e5c8d7188ee7267fca1",
+        "concilium": "ba85deed2ba756d4a52a3ce9a7124e50f4e2a625",
+        "hyper-agent": "f17a53b88771589caab970e754290a875502c07c"
+      },
+      "receipt": "RCM-01M9R5DH4AZMPEDAE3R56R3Z3F",
+      "date": "2026-12-14"
+    },
+    "DFX-004-04": {
+      "files": [
+        "ferrovirt/src/service/host_maint.rs",
+        "ferrovirt/src/service/cluster_sched.rs",
+        "concilium/src/core/policy.c",
+        "concilium/src/api/apiserver.c",
+        "concilium/src/daemon/monitor.c",
+        "concilium/tests/sm_policy_test.c"
+      ],
+      "change": "迁出预检遇本地盘、无存储映射、PCI/USB 直通或查询失败时阻断，候选要求所有盘和 VM 目录可达。Concilium 注册、修改、提升和执行前拒绝明确标注的 local_disk、passthrough、sriov 和不共享磁盘。",
+      "test": "Concilium sm_policy_test 73 个断言通过，覆盖本地盘、直通和普通共享盘。",
+      "remaining": "旧 CIB 未携带存储或设备标签时无法证明可移植，需补齐自动采集与实盘异机启动验证。",
+      "phase": "局部改动",
+      "commits": {
+        "ferrovirt": "9ba36252fd39d9eeefef3e5c8d7188ee7267fca1",
+        "concilium": "ba85deed2ba756d4a52a3ce9a7124e50f4e2a625"
+      },
+      "receipt": "RCM-01M9R5DH4AZMPEDAE3R56R3Z3F",
+      "date": "2026-12-14"
+    },
+    "DFX-005-02": {
+      "files": [
+        "lictor/rust/crates/lictor-xvt/src/client.rs",
+        "lictor/rust/crates/lictor-xvt/src/runner.rs",
+        "lictor/rust/crates/lictor-xvt/src/tests.rs",
+        "lictor/rust/crates/lictor-vm/src/actions.rs",
+        "lictor/rust/crates/lictor-vm/src/lifecycle.rs",
+        "lictor/rust/crates/lictor-vm/src/xvt.rs",
+        "lictor/rust/bins/lictor-cli/src/args.rs",
+        "lictor/rust/bins/lictor-cli/src/main.rs",
+        "concilium/src/core/policy.c",
+        "concilium/src/daemon/monitor.c",
+        "concilium/include/concilium/concilium.h",
+        "concilium/tests/sm_policy_test.c",
+        "hyper-agent/ra/xvirt-vm/_impl",
+        "hyper-agent/ra/xvirt-vm/guest-watchdog",
+        "hyper-agent/tests/test_xvirt_vm_ra.py",
+        "hyper-agent/setup.cfg",
+        "xvirt/build-deb-xvirt/build-xvirt-debs.sh"
+      ],
+      "change": "默认关闭，集群属性 guest_restart=true 和 guest_timeout_sec 在 20 至 86400 秒时才启用。当前拥有者在仲裁有效时发起专用检查，Lictor 仅在 QMP 运行、XVT 明确 pong 超时且可核对 boot_session 时按同一启动代次限一次 reset 并记录原因。普通断连、未知状态、未开启、已重连均不重启。旧代理不支持该操作时禁止回退为无条件 reset。",
+      "test": "XVT 8 项通过，含真实模拟 Unix socket 超时及阈值、重连、同代一次。RA 4 项及事件 2 项通过。Lictor VM/CLI Linux AArch64 cargo check --tests 通过，CLI 参数单测 9 项通过，macOS 不具备 pidfd，未联调 Linux CLI。Concilium make test 156 个断言通过。",
+      "remaining": "待端到端真实 Guest 测试与业务恢复 120 秒验时。重置去重范围是本机当前 VM 管理协程，需实测跨进程重启与迁移。XVT 通道超时不能证明业务宕机，默认不启用。",
+      "phase": "局部改动",
+      "commits": {
+        "lictor": "5b37c58f682fc798e5cf8ad6d4e9478ded8f89ad",
+        "concilium": "ba85deed2ba756d4a52a3ce9a7124e50f4e2a625",
+        "hyper-agent": "f17a53b88771589caab970e754290a875502c07c",
+        "xvirt": "ead51571312997db2e66cf4c2e9e8cdf9dc1c3e2"
+      },
+      "receipt": "RCM-01M9R5DH2CNQ3YYWSJRNH3BN2M",
+      "date": "2026-12-14"
+    },
+    "DFX-010-01": {
+      "files": [
+        "legatus/crates/legatus/src/modules/device/multipath.rs",
+        "legatus/crates/legatus/src/modules/device/storage_devices.rs"
+      ],
+      "change": "按从盘记录 SCSI 状态、传输路径和 ALUA 状态，区分单路退化、全路失联和未知，复读 DM UUID，明确全失联的盘不列为空闲可选。",
+      "test": "Legatus 多路径隔离测试 4 项通过，模拟单路、全丢与回切，Linux AArch64 测试代码交叉检查通过。",
+      "remaining": "需双活 iSCSI 及 FC 阵列验证路径组、实际 WWID、5 秒停顿、VM 与误隔离。sysfs 仅反映采样时状态。",
+      "phase": "局部改动",
+      "commits": {
+        "legatus": "05a627555c9c2aee9090b802f2e90e4d69cae10d"
+      },
+      "receipt": "RCM-01M9R5DH4HXTDC85PDW6TV9TEQ",
+      "date": "2026-12-14"
+    },
+    "DFX-010-02": {
+      "files": [
+        "fulmar/crates/fulmar-core/src/mount.rs",
+        "fulmar/crates/fulmar-core/src/tests.rs",
+        "fulmar/bins/fulmard/src/server.rs"
+      ],
+      "change": "自隔离事件保留到挂载结束，控制订阅优先送达后终止，重连即重放隔离证据。",
+      "test": "普通事件压满 256 槽后，隔离通知回归先失败后通过，覆盖重连、拒写，三库共 69 项通过。",
+      "remaining": "需源端真实 30 秒全路径中断、Center 60 秒可见、重新授予写权后的恢复读写。未开放自动解隔离。",
+      "phase": "局部改动",
+      "commits": {
+        "fulmar": "16f4c4233533bc715bc45b25024c326efae1da24"
+      },
+      "issue": "OBS-01M9QMECYY6EAGEF1CK0D1RMYH",
+      "receipt": "RCM-01M9R5DH4HXTDC85PDW6TV9TEQ",
+      "date": "2026-12-14"
+    },
+    "DFX-010-04": {
+      "files": [
+        "fulmar/crates/fulmar-blockdev/src/pr.rs",
+        "fulmar/crates/fulmar-blockdev/src/mem.rs",
+        "fulmar/crates/fulmar-cluster/src/coordinator.rs",
+        "fulmar/crates/fulmar-cluster/src/fence.rs",
+        "fulmar/crates/fulmar-core/src/tests.rs"
+      ],
+      "change": "加入、心跳续租和抢占前核对 PR 类型、当前代次注册键与读回代次。暂时读不到时停止续租，确认丢失写权时自隔离，不自动补注册。修正 Linux PR 抢占时的本机键和被隔离键顺序，读回确认旧键消失。",
+      "test": "PR 快照断言和模拟控制器丢键回归通过，含仅旧键、换代和截断。三库共 69 项通过，Linux AArch64 交叉检查通过。抢占参数测试先失败后通过。",
+      "remaining": "需目标阵列支持 PR 读键和读预留，实测多路径切换 10 秒、重启后写权及数据完整性。",
+      "phase": "局部改动",
+      "commits": {
+        "fulmar": "16f4c4233533bc715bc45b25024c326efae1da24"
+      },
+      "issue": "OBS-01M9R4P54D0HH633WG939S4Q7W",
+      "receipt": "RCM-01M9R5DH4HXTDC85PDW6TV9TEQ",
+      "date": "2026-12-14"
+    },
+    "DFX-013-02": {
+      "files": [
+        "ferrovirt/src/main.rs",
+        "ferrovirt/src/center_writer.rs",
+        "ferrovirt/ops/center-witness.sql",
+        "ferrovirt/ops/center-writer-enrollment.sql"
+      ],
+      "change": "管理节点在建表和孤儿清扫前获取独占数据库会话锁，主备模式再向独立见证库核对短期授权、持有者和隔离代次。连接借出前复查，运行时失权退出。拒绝见证与业务库使用同一 server_id。",
+      "test": "partition_stale_lease_or_wrong_writer_blocks_admission、enrollment_cannot_silently_fall_back_to_standalone 通过，覆盖租期、节点与库身份错误、缺失配置及集群变更。",
+      "remaining": "须先按 ops 下两个 SQL 分别登记数据和独立见证库，两侧配置 FERROVIRT_CENTER_CLUSTER、FERROVIRT_CENTER_NODE、FERROVIRT_CENTER_WITNESS_URL。依赖外部旧主隔离，尚未完成自动选主、断网和 Tctl≤300s 实测。",
+      "phase": "局部改动",
+      "commits": {
+        "ferrovirt": "9ba36252fd39d9eeefef3e5c8d7188ee7267fca1"
+      },
+      "receipt": "RCM-01M9R5DH32MAC9S3DG9YKBXF93",
+      "date": "2026-12-14"
+    },
+    "DFX-013-03": {
+      "files": [
+        "ferrovirt/src/center_writer.rs",
+        "ferrovirt/ops/center-witness.sql",
+        "ferrovirt/ops/center-writer-enrollment.sql"
+      ],
+      "change": "主备准入要求目标数据库严格记录 GTID，全部复制域与权威切换点相同才允许启动，拒绝落后、分叉和缺失域。",
+      "test": "lagging_or_divergent_replica_cannot_promote 通过，覆盖落后、超前、分叉、重复域与无序多域。",
+      "remaining": "外部仲裁需提供包含所有已确认写入的切换点。仍需 MariaDB 暂停复制、补日志与 30s/300s 实测。",
+      "phase": "局部改动",
+      "commits": {
+        "ferrovirt": "9ba36252fd39d9eeefef3e5c8d7188ee7267fca1"
+      },
+      "receipt": "RCM-01M9R5DH32MAC9S3DG9YKBXF93",
+      "date": "2026-12-14"
+    },
+    "DFX-013-04": {
+      "files": [
+        "ferrovirt/src/center_writer.rs",
+        "ferrovirt/src/main.rs",
+        "ferrovirt/ops/center-witness.sql",
+        "ferrovirt/ops/center-writer-enrollment.sql"
+      ],
+      "change": "准入时有条件写入严格递增的任期，禁止旧授权重用。运行中绑定见证任期、数据库身份和切换位点，旧主回切须重新确认隔离与追平。",
+      "test": "failback_requires_new_term_current_fence_and_exact_cutover 通过，覆盖旧任期、旧隔离证明和回退位点。",
+      "remaining": "旧主必须外部隔离并重新追平。需双机回切、在途写、任务与对象一致性、300s 实测。",
+      "phase": "局部改动",
+      "commits": {
+        "ferrovirt": "9ba36252fd39d9eeefef3e5c8d7188ee7267fca1"
+      },
+      "receipt": "RCM-01M9R5DH32MAC9S3DG9YKBXF93",
+      "date": "2026-12-14"
+    },
+    "DFX-015-01": {
+      "files": [
+        "ferrovirt/src/service/vm_create_request.rs",
+        "ferrovirt/src/controller/vcenter/vm.rs",
+        "ferrovirt/src/service/task_manager.rs",
+        "ferrovirt/tests/test_dfx_sql.py"
+      ],
+      "change": "按登录主体、操作号及请求摘要在分配前持久登记。相同请求返回原任务，参数冲突或回执不明时拒绝再次创建。",
+      "test": "操作号与三次重试单测、SQLite 唯一键与单次写回回归通过。",
+      "remaining": "需客户端传 Idempotency-Key 或 operation_id。无键保留原行为。未确认的登记须核对资源，待 MariaDB 并发、响应丢失、任务查询、配额与 120 秒实测。",
+      "phase": "局部改动",
+      "commits": {
+        "ferrovirt": "9ba36252fd39d9eeefef3e5c8d7188ee7267fca1"
+      },
+      "receipt": "RCM-01M9R5DKHZK2KTNBBEDNGP4NHM",
+      "date": "2026-12-14"
+    },
+    "DFX-016-02": {
+      "files": [
+        "ferrovirt/src/center_backup.rs",
+        "ferrovirt/src/main.rs",
+        "ferrovirt/Cargo.toml",
+        "ferrovirt/Cargo.lock"
+      ],
+      "change": "新增 center-backup、center-verify 和 center-extract。MariaDB 整库流式分片加密认证，校验每片与清单，全部通过才发布独立 SQL 文件，显式选择旧代并报告 24 小时预算缺口。",
+      "test": "corrupt_latest_never_publishes_and_previous_reports_rpo_gap、unsigned_manifest_and_unfinished_dump_unusable 通过，覆盖坏片、缺片、旧代超限和未完成归档。",
+      "remaining": "需 mariadb-dump、单独保管原主密钥和隔离空库。提取的 SQL 仅文件所有者可读写，仍需妥善保护。尚未执行实库导出导入，RPO 上界按备份开始时间估算，需核对实际连续提交点。",
+      "phase": "局部改动",
+      "commits": {
+        "ferrovirt": "9ba36252fd39d9eeefef3e5c8d7188ee7267fca1"
+      },
+      "receipt": "RCM-01M9R5DKDY6KMV9HYK43NNB8TP",
+      "date": "2026-12-14"
+    },
+    "DFX-016-03": {
+      "files": [
+        "ferrovirt/src/center_backup.rs",
+        "ferrovirt/src/main.rs",
+        "ferrovirt/src/service/protection_sched.rs",
+        "ferrovirt/src/service/auth.rs"
+      ],
+      "change": "恢复前核对原主密钥、节点角色、导入完成标记及管理账号，校验加密主机凭据。保护计划按到期时间条件抢占并先推进下次时间，不确定结果保留 claim_pending 等待核对。校验可用管理账号、密码哈希格式及通知凭据。",
+      "test": "wrong_master_role_and_incomplete_import_are_blocked、restored_schedule_claims_one_slot_and_blocks_unknown_outcomes 通过。",
+      "remaining": "需实库角色授权正反例、主机信任、并发执行与跨快照去重复核。执行器中断后须核对备份点并按需手动备份解除待确认状态。另需核实备份来源、主密钥独立保管及旧版凭据。",
+      "phase": "局部改动",
+      "commits": {
+        "ferrovirt": "9ba36252fd39d9eeefef3e5c8d7188ee7267fca1"
+      },
+      "receipt": "RCM-01M9R5DKDY6KMV9HYK43NNB8TP",
+      "date": "2026-12-14"
+    },
+    "DFX-017-02": {
+      "files": [
+        "xvirt/build-deb-xvirt/assets/xvirt-legatus.service",
+        "xvirt/tests/test_center_recovery.py"
+      ],
+      "change": "Legatus 异常退出后 3 秒开始重试，退避上限 20 秒，保留只终止代理进程的策略。",
+      "test": "重试时间窗与 KillMode 回归通过。",
+      "remaining": "需 Linux 目标版本验证 systemd 退避、代理退出后 60 秒控制事务、120 秒清单对账与 VM 连续性。",
+      "phase": "局部改动",
+      "commits": {
+        "xvirt": "ead51571312997db2e66cf4c2e9e8cdf9dc1c3e2"
+      },
+      "receipt": "RCM-01M9R5DKFV0BWC68TKGEP7B53C",
+      "date": "2026-12-14"
+    },
+    "DFX-018-02": {
+      "files": [
+        "ferrovirt/src/service/vm_migrate.rs"
+      ],
+      "change": "并行检查源、目标两端。源端未确认交接、目标失联、清理失败或出现两个运行实例时保留待确认状态。",
+      "test": "基线误判已复现。precopy_never_guesses_when_one_endpoint_is_missing 与迁移决策回归通过。",
+      "remaining": "长迁移允许 600 秒传输。需预拷贝断连实测 120 秒任务收尾、源端连续、残留清理和重试。",
+      "phase": "局部改动",
+      "commits": {
+        "ferrovirt": "9ba36252fd39d9eeefef3e5c8d7188ee7267fca1"
+      },
+      "issue": "OBS-01M9QMECYY3Z7AHCXM29SVAVRH",
+      "receipt": "RCM-01M9R5DKJ7SW4H4CT8VXSB1G0H",
+      "date": "2026-12-14"
+    },
+    "DFX-018-04": {
+      "files": [
+        "ferrovirt/src/service/vm_storage_journal.rs",
+        "ferrovirt/src/service/snapshot_migrate.rs"
+      ],
+      "change": "拒绝空计划、重复路径、未知切盘回执和相互矛盾的活动盘。离线提交要求所有盘均有唯一回执，结果不明时保留候选盘。",
+      "test": "空计划基线复现，活动路径、离线回执、重复盘和冲突分类测试通过。",
+      "remaining": "待 ready 和 pivot 两阶段退出代理，验证 300 秒内唯一活动链和写账本。",
+      "phase": "局部改动",
+      "commits": {
+        "ferrovirt": "9ba36252fd39d9eeefef3e5c8d7188ee7267fca1"
+      },
+      "issue": "OBS-01M9QMEX1MYCB19E0XCS6JKK35",
+      "receipt": "RCM-01M9R5DKJ7SW4H4CT8VXSB1G0H",
+      "date": "2026-12-14"
+    },
+    "DFX-020-01": {
+      "files": [
+        "ferrovirt/src/service/ds_capacity.rs",
+        "ferrovirt/src/service/disk_datastore.rs",
+        "ferrovirt/src/service/write.rs"
+      ],
+      "change": "按数据盘和明确存储池匹配，避免路径通配和多池误暂停。执行前重查阈值、盘、归属与启动代次，成功回执后才标记暂停。",
+      "test": "容量边界、嵌套路径、Petrel 多池及排队期间恢复、迁移、换盘或重启回归通过。",
+      "remaining": "待测试池逐档越线验证两周期告警、实际暂停和无关 VM 可写。",
+      "phase": "局部改动",
+      "commits": {
+        "ferrovirt": "9ba36252fd39d9eeefef3e5c8d7188ee7267fca1"
+      },
+      "receipt": "RCM-01M9R5DNG928HSFKPXZA1KBY6H",
+      "date": "2026-12-14"
+    },
+    "DFX-020-02": {
+      "files": [
+        "fulmar/crates/fulmar-core/src/io_path.rs",
+        "fulmar/crates/fulmar-core/src/campaign_d_test.rs",
+        "fulmar/bins/fulmard/src/io_thread.rs"
+      ],
+      "change": "补充同步及异步块写失败的磁盘编号、偏移与 ENOSPC 事件，读改写分段失败时回收先前未发布的分配，缺少完成回执拒报成功。",
+      "test": "模拟卷写 ENOSPC 拒绝回执、保留最后成功数据、释放后续写及离线检查通过。三库共 69 项通过。",
+      "remaining": "待真实配额卷和 VM 授权恢复、60 秒首写、历史账本及分段空间压力测试。",
+      "phase": "局部改动",
+      "commits": {
+        "fulmar": "16f4c4233533bc715bc45b25024c326efae1da24"
+      },
+      "receipt": "RCM-01M9R5DNG928HSFKPXZA1KBY6H",
+      "date": "2026-12-14"
+    },
+    "DFX-020-03": {
+      "files": [
+        "fulmar/crates/fulmar-core/src/io_path.rs",
+        "fulmar/crates/fulmar-core/src/campaign_d_test.rs",
+        "fulmar/bins/fulmard/src/io_thread.rs"
+      ],
+      "change": "同步和异步数据 IO 故障事件附带 inode、读写方向、逻辑范围及 errno，读失败不报告成功。",
+      "test": "固定物理块注入 EIO，读缓冲未填零，同池另一卷正常，修复后原值及离线检查通过。三库共 69 项通过。",
+      "remaining": "需独立池并发真实 IO、QMP 到 Center 按盘告警延时和 30 秒定位验证。",
+      "phase": "局部改动",
+      "commits": {
+        "fulmar": "16f4c4233533bc715bc45b25024c326efae1da24"
+      },
+      "receipt": "RCM-01M9R5DNG928HSFKPXZA1KBY6H",
+      "date": "2026-12-14"
+    },
+    "DFX-020-04": {
+      "files": [
+        "fulmar/crates/fulmar-blockdev/src/mem.rs",
+        "fulmar/bins/fulmard/src/io_thread.rs"
+      ],
+      "change": "修正内存队列完成未收取时误报排空，守护进程核对剩余分片，等待没有进展时保留缓冲并短暂退避。",
+      "test": "32 轮 4K 和 1MiB 混合 IO、深度和零在途断言先失败后通过。三库共 69 项通过，临时适配 fuser 的 Linux 守护程序交叉检查通过。",
+      "remaining": "未执行 60 分钟真实 io_uring 并发、CPU 忙等、停止后 60 秒排空和抽样校验。",
+      "phase": "局部改动",
+      "commits": {
+        "fulmar": "16f4c4233533bc715bc45b25024c326efae1da24"
+      },
+      "issue": "OBS-01M9QMECYXC2H4ZZ5KQ6D14QQB",
+      "receipt": "RCM-01M9R5DNG928HSFKPXZA1KBY6H",
+      "date": "2026-12-14"
+    },
+    "DFX-021-01": {
+      "files": [
+        "legatus/crates/legatus/src/modules/network/bond.rs",
+        "xvirt-autotest/autotest/framework/dfx.py",
+        "xvirt-autotest/autotest/framework/dfx_load.py",
+        "xvirt-autotest/tests/test_dfx_load.py"
+      ],
+      "change": "Bond 新增成员载波、MII、角色、断链计数、聚合组与 MAC 采样，区分活动口缺失、退化、全断和未知。",
+      "test": "Legatus Bond 隔离测试 4 项通过，覆盖 active-backup 切换与恢复、LACP 组及缺失采样。Linux AArch64 测试代码交叉检查通过。双向 TCP 与 UDP 中断上界、缺测和越域证据的合成回归通过。",
+      "remaining": "需真实主备和快速 LACP 双向 TCP、UDP 持续流验证 5 秒停顿、连接未重建、VM 及 MAC 稳定性。",
+      "phase": "局部改动",
+      "commits": {
+        "legatus": "05a627555c9c2aee9090b802f2e90e4d69cae10d",
+        "xvirt-autotest": "3766d6bf303ed7fa1702a3d47190b62e2e70480d"
+      },
+      "receipt": "RCM-01M9R5DNJMVJ08BPVART8TK498",
+      "date": "2026-12-14"
+    },
+    "DFX-021-03": {
+      "files": [
+        "ferrovirt/src/service/vm_migrate.rs",
+        "ferrovirt/src/service/vm_migrate/preflight.rs",
+        "legatus/crates/legatus/src/modules/host/migration_probe.rs",
+        "legatus/crates/legatus/src/modules/host/mod.rs"
+      ],
+      "change": "按 FERROVIRT_MIGRATION_MTU 可选启用源端小包和禁止分片的大包测试。路径证据缺失或大包失败时在交接前阻断。",
+      "test": "Center 迁移黑洞判定、Legatus IPv4 与 IPv6 载荷计算回归及 AArch64 检查通过。",
+      "remaining": "仅适用于允许 ICMP 的路径，需新代理、ping 工具、真实 MTU 错配及修复后重试，60 秒待测。",
+      "phase": "局部改动",
+      "commits": {
+        "ferrovirt": "9ba36252fd39d9eeefef3e5c8d7188ee7267fca1",
+        "legatus": "05a627555c9c2aee9090b802f2e90e4d69cae10d"
+      },
+      "receipt": "RCM-01M9R5DNJMVJ08BPVART8TK498",
+      "date": "2026-12-14"
+    },
+    "DFX-021-04": {
+      "files": [
+        "lictor/rust/crates/lictor-vm/src/net.rs",
+        "xvirt-autotest/autotest/framework/dfx.py",
+        "xvirt-autotest/autotest/framework/dfx_load.py",
+        "xvirt-autotest/tests/test_dfx_load.py"
+      ],
+      "change": "为受 VLAN 约束的 TAP 在启用前核对 Linux 桥实际 VLAN 集合及 PVID 和出站标签。OVS 明确 access 或 trunk 并清理冲突的旧设置，配置失败回收本次新建端口。",
+      "test": "Lictor 网络模块在 macOS 隔离运行 7 项通过，覆盖默认 VLAN 泄漏、缺失成员与错误标签。Lictor VM Linux AArch64 测试代码交叉检查通过。双向 TCP 与 UDP 中断上界、缺测和越域证据的合成回归通过。",
+      "remaining": "需目标主机 bridge -j vlan show 支持，双交换机和跨主机 VLAN 10 秒故障切换、恢复路由及误隔离实测。",
+      "phase": "局部改动",
+      "commits": {
+        "lictor": "5b37c58f682fc798e5cf8ad6d4e9478ded8f89ad",
+        "xvirt-autotest": "3766d6bf303ed7fa1702a3d47190b62e2e70480d"
+      },
+      "receipt": "RCM-01M9R5DNJMVJ08BPVART8TK498",
+      "date": "2026-12-14"
+    },
+    "DFX-022-01": {
+      "files": [
+        "xvirt-autotest/autotest/framework/dfx.py",
+        "xvirt-autotest/autotest/framework/dfx_load.py",
+        "xvirt-autotest/tests/test_dfx_load.py"
+      ],
+      "change": "新增持续 15 分钟 CPU 负载证据检查，核对采样缺口、误隔离次数、控制 P95 和卸载后首分钟相对基线。",
+      "test": "合成 95% 负载、3000 毫秒、1.2 倍边界和缺采样测试通过。",
+      "remaining": "待 95% 实际 CPU 压力和独立心跳观测，未验证资源调度隔离。",
+      "phase": "仅验证工具",
+      "commits": {
+        "xvirt-autotest": "3766d6bf303ed7fa1702a3d47190b62e2e70480d"
+      },
+      "receipt": "RCM-01M9R5DNJ63NG0VV4WB0FA6FSW",
+      "date": "2026-12-14"
+    },
+    "DFX-022-02": {
+      "files": [
+        "ferrovirt/src/service/cluster_sched.rs",
+        "ferrovirt/src/service/vm_create.rs"
+      ],
+      "change": "HA 主机按实测占用和配置内存较大值准入，任务持有在途内存至持久化或取消，拒绝时列明缺口。",
+      "test": "Center 适配测试 dfx022_parallel_requests_count_pending_bytes_and_release_on_drop 通过，覆盖边界、并发、释放和溢出。",
+      "remaining": "待真实内存压力、跨 Center 并发、60 秒拒绝及压力解除后 300 秒恢复实测。",
+      "phase": "局部改动",
+      "commits": {
+        "ferrovirt": "9ba36252fd39d9eeefef3e5c8d7188ee7267fca1"
+      },
+      "receipt": "RCM-01M9R5DNJ63NG0VV4WB0FA6FSW",
+      "date": "2026-12-14"
+    },
+    "DFX-022-03": {
+      "files": [
+        "xvirt-autotest/autotest/framework/dfx.py",
+        "xvirt-autotest/autotest/framework/dfx_load.py",
+        "xvirt-autotest/tests/test_dfx_load.py"
+      ],
+      "change": "新增分层介质失效证据判定，核对告警、坏页续跑、对照节点错误与恢复前后页标记，明确区分未恢复。",
+      "test": "合成 60 秒边界、页标记变化、异常继续和显式不可恢复测试通过。",
+      "remaining": "未在真实 QEMU 上注入分层介质故障，需验证坏页隔离及跨节点影响。",
+      "phase": "仅验证工具",
+      "commits": {
+        "xvirt-autotest": "3766d6bf303ed7fa1702a3d47190b62e2e70480d"
+      },
+      "receipt": "RCM-01M9R5DNJ63NG0VV4WB0FA6FSW",
+      "date": "2026-12-14"
+    },
+    "DFX-027-01": {
+      "files": [
+        "ferrovirt/src/service/host_maint.rs"
+      ],
+      "change": "evacuate 提交和执行前均复查共享存储健康与迁出阻断项。预检按目标逐台扣减内存预留，阻断时不进入迁移。",
+      "test": "Center 适配测试 dfx027_evacuate_rejects_degraded_storage_and_impossible_moves_before_mutation 通过。",
+      "remaining": "普通维护与升级不是同一路径，尚缺升级回退包的可信索引及连续滚动阻断实测。",
+      "phase": "局部改动",
+      "commits": {
+        "ferrovirt": "9ba36252fd39d9eeefef3e5c8d7188ee7267fca1"
+      },
+      "receipt": "RCM-01M9R5DNMKX5X1V5C49H40Z13F",
+      "date": "2026-12-14"
+    },
+    "DFX-027-02": {
+      "files": [
+        "ferrovirt/src/service/vm_migrate/preflight.rs",
+        "ferrovirt/src/service/vm_migrate.rs",
+        "legatus/crates/legatus/src/modules/host/migration_probe.rs"
+      ],
+      "change": "按 FERROVIRT_MIGRATION_AGENT_PAIRS 可选校验运行中代理二进制 SHA-256 有序对。启用后未授权、反向或缺失组合阻断迁移。",
+      "test": "有序兼容清单、缺失回执和无效清单回归通过。",
+      "remaining": "需部署侧提供受支持清单。尚需 QEMU 和内核兼容性、混合版本迁移停顿小于 500 毫秒与 HA 120 秒实测。",
+      "phase": "局部改动",
+      "commits": {
+        "ferrovirt": "9ba36252fd39d9eeefef3e5c8d7188ee7267fca1",
+        "legatus": "05a627555c9c2aee9090b802f2e90e4d69cae10d"
+      },
+      "receipt": "RCM-01M9R5DNMKX5X1V5C49H40Z13F",
+      "date": "2026-12-14"
+    },
+    "DFX-027-03": {
+      "files": [
+        "xvirt/build-deb-xvirt/packages/xvirt-legatus/postinst",
+        "xvirt/tests/test_center_recovery.py"
+      ],
+      "change": "升级活动代理时持久记录待重启状态，重启失败或服务未激活会中止配置。重试通过后才清理标记。",
+      "test": "模拟 systemctl 失败、假成功、重新配置和原本停用的服务，隔离测试通过。",
+      "remaining": "待多节点编排停止、回退包验证、旧包 20 分钟恢复和配置数据对比。",
+      "phase": "局部改动",
+      "commits": {
+        "xvirt": "ead51571312997db2e66cf4c2e9e8cdf9dc1c3e2"
+      },
+      "receipt": "RCM-01M9R5DNMKX5X1V5C49H40Z13F",
+      "date": "2026-12-14"
+    },
+    "DFX-027-04": {
+      "files": [
+        "ferrovirt/src/main.rs",
+        "ferrovirt/src/service/disk_datastore.rs",
+        "ferrovirt/src/center_backup.rs",
+        "ferrovirt/src/service/schema_fix.rs"
+      ],
+      "change": "磁盘存储列、索引及字符排序规则迁移出错时终止启动，避免继续执行清扫、调度和接单。可将预升级备份导出至隔离库恢复，未完成导入拒绝启用。",
+      "test": "failed_disk_schema_change_prevents_startup、wrong_master_role_and_incomplete_import_are_blocked 通过，模拟数据库连接池已关闭和中断导入。",
+      "remaining": "MariaDB DDL 可能部分提交，仍需真实预升级快照、半途失败、隔离恢复及再升级演练，回退 30 分钟未测。",
+      "phase": "局部改动",
+      "commits": {
+        "ferrovirt": "9ba36252fd39d9eeefef3e5c8d7188ee7267fca1"
+      },
+      "receipt": "RCM-01M9R5DNMKX5X1V5C49H40Z13F",
+      "date": "2026-12-14"
+    },
+    "DFX-028-02": {
+      "files": [
+        "lycan/lycan/autoinstall.py",
+        "lycan/tests/test_dfx_preflight.py",
+        "fledge/fledge.py",
+        "fledge/tests/test_dfx_attempts.py"
+      ],
+      "change": "应答预检失败回报阶段与独立尝试号，避免回传解析原文。Fledge 保留最近 16 次摘要并正确记录重试进度 0。",
+      "test": "解析失败、零选盘、重复回调、独立尝试号通过。Lycan 38 项、Fledge 10 项通过。",
+      "remaining": "需配置可用回调地址。真实 PXE 送达 60 秒、写盘前阻断和重新下发待验。",
+      "phase": "局部改动",
+      "commits": {
+        "lycan": "73a9a5bdb451759a5108eaddb1901801deddadad",
+        "fledge": "c9b503a17a42edae79a0edbadf6cbe95d7135894"
+      },
+      "receipt": "RCM-01M9R5DQ03CMKJ3E20DNFTHY26",
+      "date": "2026-12-14"
+    },
+    "DFX-028-04": {
+      "files": [
+        "lycan/lycan/config.py",
+        "lycan/tests/test_dfx_preflight.py",
+        "xvirt/tests/test_system_mirror.py",
+        "xvirt/build-deb-xvirt/build-xvirt-debs.sh",
+        "xvirt/build-deb-xvirt/assets/xvirt-system-mirror",
+        "xvirt/build-deb-xvirt/assets/xvirt-system-mirror.service",
+        "xvirt/build-deb-xvirt/assets/xvirt-system-mirror.timer",
+        "xvirt/build-deb-xvirt/packages/xvirt-init/control.in",
+        "xvirt/build-deb-xvirt/packages/xvirt-init/postinst",
+        "xvirt/build-deb-xvirt/packages/xvirt-init/prerm",
+        "xvirt/build-deb-xvirt/packages/xvirt-init/postrm"
+      ],
+      "change": "Lycan 拒绝将显式双盘镜像配置静默降级为单盘。新增 30 秒只读巡检，从根、启动和 EFI 文件系统向下查找已部署的 Linux MD RAID1，记录成员槽位、状态、降级数、重建动作和进度、上次差异计数。跳过非系统盘和未配置镜像，热备不计作活跃成员。",
+      "test": "Lycan 预检 2 项、xvirt 合成挂载/sysfs 隔离回归 6 项通过，含 LVM、分区、热备、降级、恢复及差异检查。安装脚本和构建脚本语法检查通过。",
+      "remaining": "未部署到 Linux，未操作真实磁盘。待实测 60 秒告警、单盘启动、更换和重建、重建后逐盘校验及未选中数据盘不变。读取 mismatch_cnt 不等于本轮已完成一致性全检。",
+      "phase": "局部改动",
+      "commits": {
+        "lycan": "73a9a5bdb451759a5108eaddb1901801deddadad",
+        "xvirt": "ead51571312997db2e66cf4c2e9e8cdf9dc1c3e2"
+      },
+      "receipt": "RCM-01M9R5DQ03CMKJ3E20DNFTHY26",
+      "date": "2026-12-14"
+    },
+    "DFX-029-03": {
+      "files": [
+        "ferrovirt/src/service/alert_notify.rs"
+      ],
+      "change": "按通知时间优先处理新告警，最多并发处理 4 条，单次投递设截止时间，每次重试前复核告警状态。",
+      "test": "默认策略、到期判定和最多 3 次尝试的 1 秒、2 秒退避测试通过。",
+      "remaining": "缺少邮件和 Webhook 接收端积压测试。待验证默认零外发、首次 60 秒及失败流量。",
+      "phase": "局部改动",
+      "commits": {
+        "ferrovirt": "9ba36252fd39d9eeefef3e5c8d7188ee7267fca1"
+      },
+      "receipt": "RCM-01M9R5DQHKSS76G2QH24JKZAHG",
+      "date": "2026-12-14"
+    },
+    "DFX-029-04": {
+      "files": [
+        "ferrovirt/src/service/alert.rs",
+        "ferrovirt/src/service/alert_rule.rs",
+        "ferrovirt/src/service/alert_notify.rs",
+        "ferrovirt/tests/test_dfx_sql.py"
+      ],
+      "change": "确认后仍保留恢复采样，按键加锁并在事务中关闭已确认轮次、清除抑制，成功提交后再发通知。",
+      "test": "基线已复现。SQLite 内存执行实际筛选和更新语句，确认、过期、重启、清除、复发分支通过。",
+      "remaining": "待 MariaDB 并发、24 小时跨窗与 60 秒恢复通知实测。",
+      "phase": "局部改动",
+      "commits": {
+        "ferrovirt": "9ba36252fd39d9eeefef3e5c8d7188ee7267fca1"
+      },
+      "issue": "OBS-01M9QMEX3586SSMVMFNZ59B2Q5",
+      "receipt": "RCM-01M9R5DQHKSS76G2QH24JKZAHG",
+      "date": "2026-12-14"
+    },
+    "DFX-031-02": {
+      "files": [
+        "xvirt-autotest/autotest/framework/dfx_tls.py",
+        "xvirt-autotest/tests/test_dfx_tls.py"
+      ],
+      "change": "新增独立 TLS 探针，仅握手并核对证书链和主机名，按注入与修复时刻分别计 60/120 秒，拒绝错误信任，重连要求已验证的新证书指纹匹配。",
+      "test": "python -m autotest.framework.dfx_tls --help 可执行，5 项离线模拟通过，涵盖过期、未受信替换、错误主机名、边界超时、原证书复用和命令行返回值。",
+      "remaining": "需隔离环境 TLS 监听端实测换证，传入同一观察端的 monotonic_ns 起点及独立取得的预期新指纹。未验证节点管理通道，不用于 ZMQ。",
+      "phase": "仅验证工具",
+      "commits": {
+        "xvirt-autotest": "3766d6bf303ed7fa1702a3d47190b62e2e70480d"
+      },
+      "receipt": "RCM-01M9R5DQQYBS8S4NRWACMG1J6B",
+      "date": "2026-12-14"
+    },
+    "DFX-031-03": {
+      "files": [
+        "ferrovirt/src/service/auth.rs"
+      ],
+      "change": "二次认证和改密复核签发的认证来源与节点角色，不将未知或外部类型转由本地用户库校验。",
+      "test": "登录与二次认证来源隔离测试通过，覆盖 LDAP、OIDC、内部账号和 PAM。",
+      "remaining": "当前管理端未集成外部目录，需实际目录和有权限的应急账号执行 5 分钟断连、角色及 60 秒恢复验证。",
+      "phase": "局部改动",
+      "commits": {
+        "ferrovirt": "9ba36252fd39d9eeefef3e5c8d7188ee7267fca1"
+      },
+      "receipt": "RCM-01M9R5DQQYBS8S4NRWACMG1J6B",
+      "date": "2026-12-14"
+    },
+    "DFX-032-02": {
+      "files": [
+        "ferrovirt/src/service/alert_notify.rs"
+      ],
+      "change": "SMTP 解析与连接分开，解析上限 8 秒且每次新投递重新查询。Webhook 新连接等待上限 8 秒，错误去除请求 URL。",
+      "test": "模拟解析超时、空地址及重新获取不同地址通过。",
+      "remaining": "待真实 DNS 撤销、TTL 后重连、存量连接连续性及 10 秒和 60 秒时限验证。",
+      "phase": "局部改动",
+      "commits": {
+        "ferrovirt": "9ba36252fd39d9eeefef3e5c8d7188ee7267fca1"
+      },
+      "receipt": "RCM-01M9R5DQY2YG15SNSH47QE9937",
+      "date": "2026-12-14"
+    },
+    "DFX-035-01": {
+      "files": [
+        "xvirt-autotest/autotest/framework/dfx.py",
+        "xvirt-autotest/autotest/framework/dfx_load.py",
+        "xvirt-autotest/tests/test_dfx_load.py"
+      ],
+      "change": "按预热后连续 72 小时观测核对首末小时 RSS 和 FD 中位数、10 台 VM 写入计数、非计划重启和各周期任务。",
+      "test": "合成 72 小时序列验证 10% 边界、超限、丢写计数、缺轮次和采样断档。",
+      "remaining": "未跑 72 小时实际负载。需逐笔比较原始写入账本、快照、查询和代理重启回执。",
+      "phase": "仅验证工具",
+      "commits": {
+        "xvirt-autotest": "3766d6bf303ed7fa1702a3d47190b62e2e70480d"
+      },
+      "receipt": "RCM-01M9R5DSBJQNJCG7MMNYKZC2HT",
+      "date": "2026-12-14"
+    }
+  },
+  "review_only_heads": {
+    "qemu": "daf3ae2ceb9c44e2655d0e6db141789d2dc0082e"
+  },
+  "issues": {
+    "OBS-01M9MSH6C4S4BZFT2VM9K2YZMB": [
+      "TC-DFX-028-03",
+      "TC-DFX-033-02"
+    ],
+    "OBS-01M9MSQJKP5WYSW85Q31AF4CYQ": [
+      "TC-DFX-025-01",
+      "TC-DFX-025-02",
+      "TC-DFX-025-04"
+    ],
+    "OBS-01M9NCNNWVT4WZR5GDXY9GRKHR": [
+      "TC-DFX-036-04"
+    ],
+    "OBS-01M9ND185PHTBJMQ1KSWBWT1R0": [
+      "TC-DFX-025-02",
+      "TC-DFX-026-03"
+    ],
+    "OBS-01M9ND3NVRHBZM9BA5WEBKN600": [
+      "TC-DFX-034-02"
+    ],
+    "OBS-01M9PA9M3A9QJ0D2HCM4RYFTVF": [
+      "TC-DFX-006-04",
+      "TC-DFX-034-03"
+    ],
+    "OBS-01M9PADC5D12YDYX3A109T9ZB6": [
+      "TC-DFX-019-03"
+    ],
+    "OBS-01M9PADC5VA3MDYA0D7ASQW8TN": [
+      "TC-DFX-019-04"
+    ],
+    "OBS-01M9PADC5VKBJH18G9Q2VCPZMY": [
+      "TC-DFX-014-04",
+      "TC-DFX-035-02"
+    ],
+    "OBS-01M9Q0ETS42GPXX3SS3QMNS062": [
+      "TC-DFX-010-03"
+    ],
+    "OBS-01M9Q0TFMRRY7F990DQSEXJB7E": [
+      "TC-DFX-026-01"
+    ],
+    "OBS-01M9Q0TWKC1PDDC0JWA6XDJMCD": [
+      "TC-DFX-017-01",
+      "TC-DFX-035-04"
+    ],
+    "OBS-01M9QJZTZSDKGWZWQDR3FM2G73": [
+      "TC-DFX-030-01"
+    ],
+    "OBS-01M9QK06PRTQHRT74DP94K5VF6": [
+      "TC-DFX-030-02"
+    ],
+    "OBS-01M9QK0JM3341JTVSCWYVYECEA": [
+      "TC-DFX-030-04"
+    ],
+    "OBS-01M9QKFM1MK01ZHYHR4VFNJZZK": [
+      "TC-DFX-030-01"
+    ],
+    "OBS-01M9QMECYY6EAGEF1CK0D1RMYH": [
+      "TC-DFX-010-02"
+    ],
+    "OBS-01M9R4P54D0HH633WG939S4Q7W": [
+      "TC-DFX-010-04"
+    ],
+    "OBS-01M9QMECYY3Z7AHCXM29SVAVRH": [
+      "TC-DFX-018-02"
+    ],
+    "OBS-01M9QMEX1MYCB19E0XCS6JKK35": [
+      "TC-DFX-018-04"
+    ],
+    "OBS-01M9QMECYXC2H4ZZ5KQ6D14QQB": [
+      "TC-DFX-020-04"
+    ],
+    "OBS-01M9QMEX3586SSMVMFNZ59B2Q5": [
+      "TC-DFX-029-04"
+    ]
+  },
+  "requirement_status": {
+    "REQ-DFX-001": "draft",
+    "REQ-DFX-002": "draft",
+    "REQ-DFX-003": "draft",
+    "REQ-DFX-004": "draft",
+    "REQ-DFX-005": "draft",
+    "REQ-DFX-006": "draft",
+    "REQ-DFX-007": "draft",
+    "REQ-DFX-008": "draft",
+    "REQ-DFX-009": "draft",
+    "REQ-DFX-010": "draft",
+    "REQ-DFX-011": "draft",
+    "REQ-DFX-012": "draft",
+    "REQ-DFX-013": "draft",
+    "REQ-DFX-014": "draft",
+    "REQ-DFX-015": "draft",
+    "REQ-DFX-016": "draft",
+    "REQ-DFX-017": "draft",
+    "REQ-DFX-018": "draft",
+    "REQ-DFX-019": "draft",
+    "REQ-DFX-020": "draft",
+    "REQ-DFX-021": "draft",
+    "REQ-DFX-022": "draft",
+    "REQ-DFX-023": "draft",
+    "REQ-DFX-024": "draft",
+    "REQ-DFX-025": "draft",
+    "REQ-DFX-026": "draft",
+    "REQ-DFX-027": "draft",
+    "REQ-DFX-028": "draft",
+    "REQ-DFX-029": "draft",
+    "REQ-DFX-030": "approved",
+    "REQ-DFX-031": "draft",
+    "REQ-DFX-032": "draft",
+    "REQ-DFX-033": "draft",
+    "REQ-DFX-034": "draft",
+    "REQ-DFX-035": "draft",
+    "REQ-DFX-036": "draft"
+  },
+  "latest_regression": {
+    "summary": {
+      "concilium": "HA 策略、仲裁及隔离测试共 156 个断言通过",
+      "ferrovirt": "Center 在 macOS 适配环境下通过 390 项，另有 SQLite 2 项通过。未做主备实机切换",
+      "fulmar": "三个库共 69 项通过，另做 Linux AArch64 编译检查。未接真实共享盘",
+      "hyper-agent": "资源代理 4 项及事件 2 项通过",
+      "kestrel": "沿用上轮 64 项及 HTTP 选测 6 项通过的结果。Darwin 上 /dev/full 和 statvfs 相关的 2 项失败，待 Linux 复测",
+      "legatus": "多路径和 Bond 独立测试各 4 项、迁移 1 项通过，另做 Linux 编译检查",
+      "lictor": "CLI 9 项和网络 7 项通过，VM 与 CLI 通过 Linux AArch64 编译检查",
+      "petrel": "沿用上轮 68 项通过的结果",
+      "praesidium": "沿用上轮 102 项通过的结果",
+      "xvirt": "Python 14 项及 XVT 8 项通过",
+      "xvirt-autotest": "自动化框架 103 项通过，含 DFX 37 项",
+      "xvirt-client": "沿用上轮 142 项及 Vite 构建通过的结果",
+      "lycan": "安装预检等 38 项通过",
+      "fledge": "PXE 安装状态等 10 项通过"
+    },
+    "ferrovirt_macos_adapted_tests": [
+      "center_writer::tests::enrollment_cannot_silently_fall_back_to_standalone",
+      "center_writer::tests::partition_stale_lease_or_wrong_writer_blocks_admission",
+      "center_writer::tests::witness_must_be_separate_from_the_writer",
+      "center_writer::tests::failback_requires_new_term_current_fence_and_exact_cutover",
+      "center_writer::tests::lagging_or_divergent_replica_cannot_promote",
+      "controller::vcenter::dr::service_identity_tests::center_login_cannot_invoke_dr_service_actions",
+      "controller::dr_proxy::tests::rejects_traversal_paths",
+      "center_backup::tests::restored_admin_requires_valid_hash_and_enabled_non_service_account",
+      "controller::auth::signoff_tests::signed_group_and_actor_are_single_use_and_expire_on_deadline",
+      "controller::vcenter::host::internal_ip::inventory::tests::concurrent_edit_or_shared_record_requires_reconciliation",
+      "center_backup::tests::restored_channel_and_host_credentials_require_matching_key",
+      "controller::vcenter::host::internal_ip::tests::management_requires_a_current_enabled_admin_not_a_service_token",
+      "controller::vcenter::host::internal_ip::inventory::tests::only_final_matching_profile_can_refresh_an_address",
+      "controller::vcenter::host::internal_ip::tests::never_send_window_to_legacy_action_or_allow_target_overrides",
+      "controller::vcenter::host::internal_ip::tests::temporary_ack_is_not_persistent_and_legacy_or_mismatched_replies_fail",
+      "error::tests::coded_error_renders_english_and_preserves_cause_cancel",
+      "error::tests::cbt_coded_errors_keep_410_and_412_statuses",
+      "error::tests::operation_error_maps_e_codes_to_http_status",
+      "error::tests::operation_update_err_info_propagates_through_to_err_info",
+      "error::tests::uncoded_external_fallback_from_agent_preserves_http_400",
+      "jwt::tests::jwt_new_rejects_empty_short_placeholder_and_trivial_secrets",
+      "controller::vcenter::host::internal_ip::tests::both_ip_routes_require_interactive_auth_and_explicit_confirmation_fields",
+      "log_ext::tests::request_id_charset_and_length",
+      "node_zmq::tests::sys58_check_auth_token_propagates_db_error_instead_of_unauthorized",
+      "node_zmq::tests::build_envelope_populates_explicit_auth",
+      "log_ext::tests::loop_track_first_warn_then_suppress_then_recover",
+      "service::aegis_cbt::tests::cbt_agent_errors_map_to_410_and_412",
+      "node_zmq::tests::send_failure_removes_and_notifies_node_waiter",
+      "service::aegis_cbt::tests::change_id_validation_blocks_traversal_and_wildcards",
+      "service::aegis_cbt::tests::safe_bind_host_never_returns_wildcard",
+      "service::aegis_cbt::tests::dp_g06_checkpoint_error_classifier_catches_timeouts_and_mid_clear_failures",
+      "service::aegis_tickets::tests::dp_g12_ticket_row_kept_when_nbd_stop_fails_and_deleted_when_confirmed",
+      "service::aegis_cbt::tests::dp_g07_g11_access_ticket_and_boot_after_offline_cp_guards",
+      "service::alert::tests::normalize_strips_ha_timestamp_suffix_only",
+      "service::aegis_cbt::tests::dp_g01_g04_cp_range_collects_intervening_deltas_and_validates_epoch",
+      "center_backup::tests::unsigned_manifest_and_unfinished_dump_unusable",
+      "service::alert_notify::tests::channel_retries_stop_after_three_attempts",
+      "service::alert_notify::tests::default_policy_has_20m_critical_120m_lower_and_24h_ack_suppress",
+      "service::alert_notify::tests::notification_due_tracks_first_send_and_repeat_interval",
+      "service::alert_notify::tests::policy_validation_rejects_out_of_range_intervals",
+      "service::alert_notify::tests::sms_channel_is_deferred_and_cannot_be_enabled",
+      "service::alert_rule::tests::builtin_fields_exist",
+      "service::alert_rule::tests::ops_and_format",
+      "service::alert_notify::tests::mime_message_encodes_utf8_subject_without_pre_base64_dot_stuff",
+      "service::alert_rule::tests::ot_s19_hysteresis_and_retired_object_classification",
+      "service::alert_notify::tests::secret_seal_unseal_and_masking_never_leak_plaintext",
+      "service::alert_rule::tests::scope_matching",
+      "service::auth::tests::reauthentication_never_falls_back_to_another_provider",
+      "service::auth::tests::resolve_login_auth_type_enforces_role_separation",
+      "service::auth::tests::validate_password_change_checks_all_constraints",
+      "service::backup_orch::tests::application_requires_explicit_live_quiesce_and_matching_prepare",
+      "center_backup::tests::wrong_master_role_and_incomplete_import_are_blocked",
+      "service::backup_orch::tests::dual_bitmap_mode_selection_handles_first_explicit_valid_and_missing_bitmap",
+      "service::backup_orch::tests::parses_scanned_backup_pool_points_and_disks",
+      "service::backup_orch::tests::raw_transfer_requires_all_artifacts_and_matching_totals",
+      "service::backup_orch::tests::replacement_disk_never_inherits_a_baseline_from_its_reused_slot",
+      "service::backup_orch::tests::wire_payloads_align_with_legatus_and_lictor_contracts",
+      "service::backup_restore::isolation_tests::isolated_restore_never_falls_back_to_the_production_bridge",
+      "service::backup_orch::tests::scan_rejects_partial_manifests_and_uses_actual_legatus_config",
+      "service::cluster_admin::tests::cleanup_tables_cover_all_cluster_child_tables",
+      "service::cluster_admin::tests::validates_new_cluster_request_and_ha_failover_level",
+      "service::backup_restore::tests::deleted_vm_restore_new_builds_valid_request_from_backup_config_and_disks",
+      "service::cluster_concilium::tests::ctl_k15_concilium_cluster_id_never_collides_and_fits_c_buffer",
+      "service::cluster_concilium::tests::bootstrap_is_false_for_multi_node_cluster_and_true_for_single_node",
+      "service::cluster_concilium::tests::ha_enabled_requires_ipmi_on_every_cluster_member",
+      "service::cluster_concilium::tests::now_version_is_strictly_monotonic",
+      "service::cluster_power::tests::eligibility_excludes_center_petrel_tiebreaker_untested_and_recent_boot",
+      "service::cluster_power::tests::asymmetric_hysteresis_triggers_standby_on_sustained_low_and_wake_on_high",
+      "service::cluster_power::tests::uptime_since_wake_and_wall_clock_streak_measure_real_minutes",
+      "service::cluster_power::tests::parse_host_power_patch_validates_all_fields_before_write",
+      "service::cluster_rules::tests::detects_contradictory_must_rules_and_host_count_overflow",
+      "service::cluster_rules::tests::evaluates_must_and_should_placement_violations",
+      "service::cluster_sched::tests::dfx022_parallel_requests_count_pending_bytes_and_release_on_drop",
+      "service::cluster_sched::tests::dfx004_lost_host_and_heterogeneous_reserve_are_not_ignored",
+      "service::cluster_sched::tests::placement_filters_maintenance_and_ranks_lower_load_first",
+      "service::cluster_sched::tests::dynamic_balancer_suggests_move_from_hot_to_cold_and_respects_cooldown",
+      "service::cluster_sched::tests::placement_rejects_host_missing_from_datastore_map",
+      "service::cluster_view::tests::all_nodes_agree_adopts_without_split_brain",
+      "service::cluster_view::tests::conflicting_dual_quorum_refuses_to_adopt_fenced",
+      "service::cluster_view::tests::d19_quorum_majority_wins_over_minority_and_raises_split_brain",
+      "service::cluster_view::tests::dfx_014_fenced_source_does_not_authorize_another_vm_or_destination",
+      "service::cluster_view::tests::dfx_014_live_node_list_must_confirm_current_fence",
+      "service::cluster_view::tests::dfx_014_live_cib_and_target_identity_must_agree",
+      "service::cluster_view::tests::dfx_014_only_the_executor_may_have_live_fence_evidence",
+      "service::cluster_view::tests::dfx_014_relocation_requires_same_cluster_and_original_source",
+      "service::cluster_view::tests::dfx_014_pub_quorum_also_requires_active_state",
+      "service::console_proxy::tests::tls_connector_builds_cleanly",
+      "service::console_proxy::tests::upstream_ws_url_handles_loopback_ipv4_and_ipv6",
+      "service::console_proxy::tests::registry_enforces_port_range_and_session_revoke",
+      "service::cpu_compat::tests::cross_vendor_qemu64_with_genuine_intel_effective_cpu_migrates_to_amd",
+      "service::cpu_compat::tests::epyc_on_intel_is_rejected_both_by_vendor_and_runnable_models",
+      "service::cpu_compat::tests::generic_qemu64_works_across_intel_and_amd_and_checks_phys_bits",
+      "service::cpu_compat::tests::cluster_candidates_recommends_vendor_for_intel_only_and_cross_vendor_for_mixed",
+      "service::cpu_compat::tests::host_model_is_checked_like_passthrough_and_rejects_cross_vendor",
+      "service::datastore_upload::tests::names",
+      "service::cpu_compat::tests::passthrough_allows_same_gen_different_sku_and_ignores_nested_bit",
+      "service::disk_datastore::tests::file_disk_takes_longest_mount_prefix",
+      "service::disk_datastore::tests::petrel_disk_maps_only_when_there_is_exactly_one_petrel_store",
+      "service::disk_datastore::failed_disk_schema_change_prevents_startup",
+      "service::dr_capture::tests::direct_configuration_checks",
+      "service::dr_capture::tests::takeover_configuration_must_match_the_vm",
+      "service::dr_emergency::tests::synthesizes_valid_realize_config_without_praesidium",
+      "service::dr_guard::tests::input_checks",
+      "service::dr_capture::tests::takeover_configuration_starts_at_the_takeover_point",
+      "service::dr_placeholder::tests::versions_only_move_forward",
+      "service::dr_realize::tests::bad_requests_and_bad_placeholders",
+      "service::dr_realize::tests::drill_body_enforces_isolated_network_rules",
+      "service::dr_realize::tests::host_parameters_come_from_the_completed_configuration",
+      "service::aegis_cbt::tests::dp_g01_g02_per_vm_cbt_mutex_serializes_same_vm_and_allows_different_vms",
+      "service::dr_realize::tests::mapping_must_cover_the_vm",
+      "service::dr_realize::tests::offline_restore_allows_no_network_only_when_no_interfaces_exist",
+      "service::ds_capacity::tests::auto_pause_excludes_owner_only_and_non_running_vms",
+      "service::alert_notify::tests::dns_gap_is_bounded_and_new_delivery_uses_fresh_addresses",
+      "service::dr_realize::tests::request_is_built_from_the_placeholder",
+      "service::ds_capacity::tests::capacity_pause_requires_a_specific_disk_pool",
+      "service::ds_capacity::tests::default_percent_thresholds_80_and_90_trigger_correctly",
+      "service::ds_capacity::tests::free_bytes_mode_and_auto_pause_thresholds",
+      "service::ds_capacity::tests::hysteresis_prevents_flapping",
+      "service::ds_capacity::tests::invalid_policies_rejected",
+      "service::ds_capacity::tests::queued_pause_is_invalid_after_recovery_detach_migration_or_restart",
+      "service::dvs_member::tests::backoff",
+      "service::enrollment::tests::d18_vm_write_path_blocks_mutations_and_allows_reads_and_control_routes",
+      "service::event::tests::classify_host_event_drops_stale_shutoff_and_relocates_or_alerts_on_running",
+      "service::dvs_member::tests::csv",
+      "service::event::tests::dfx_014_replayed_running_must_be_confirmed_on_new_host",
+      "service::event::tests::dfx_014_uncertain_or_still_alive_owner_cannot_be_replaced",
+      "service::host_bond::tests::validate",
+      "service::host_maint::tests::dfx004_maintenance_requires_an_affirmative_ha_leave_receipt",
+      "service::host_maint::tests::maintenance_lock_serializes_peers_without_blocking_child_migration",
+      "service::host_maint::tests::dfx027_evacuate_rejects_degraded_storage_and_impossible_moves_before_mutation",
+      "service::host_maint::tests::quorum_precheck_protects_two_node_and_three_node_clusters",
+      "service::host_maint::tests::terminal_status_and_blocking_vm_power_policy",
+      "service::host_manager::tests::set_connected_preserves_maintenance_and_standby_and_clears_on_wake",
+      "service::host_sync::adapter_type_tests::unknown_or_missing_type_becomes_null",
+      "service::host_sync::adapter_type_tests::known_types_kept",
+      "service::host_sync::adapter_type_tests::ot_c13_extract_disk_usage_respects_agent_usage_in_use_and_partitions",
+      "service::host_sync::scanned_nic_tests::skip_vm_taps",
+      "service::host_sync_vms::tests::evo05_fk_restore_guard_closes_connection_whenever_restore_fails",
+      "service::kestrel_client::tests::key_part_matches_producers",
+      "service::host_sync_vms::tests::dfx_014_bad_inventory_cannot_purge_a_host",
+      "service::kestrel_client::tests::ot_s20_and_s22_parse_objects_and_rollup_series_metadata",
+      "service::kestrel_conf::tests::loopback_detection",
+      "service::kestrel_conf::tests::parse_conf",
+      "center_backup::tests::corrupt_latest_never_publishes_and_previous_reports_rpo_gap",
+      "service::kestrel_conf::tests::compute_role_never_writes_local_mirror",
+      "service::local_cdp::tests::an_empty_or_misdirected_export_is_not_a_success",
+      "service::local_cdp::tests::cross_disk_restore_uses_time_ordered_intersection_and_distinct_seqs",
+      "service::local_cdp::tests::archive_requires_every_disk_and_no_blocked_partial_or_skipped_reports",
+      "service::kestrel_conf::tests::ensure_local_mirror_upgrades_legacy_enrolled_standalone",
+      "service::local_cdp::tests::extracts_disks_defaults_and_strips_clone_macs",
+      "service::local_cdp::tests::deleted_vm_cdp_clone_falls_back_to_saved_vm_config_json",
+      "service::local_cdp::tests::rollback_requires_positive_host_evidence_of_poweroff",
+      "service::local_cdp::tests::rollback_checks_current_disk_inventory_before_overwriting_any_disk",
+      "service::local_cdp::tests::validates_restore_request_modes_and_points",
+      "service::log_export::tests::includes_unknown_requested_nodes_without_duplicating_management",
+      "service::local_cdp::tests::unavailable_wrong_or_shortened_chains_do_not_validate",
+      "service::log_export::tests::redacts_secrets_and_private_keys",
+      "service::log_export::tests::ustar_preserves_long_unicode_names_and_rejects_unrepresentable_paths",
+      "service::log_export::tests::validates_export_time_range_format_order_and_31_day_limit",
+      "service::dr_placeholder::tests::input_checks",
+      "service::log_export::tests::rpc_success_requires_a_valid_redacted_archive_written_to_disk",
+      "service::kestrel_conf::tests::standalone_enroll_writes_center_and_local_mirror",
+      "service::memory_view::tests::detects_numa_imbalance_from_spread_or_remote_rate",
+      "service::memory_view::tests::builds_seven_segment_physical_memory_bar",
+      "service::memory_view::tests::folds_36_buckets_into_five_heat_tiers",
+      "service::memory_view::tests::physical_bar_and_heat_fold_handle_empty_and_zero_totals_safely",
+      "service::memory_view_cluster::tests::evaluates_cluster_conclusion_thresholds",
+      "service::memtier_profile::tests::builtins_are_valid",
+      "service::memtier_profile::tests::merge_keeps_and_clears",
+      "service::memtier_profile::tests::observe_builtin_and_validation_rules",
+      "service::memtier_profile::tests::resolve_order_vm_host_cluster_platform",
+      "service::memtier_profile::tests::validate_rejects_bad_values",
+      "service::memtier_reserve::tests::auto_reserve_adds_overhead",
+      "service::log_export::tests::gzip_is_redacted_across_members_and_invalid_data_is_excluded",
+      "service::memtier_profile::tests::vm_overrides_win_and_clamp_fixed",
+      "service::memtier_reserve::tests::reserve_mode_reads_plan",
+      "service::memtier_view::tests::compute_apply_pct_clamps_and_floors",
+      "service::migrate_net::tests::cidr_parse_and_match",
+      "service::migrate_plan::tests::disk_match",
+      "service::migrate_net::tests::pick_from_scan",
+      "service::migrate_plan::tests::seg",
+      "service::overview::tests::fs_ds_metrics_isolates_local_and_deduplicates_shared",
+      "service::overview::tests::key_tail",
+      "service::memtier_view::tests::extract_host_advice_sorts_by_fine_mb_desc",
+      "service::log_export::tests::writes_valid_ustar_archive",
+      "service::petrel_orch::tests::adaptive_mon_selection_single_for_two_and_three_raft_for_three_plus",
+      "service::petrel_orch::tests::parse_mon_ips_handles_comma_separated_endpoints",
+      "service::protection::tests::restore_task_identity_works_for_snapshot_and_nested_cdp_tasks",
+      "service::protection::tests::timeline_etag_changes_with_points_and_boundaries",
+      "service::protection::tests::missing_checkpoints_create_gaps_without_hiding_a_separate_snapshot",
+      "service::protection::tests::resolves_snap_and_blocks_thinned_interior",
+      "service::protection_sched::tests::cdp_restore_never_mixes_selector_with_timestamp",
+      "service::protection::tests::failed_incomplete_or_unbacked_points_cannot_be_selected",
+      "service::protection_sched::tests::extracts_cdp_archive_bytes_and_disk_seqs",
+      "service::protection_sched::tests::restore_backing_classifies_backup_pool_orphaned_cdp_and_snapshot",
+      "service::protection_sched::tests::restored_schedule_claims_one_slot_and_blocks_unknown_outcomes",
+      "service::protection_sched::tests::retention_preserves_last_good_point_even_when_all_expire",
+      "service::protection_sched::tests::raw_restore_requires_the_recorded_independent_disk_inventory",
+      "service::protection_sched::tests::cron_parser_computes_next_due_time_and_detects_due_schedules",
+      "service::protection_sched::tests::retention_prunes_by_count_and_days_while_protecting_pinned_and_named_points",
+      "service::protection_sched::tests::snapshot_clone_sources_parses_petrel_snap_variants_and_fallback_uuid",
+      "service::protection_sched::tests::snapshot_clone_sources_rejects_unbacked_or_incomplete_snapshots",
+      "service::protection_sched::tests::snapshot_clone_sources_supports_mixed_fulmar_and_petrel_disks",
+      "service::read::host::tests::ot_c13_whole_disk_usage_excludes_osd_fulmar_lvm_and_vm_passthrough",
+      "service::resource_metrics::tests::derived_columns",
+      "service::resource_metrics::tests::duration_and_step",
+      "service::resource_plan::tests::bridge_numa_rows_from_topology",
+      "service::resource_plan::tests::vnuma_auto_only_survives_on_auto_vnuma",
+      "service::resource_plan::tests::event_cols_need_complete_placement",
+      "service::resource_metrics::tests::ot_s22_out_reports_actual_tier_step_and_rollup_min_max",
+      "service::sched::tests::ancestor_chain_stops_at_finished_tasks_and_cycles",
+      "service::resource_plan::tests::event_cols_keep_auto_vnuma_cells",
+      "service::sched::tests::compatibility_matrix",
+      "service::sched::tests::child_is_not_blocked_by_its_running_ancestors",
+      "service::sched::tests::configured_limit_overrides_default_per_resource",
+      "service::sched::tests::decisions_depend_only_on_snapshot_not_on_mid_round_changes",
+      "service::sched::tests::display_only_objects_never_conflict",
+      "service::sched::tests::expand_running_blocks_vm_start_on_that_pool",
+      "service::sched::tests::destination_pool_counts_too",
+      "service::sched::tests::cancel_flag_is_visible_inside_task_scope_only",
+      "service::sched::tests::grandchild_is_exempt_from_whole_chain_but_not_from_others",
+      "service::sched::tests::later_task_without_conflict_may_go_first",
+      "service::sched::tests::not_ready_task_still_reserves_its_locks",
+      "service::sched::tests::oversize_request_admitted_only_when_quota_idle",
+      "service::sched::tests::lock_blocked_task_does_not_reserve_quota",
+      "service::sched::tests::quota_admits_up_to_limit_then_queues",
+      "service::sched::tests::siblings_still_serialize_on_the_same_object",
+      "service::sched::tests::quota_on_other_pool_is_independent",
+      "service::sched::tests::same_vm_tasks_are_serialized_in_submit_order",
+      "service::sched::tests::strict_mode_blocks_everything_after_first_waiter",
+      "service::sched::tests::task_quotas_merge_same_resource",
+      "service::sched::tests::unknown_task_holds_lock_and_blocks_conflicting_queued_tasks",
+      "service::sched::tests::vm_start_running_blocks_expand_and_later_vm_cannot_jump_ahead",
+      "service::sched::tests::vm_tasks_on_same_pool_and_switch_run_together",
+      "service::sched::tests::waiting_big_request_is_not_starved_by_later_small_ones",
+      "service::sched::tests::spawn_in_current_task_carries_task_context",
+      "service::secret_box::tests::hmac_sha256_matches_rfc4231_vectors",
+      "service::secret_box::tests::unseal_supports_legacy_v1_and_plaintext_passthrough",
+      "service::self_check::tests::connected_and_available_datastores_score_100_with_zero_critical_findings",
+      "service::self_check::tests::disconnected_evidence_is_scoped_to_the_current_report",
+      "service::self_check::tests::disabled_skipped_and_optional_services_do_not_penalize_healthy_node",
+      "service::secret_box::tests::seal_v2_uses_random_nonce_authenticates_and_roundtrips",
+      "service::self_check::tests::missing_or_zero_capacity_does_not_count_as_healthy",
+      "service::self_check::tests::perfect_system_scores_100_healthy",
+      "service::self_check::tests::missing_storage_evidence_is_neither_connected_nor_confirmed_offline",
+      "service::self_check::tests::single_critical_finding_caps_overall_score_at_69",
+      "service::self_check::tests::warning_only_reduces_score_into_warning_band",
+      "service::secret_box::tests::unseal_rejects_tampered_ciphertext_or_wrong_key",
+      "service::self_check::tests::failed_inventory_query_does_not_become_an_empty_healthy_inventory",
+      "service::snapshot::tests::file_backend_rules",
+      "service::snapshot::tests::infer_vm_dir_works",
+      "service::snapshot::tests::next_current_after_subtree_delete",
+      "service::snapshot::tests::reflink_and_artifact_type",
+      "service::snapshot::tests::per_disk_mode",
+      "service::snapshot::tests::petrel_artifact_parse",
+      "service::snapshot_migrate::tests::batch_cutover_result_parses_full_and_partial_switches",
+      "service::snapshot_migrate::tests::datastore_of_picks_longest_mount_prefix",
+      "service::snapshot_migrate::tests::offline_dest_files_lists_every_copied_node",
+      "service::snapshot_migrate::tests::offline_dest_files_never_includes_a_source_path",
+      "service::snapshot_migrate::tests::step_error_keeps_cancel_and_plain_failures_apart",
+      "service::snapshot_recovery::tests::memtier_restore_param",
+      "service::snapshot_migrate::tests::step_error_treats_any_failure_as_cancel_once_task_is_canceling",
+      "service::snapshot_recovery::tests::rc_03_untouched_vs_partial_delete_error_classification",
+      "service::snapshot_recovery::tests::memtier_from_agent_result",
+      "service::self_check_pdf::tests::generates_valid_multipage_offline_pdf_with_cjk_and_xref",
+      "service::snapshot_recovery::tests::rv_07_delete_abort_restores_all_untouched_when_pre_agent_db_fails",
+      "service::state_reconcile::tests::dfx_014_missing_or_contradictory_old_state_does_not_transfer_ownership",
+      "service::state_reconcile::tests::dfx_014_transient_qemu_must_not_be_promoted_to_running",
+      "service::state_reconcile::tests::global_reconcile_detects_dual_running_split_brain_and_ignores_inmigrate",
+      "service::state_reconcile::tests::global_reconcile_relocates_only_when_unreachable_old_host_is_confirmed_fenced",
+      "service::state_reconcile::tests::streak_maps_prune_deleted_vm_uuids",
+      "service::storage_adapter::tests::best_by_id_picks_mpath_first",
+      "service::storage_adapter::tests::disk_device_match_rank_supports_path_multipath_and_by_id",
+      "service::storage_adapter::tests::fulmar_disk_type_rules_isolate_local_and_cluster",
+      "service::storage_adapter::tests::member_import_device_prefers_stable_by_id_and_mapper",
+      "service::storage_adapter::tests::parse_optional_cluster_id_accepts_int_and_string",
+      "service::storage_net::disk_action_tests::ctl_a10_datastore_delete_refuses_active_vms_even_with_force",
+      "service::storage_net::disk_action_tests::known_actions",
+      "service::storage_net::disk_action_tests::unknown_actions_rejected",
+      "service::storage_adapter::tests::aggregate_cluster_shared_disks_dedups_by_byid_and_excludes_local",
+      "service::storage_net::tests::agent_type_mapping",
+      "service::storage_net::tests::validation_constants",
+      "service::storage_net::tests::pg_vlan_parse_validate",
+      "service::storage_net::tests::pg_policy_overrides_and_reject",
+      "service::storage_reuse::tests::parse_storage_opts_validates_format_and_slicing_combinations",
+      "service::storage_reuse::tests::validate_partition_slice_capacity_enforces_bounds",
+      "service::storage_reuse::tests::validate_unformatted_device_match_blocks_mismatched_and_in_use_devices",
+      "service::storage_role::tests::backup_pool_guard_selects_preferred_or_rejects_empty",
+      "service::storage_role::tests::cache_pool_rejects_cluster_and_accepts_xfs_and_local_fulmar",
+      "service::storage_role::tests::backup_pool_accepts_shared_fulmar_san_and_petrel_vol",
+      "service::storage_role::tests::backup_pool_rejects_bare_petrel_and_local_and_non_fulmar",
+      "service::storage_role::tests::production_role_blocks_backup_and_cache_datastores",
+      "service::storage_role::tests::purpose_normalization_and_health_status_checks",
+      "service::task_err_scope::tests::maps_major_task_kinds_to_expected_fallback_codes",
+      "service::task_manager::tests::ctl_f03_runtime_orphan_detector_protects_live_workers_and_flags_stuck_rows",
+      "service::task_manager::tests::lang_from_headers_picks_first_supported",
+      "service::task_manager::tests::live_worker_guard_registers_and_cleans_up_on_drop",
+      "service::task_manager::tests::localized_task_name_old_rows_and_unknown_kinds_fall_back_to_stored",
+      "service::task_manager::tests::localized_task_name_renders_by_lang_from_snapshot",
+      "service::task_manager::tests::task_name_empty_value_is_not_set_and_p_or_falls_back",
+      "service::task_manager::tests::task_name_explicit_params_render_english",
+      "service::task_manager::tests::task_name_fill_keeps_explicit_and_skips_kind_strings",
+      "service::task_manager::tests::task_name_fills_params_from_objects",
+      "service::task_manager::tests::task_name_object_type_matches_kind",
+      "service::task_unknown::tests::acpi_request_does_not_prove_stopped",
+      "service::task_unknown::tests::unknown_resolution_guard_is_per_task_and_released_on_drop",
+      "service::vm_autostart::tests::bounds",
+      "service::vm_autostart::tests::terminal_task_status_includes_canceled_and_inflight_guard_releases",
+      "service::vm_create::tests::ordinary_clone_and_restore_have_separate_disk_and_network_rules",
+      "service::vm_create::tests::fulmar_disk_forced_raw",
+      "service::vm_create::tests::cpu_topology_fallback",
+      "service::vm_create::tests::petrel_clone_disk_entry_includes_from_snap_only_when_snapshot_present",
+      "service::vm_create::tests::clone_and_complete_preserve_cpu_compat_fields",
+      "service::vm_create::tests::sata_units_skip_occupied",
+      "service::vm_create::tests::snapshot_mode_xfs",
+      "service::vm_create::tests::sys24_rollback_delete_vm_params_purges_owner_and_external_disks",
+      "service::vm_create::tests::q35_rejects_ide_and_i440fx_uses_pci0_without_root_ports",
+      "service::vm_create::tests::vcpu_round_trip",
+      "service::vm_create::tests::pipeline_matches_fixture_invariants",
+      "service::vm_create_request::tests::lost_response_replays_only_same_actor_and_same_request",
+      "service::vm_create_request::tests::operation_id_is_optional_but_must_be_unambiguous",
+      "service::vm_edit_guard::tests::offline_db_with_live_qemu_syncs_and_rejects_conflict",
+      "service::vm_edit_guard::tests::offline_db_with_shutoff_probe_allows_edit",
+      "service::vm_edit_guard::tests::unreachable_agent_rejects_offline_edit_with_agent_down",
+      "service::vm_guest_info::tests::disk_pct",
+      "service::vm_guest_info::tests::ips_filtered",
+      "service::vm_hostdev::tests::hex",
+      "service::vm_hostdev::tests::memtier_and_passthrough_mutual_exclusion",
+      "service::vm_hostdev::tests::pci_parse",
+      "service::vm_limits::tests::cpu_and_viommu_limits_enforced",
+      "service::vm_limits::tests::disk_nic_hostdev_snapshot_limits_enforced",
+      "service::vm_limits::tests::disk_suffix_handles_beyond_26_disks",
+      "service::vm_limits::tests::memory_limits_enforced",
+      "service::vm_limits::tests::vnuma_limits_enforced",
+      "service::vm_mac::tests::normalize",
+      "service::vm_migrate::preflight::tests::rejects_blackhole_and_inconclusive_path_before_handoff",
+      "service::vm_migrate::preflight::tests::upgrade_matrix_is_directional_and_requires_both_builds",
+      "service::vm_migrate::tests::d17_offline_host_reassign_blocks_unreachable_unfenced_hosts",
+      "service::vm_migrate::tests::migrate_out_err_decisions_prevent_split_brain_and_vm_loss",
+      "service::vm_migrate::tests::precopy_never_guesses_when_one_endpoint_is_missing",
+      "service::vm_migrate::tests::rv_05_migrate_finish_err_commits_dest_when_already_running",
+      "service::vm_migrate_journal::tests::rv_05_live_recovery_resumes_source_when_both_sides_paused_after_migrate_out",
+      "service::vm_migrate_journal::tests::rv_05_migrate_abort_recognizes_dest_already_running",
+      "service::vm_migrate_journal::tests::rv_06_non_ha_vm_never_blocked_by_concilium_unreachable_or_disabled",
+      "service::vm_migrate_journal::tests::sys_04_handoff_lease_covers_max_migration_window_and_persists_commit_intent",
+      "service::vm_migrate_journal::tests::vm_probe_distinguishes_active_running_from_migration_pauses",
+      "service::vm_owner::tests::owner_types",
+      "service::vm_create::tests::pci_slot_allocators_reject_overflow",
+      "service::vm_owner::tests::paths",
+      "service::vm_owner::tests::seg_parse",
+      "service::vm_create::tests::vm_spec_max_boundaries_and_auto_viommu",
+      "service::vm_sriov::tests::names",
+      "service::vm_qos::tests::bandwidth",
+      "service::vm_qos::tests::iotune",
+      "service::vm_sriov::tests::num_vfs",
+      "service::vm_register::tests::browse_annotations_distinguish_registered_and_unregistered_without_io",
+      "service::vm_storage_journal::tests::cutover_rejects_empty_journal_and_aliased_candidates",
+      "service::vm_storage_journal::tests::offline_pivot_requires_exact_unique_receipts_and_distinct_candidates",
+      "service::vm_storage_journal::tests::sys_09_classify_probed_cutover_detects_partial_full_and_ambiguous",
+      "service::vm_storage_journal::tests::sys_09_cold_start_blocked_on_unresolved_storage_journal_phases",
+      "service::vm_storage_journal::tests::sys_09_extract_block_files_supports_qmp_and_agent_shapes",
+      "service::vm_template::tests::copy_decision",
+      "service::vm_template::tests::ips",
+      "service::vm_template::tests::names",
+      "service::vm_template::tests::expand",
+      "service::vm_tools::tests::upgrade",
+      "service::vm_update::tests::sys_04_concilium_edit_ownership_check_detects_drift_and_transitions",
+      "service::vm_update_cfg::tests::hot_remove",
+      "service::write::tests::ot_c21_console_ticket_preserves_session_on_create_and_close",
+      "service::write::tests::ot_t05_acpi_fallback_fires_only_when_same_boot_session_still_actively_running",
+      "task_kinds::tests::fill_keeps_missing_params",
+      "task_kinds::tests::kinds_roundtrip_and_have_fallback_template",
+      "task_kinds::tests::pick_lang_parses_accept_language",
+      "task_kinds::tests::render_kind_unknown_falls_back_to_generic_name",
+      "websocket::tests::stomp_message_carries_server_ts_ms",
+      "websocket::tests::stomp_connect_rejects_missing_or_invalid_token",
+      "websocket::tests::stomp_connect_accepts_valid_bearer_and_guards_user_dest",
+      "zmq::tests::canceled_operation_update_is_treated_as_error",
+      "zmq::tests::cancel_task_operations_dispatches_cancel_frame_and_guard_cleans_up",
+      "zmq::tests::failed_and_nonzero_code_are_errors_and_success_is_ok",
+      "zmq::tests::expired_deadline_drops_without_sending_and_notifies_timeout",
+      "zmq::tests::request_body_includes_timeout_ms_and_deadline_ms_when_timeout_set",
+      "zmq::tests::post_dispatch_disconnect_notifies_waiter_and_classifies_mutating_vs_readonly",
+      "zmq::tests::send_failure_fast_fails_waiter_with_agent_down",
+      "zmq::tests::waiter_guard_cleans_up_on_drop",
+      "service::vm_tools::tests::ot_t12_sanitizes_and_caps_guest_filesystems_nics_and_scalars",
+      "service::sched::tests::canceled_future_wakes_on_signal_and_returns_immediately_if_already_set",
+      "service::auth::tests::pbkdf2_hmac_sha256_matches_standard_vectors",
+      "service::auth::tests::verify_password_rejects_malformed_hashes",
+      "service::auth::tests::hash_and_verify_default_admin_password_with_random_salt"
+    ]
+  }
+}
