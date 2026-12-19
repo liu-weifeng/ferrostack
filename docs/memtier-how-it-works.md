@@ -590,7 +590,12 @@ rm -rf /root/mt/backing.raw /root/mt/qmp.sock /root/mt/qemu.pid
 - **SPDK 还会把客户机内存钉住**：用户态 NVMe 驱动直接对客户机页做 DMA，页的物理地址不能变，钉住的页不能换出。
 - **不用大页也不行**。vhost-user 协议本身不要求大页，大页是 SPDK 用户态 NVMe 在主机没开 IOMMU 时的要求；挡住分层的是“共享”，换成 4K 页的 memfd 一样互斥。
 
-代码现状：`tier_check_vm_compat` 发现内存块是共享的或大页就拒绝开启分层。它没有点名检查 vhost-user 设备（名单里只有 VFIO 直通、vhost-vdpa 和虚拟 IOMMU），是靠“必须用共享内存”间接挡住的。平台侧有没有准入检查没有核对。
+代码现状（qemu `ad95e5d3ff`，`stable-11.1-dev` 与 `fulmar-blockdrv` 两个分支，未编译、未测试）：
+
+- 开分层时，`tier_check_vm_compat` 发现内存块是共享的或大页就拒绝；当前有任何设备在用 vhost-user 后端也拒绝。后一条按后端类型判断，不按设备型号，磁盘、SCSI、文件系统、网卡都算。
+- 分层已开时，再初始化 vhost-user 设备（热插或启动时）直接失败，做法与 VFIO 直通那条一致。
+- 没覆盖：vhost-user 设备存在但后端没连上时，开分层这一步查不到它；之后后端重连会被第二条挡住，设备保持断开。
+- 平台侧有没有准入检查没有核对。
 
 不冲突的用法：
 
