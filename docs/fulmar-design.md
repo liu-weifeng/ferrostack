@@ -431,6 +431,7 @@ QEMU memtier/backing-fulmar.c:
 - **幸存者侧 fence（兜底，解决"僵尸 IO"）**：存储支持 SCSI-3 PR / NVMe Reservation 时（`uring` 后端用块层统一的 `IOC_PR_REGISTER` / `IOC_PR_PREEMPT` ioctl，SCSI 与 NVMe 同一接口），每节点注册 key；判死后幸存者 `PREEMPT` 其 key，存储层拒绝它一切后续写。不支持 PR 时，依赖时序保证：自 fence 的触发点（自己 `hb-dead/2` 周期写不进心跳）严格早于幸存者接管点（`hb-dead` 周期 + 恢复锁），并把 NVMe 命令超时设短于该差值。
 - **恢复**：拿到"恢复锁(ATS)"的幸存者重放死节点 journal → 回收其 AG 租约 / inode 所有权 → 执行其未完成的延迟释放 → 标记槽位可用。journal ≤ 512MB，目标 ≤ 2s。
 - **自 fence 按时间计、独立看门狗**（2026-11-23）：原来按「心跳线程里连续写失败次数」判，单次写可能卡到 IO 超时甚至不返回，3 次失败可能要 ~9s，晚于对端 6s 接管；心跳线程被卡住时根本不会自 fence。现在独立看门狗线程按**最后一次成功心跳写的提交时刻 T** 计时：距 T 超过 `self_fence_after × hb_interval` 即完整自 fence（停心跳、停 DLM、块后端拒绝提交）。对端最早在 T + `hb_dead × hb_interval` 接管，所以启动时校验 `self_fence_after × hb_interval + 看门狗步长(hb_interval/4) + io_timeout < hb_dead × hb_interval`，且 `self_fence_after ≥ 2`（期限只有一个周期时正常抖动就会误 fence）。默认 3s + 0.25s + 2s < 6s。
+- **时序参数写进心跳槽**（2026-12-19）：上面的校验只在单进程内成立，节点参数不一致时会失效。每个节点现在把自己的 `hb_interval_ms`、`hb_dead`、`self_fence_after`、`io_timeout_ms` 写进自己的心跳槽（各 4 字节，紧跟 `cluster_epoch`，占用原填充区；旧版本写的槽读出为 0，表示未知）。判死、接管前探测、重启后等待自己的旧槽过期，都按**对端自报的接管窗口** `hb_dead × hb_interval` 换算成本节点的拍数，且不小于本节点自己的 `hb_dead`；对端窗口比本节点长时打告警。参数不一致不拒绝加入，以免滚动升级被卡住。正常离开时写入的槽这四个字段为 0。
 - **死节点恢复不在心跳线程里跑**（2026-11-23）：心跳线程只判死、排队；独立恢复线程执行 PR 抢占与 journal 重放并按心跳周期重试。否则重放大 journal、等 Namespace 锁（最长 10s）期间执行恢复的节点自己心跳停写，会被别人判死、被自己的看门狗 fence。
 - 时间目标：检测 ≈ 6–7s，接管 ≤ 10s；可按场景调 `hb-interval`/`hb-dead`。
 
@@ -464,6 +465,7 @@ QEMU 迁移中源与目的同时打开同一活盘：目的以 `inactive` 打开
 - **fsck**：离线检查引用计数（扫全部树重算）、空闲树一致性、校验和；在线 scrub 只读校验元数据校验和。
 - **`--repair` 重建 AG 树的崩溃安全**（2026-11-23）：新超级块写完前，盘上生效的仍是旧超级块与旧 AG 头槽（新头写另一槽），旧 AG 头指向的旧空闲树 / 引用计数树节点必须原样保留。重建时这些节点（阶段 2 能读到的）在新空闲树里算空闲（不泄漏），但不切进引导池、在新分配器里钉住（`AgManager::pin`），新树节点与 AG 专属池都不会写到它们上面；修复中途崩溃时旧状态完整，可再次 `--repair`。旧状态里已读不出的节点本就损坏，不做保护。
 - **离线工具与运行中 fulmard 互斥**（2026-11-23）：本地模式 fulmard、离线 fsck（含 `--repair`）、mkfs 都**独占打开**设备（块设备 `O_EXCL`，镜像文件 `flock(LOCK_EX|LOCK_NB)`，`UringOptions::exclusive`），任两个同时打开时后者直接失败，避免 `--repair` 在挂载中改写 AG 树与超级块。在线 `--scrub` 只读、不独占，可对运行中的设备做。集群模式多个 fulmard 共享同一设备，不做本机独占，跨主机互斥靠 ATS / PR（§九）；对集群设备做离线 fsck 前须先让所有节点卸载。
+- **集群卷 `fsck --repair` 先确认没有存活节点**（2026-12-19）：独占打开只能防同一台主机。集群模式的卷执行修复前先观察全部心跳槽，时长取各槽自报的接管窗口中最长的一个（没有参数的旧格式槽按 30 秒），期间任何节点的心跳序号前进就拒绝修复并列出节点号。清理未提交的 AG 头槽只在前面各阶段没有报错时执行。只读的 `--scrub` 不受影响。
 
 ---
 
@@ -558,6 +560,7 @@ xvirt 1.0 把 fulmar 作为 VM 所属存储与文件盘存储（xvirt-architectu
 10. **4Kn / 512e、对齐与 WRITE ZEROES / TRIM 语义差异**：UNMAP 后读到零不保证（`DRAT/RZAT`），厚盘 ZERO 语义不能依赖设备 TRIM；`write_zeroes` 大范围优先做元数据 ZERO 标记而非下发设备命令。
 11. **Flush 成本**：带易失缓存的 NVMe-oF 后端 `FLUSH` 可能毫秒级；客户机频繁 fsync 的负载要评估"组提交 + 设备 flush 合并"效果；可选 `fua-as-flush` 策略。
 12. **格式版本与在线升级**：超级块 `compat/ro_compat/incompat` 三组特性位；集群内混合版本运行期间禁止启用新 incompat 特性。
+    - 已分配的 `ro_compat` 位（2026-12-19）：`RO_COMPAT_REFCOUNT`（bit 0）、`RO_COMPAT_INBOUND_DEDUP`（bit 1，AG 头里的跨 AG 引用计数去重环）。后者在集群模式挂载和首次记录去重标识时置位；不认识它的旧版本只能只读挂载，避免旧版本改写 AG 头时清空去重环。置位后不可回退。
 13. **时钟**：心跳只用单调计数与序号，不依赖节点间时间同步；日志中带墙钟仅供排障。
 14. **大页与 NUMA 预算**：`fulmard` 环、bounce 缓冲（SPDK 档还有队列）都吃 hugepage；每 VM 每 iothread 的环大小 × VM 数要纳入资源规划，否则会与 1G 大页 VM 抢内存。
 15. **可观测性**：Prometheus 指标（每文件 / 每节点延迟直方图、节流、心跳抖动、锁等待、journal 占用、延迟释放积压）、结构化事件、`fulmar trace` 按文件采样请求级 tracing；心跳抖动本身就是存储健康的先行指标。
