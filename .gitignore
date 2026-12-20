@@ -39,3 +39,6 @@
 
 # macOS
 .DS_Store
+
+# Linux kernel tree with the memtier in-kernel swap-in patches (shallow clone of v7.0)
+/kernel/
