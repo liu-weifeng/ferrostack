@@ -143,6 +143,22 @@ struct uffdio_kresolve {
 
 可调项 `kernel-swapin`（布尔，默认关，开分层时指定）。指定了但内核不支持、或后端是 SPDK 时，打一条提示，退回原路径，不报错。查询接口里这一项报告的是实际是否生效。
 
+### 6.4.1 平台侧下发
+
+| 环节 | 做法 |
+|---|---|
+| ferrovirt | 分层模板加参数 `kernel_swapin`（布尔，默认关，内置模板都不开）。随模板参数一起下发到主机，写进虚拟机目录下 `memtier.json` 的 `profile` |
+| legatus | 不用改：模板参数原样写进 `memtier.json` |
+| lictor（Rust） | 发 `x-memtier-enable` 时看 `profile.kernel_swapin`，为真就在可调项里加 `kernel-swapin: true` |
+
+lictor 里四处开分层都走这一条：开机、内存快照恢复后、观察转分层、迁移目的端的迁入准备。`x-memtier-set-policy` 不带这一项。
+
+QEMU 不认识 `kernel-swapin`（没有这项功能的版本）时，lictor 去掉这一项重发一次并记一条警告，分层照常开。
+
+模板里改这一项不影响已经开着分层的虚拟机，下次开分层（重启、迁移到目的端）才生效。
+
+没有做的：Python 版 lictor 没有改；管理界面没有加这一项，目前只能通过模板接口设置。
+
 ### 6.5 代码位置
 
 | 仓库 | 文件 | 内容 |
