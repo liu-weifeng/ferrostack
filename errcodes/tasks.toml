@@ -628,3 +628,430 @@ en = "Disable memory tiering for {name}"
 zh = "关闭虚拟机 {name} 的内存分层"
 ja = "{name} のメモリ階層化を無効化"
 ko = "{name} 메모리 계층화 비활성화"
+
+[[task]]
+kind   = "applyVmMemtierAdvice"
+object = "vm"
+params = ["vm"]
+en = "Enable tiering for {vm}"
+zh = "为 {vm} 开启内存分层"
+ja = "{vm} のメモリ階層化を有効化"
+ko = "{vm} 메모리 계층화 활성화"
+
+[[task]]
+kind   = "applyClusterMemtierAdvice"
+object = "cluster"
+params = ["cluster"]
+en = "Apply tiering advice on {cluster}"
+zh = "在集群 {cluster} 批量开启分层"
+ja = "クラスタ {cluster} に階層化を適用"
+ko = "클러스터 {cluster} 계층화 일괄 적용"
+
+# ────────────────────────────── 数据保护、备份与本地 CDP ──────────────────────────────
+
+[[task]]
+kind   = "backupVm"
+object = "vm"
+params = ["vm"]
+en = "Back up VM {vm}"
+zh = "备份虚拟机 {vm}"
+ja = "仮想マシン {vm} をバックアップ"
+ko = "가상 머신 {vm} 백업"
+
+[[task]]
+kind   = "restoreVmBackup"
+object = "vm"
+params = ["vm"]
+en = "Restore VM {vm}"
+zh = "恢复虚拟机 {vm}"
+ja = "仮想マシン {vm} をリストア"
+ko = "가상 머신 {vm} 복원"
+
+[[task]]
+kind   = "createCdpCheckpoint"
+object = "vm"
+params = ["vm"]
+en = "Create CDP checkpoint for {vm}"
+zh = "为 {vm} 创建 CDP 恢复点"
+ja = "{vm} の CDP 復元点を作成"
+ko = "{vm} CDP 복원 지점 생성"
+
+[[task]]
+kind   = "createNamedBackupPoint"
+object = "vm"
+params = ["vm", "label"]
+en = "Save point {label} of {vm}"
+zh = "为 {vm} 保存恢复点 {label}"
+ja = "{vm} の復元点 {label} を保存"
+ko = "{vm} 복원 지점 {label} 저장"
+
+[[task]]
+kind   = "deleteBackupPoints"
+object = "datastore"
+params = ["count"]
+en = "Delete {count} backup points"
+zh = "删除 {count} 个备份点"
+ja = "{count} 個のバックアップを削除"
+ko = "백업 지점 {count}개 삭제"
+
+[[task]]
+kind   = "scanBackupPool"
+object = "datastore"
+params = ["datastore"]
+en = "Scan backup pool {datastore}"
+zh = "扫描备份存储池 {datastore}"
+ja = "バックアッププール {datastore} を走査"
+ko = "백업 풀 {datastore} 스캔"
+
+[[task]]
+kind   = "configureVmProtection"
+object = "vm"
+params = ["vm"]
+en = "Configure protection for {vm}"
+zh = "配置虚拟机 {vm} 的数据保护"
+ja = "{vm} のデータ保護を設定"
+ko = "{vm} 데이터 보호 설정"
+
+[[task]]
+kind   = "archiveVmCdp"
+object = "vm"
+params = ["vm"]
+en = "Archive CDP logs of {vm}"
+zh = "归档 {vm} 的 CDP 日志"
+ja = "{vm} の CDP ログをアーカイブ"
+ko = "{vm} CDP 로그 아카이브"
+
+[[task]]
+kind   = "compactVmCdpChain"
+object = "vm"
+params = ["vm"]
+en = "Compact CDP chain of {vm}"
+zh = "整理 {vm} 的 CDP 副本链"
+ja = "{vm} の CDP チェーンを整理"
+ko = "{vm} CDP 체인 정리"
+
+[[task]]
+kind   = "materializeCdpPoint"
+object = "vm"
+params = ["vm"]
+en = "Materialize CDP point of {vm}"
+zh = "物化 {vm} 的 CDP 恢复点"
+ja = "{vm} の CDP 復元点を実体化"
+ko = "{vm} CDP 복원 지점 구체화"
+
+[[task]]
+kind   = "openFileRestoreSession"
+object = "vm"
+params = ["vm"]
+en = "Open file restore for {vm}"
+zh = "打开 {vm} 的文件恢复会话"
+ja = "{vm} のファイル復元を開始"
+ko = "{vm} 파일 복원 세션 열기"
+
+[[task]]
+kind   = "closeFileRestoreSession"
+object = "vm"
+params = ["vm"]
+en = "Close file restore for {vm}"
+zh = "关闭 {vm} 的文件恢复会话"
+ja = "{vm} のファイル復元を終了"
+ko = "{vm} 파일 복원 세션 닫기"
+
+[[task]]
+kind   = "restoreFilesToVm"
+object = "vm"
+params = ["vm"]
+en = "Restore files into VM {vm}"
+zh = "恢复文件到虚拟机 {vm}"
+ja = "仮想マシン {vm} へファイル復元"
+ko = "가상 머신 {vm}에 파일 복원"
+
+[[task]]
+kind   = "cutoverVmRestore"
+object = "vm"
+params = ["vm"]
+en = "Cut over disk restore of {vm}"
+zh = "切换 {vm} 的在线回迁磁盘"
+ja = "{vm} の復元ディスクを切替"
+ko = "{vm} 복원 디스크 전환"
+
+# ────────────────────────────── 虚拟机扩展、客户机与主机集群网络运维 ──────────────────────────────
+
+[[task]]
+kind   = "registerVm"
+object = "vm"
+params = ["vm"]
+en = "Register VM {vm}"
+zh = "注册虚拟机 {vm}"
+ja = "仮想マシン {vm} を登録"
+ko = "가상 머신 {vm} 등록"
+
+[[task]]
+kind   = "buildAnswerIso"
+object = "datastore"
+params = ["datastore"]
+en = "Build answer ISO on {datastore}"
+zh = "在 {datastore} 上生成应答镜像"
+ja = "{datastore} に応答 ISO を生成"
+ko = "{datastore}에 응답 ISO 생성"
+
+[[task]]
+kind   = "convertVmTemplate"
+object = "vm"
+params = ["vm"]
+en = "Convert template state of {vm}"
+zh = "转换 {vm} 的模板状态"
+ja = "{vm} のテンプレート状態を変換"
+ko = "{vm} 템플릿 상태 전환"
+
+[[task]]
+kind   = "resolveVmMigrationJournal"
+object = "vm"
+params = ["vm"]
+en = "Resolve migration of {vm}"
+zh = "收口 {vm} 的迁移日志"
+ja = "{vm} の移行記録を解消"
+ko = "{vm} 마이그레이션 기록 정리"
+
+[[task]]
+kind   = "configureVmGuest"
+object = "vm"
+params = ["vm"]
+en = "Configure guest OS of {vm}"
+zh = "配置 {vm} 的客户机系统"
+ja = "{vm} のゲスト OS を設定"
+ko = "{vm} 게스트 OS 설정"
+
+[[task]]
+kind   = "deleteHost"
+object = "host"
+params = ["host"]
+en = "Remove host {host}"
+zh = "移除主机 {host}"
+ja = "ホスト {host} を削除"
+ko = "호스트 {host} 제거"
+
+[[task]]
+kind   = "enterHostMaintenance"
+object = "host"
+params = ["host"]
+en = "Enter maintenance on {host}"
+zh = "主机 {host} 进入维护模式"
+ja = "ホスト {host} を保守モードに移行"
+ko = "호스트 {host} 유지보수 모드 진입"
+
+[[task]]
+kind   = "exitHostMaintenance"
+object = "host"
+params = ["host"]
+en = "Exit maintenance on {host}"
+zh = "主机 {host} 退出维护模式"
+ja = "ホスト {host} の保守モード解除"
+ko = "호스트 {host} 유지보수 모드 해제"
+
+[[task]]
+kind   = "enterHostStandby"
+object = "host"
+params = ["host"]
+en = "Put host {host} into standby"
+zh = "主机 {host} 进入节能待机"
+ja = "ホスト {host} をスタンバイに移行"
+ko = "호스트 {host} 대기 모드 전환"
+
+[[task]]
+kind   = "wakeHost"
+object = "host"
+params = ["host"]
+en = "Wake host {host}"
+zh = "远程唤醒主机 {host}"
+ja = "ホスト {host} をリモート起動"
+ko = "호스트 {host} 원격 깨우기"
+
+[[task]]
+kind   = "testHostPower"
+object = "host"
+params = ["host"]
+en = "Test power control of {host}"
+zh = "测试主机 {host} 远程电源"
+ja = "ホスト {host} の電源制御を確認"
+ko = "호스트 {host} 전원 제어 테스트"
+
+[[task]]
+kind   = "updateHostState"
+object = "host"
+params = ["host"]
+en = "Update host {host}"
+zh = "更新主机 {host} 状态与配置"
+ja = "ホスト {host} の設定を更新"
+ko = "호스트 {host} 설정 업데이트"
+
+[[task]]
+kind   = "syncHostInventory"
+object = "host"
+params = ["host"]
+en = "Sync inventory of {host}"
+zh = "同步主机 {host} 硬件与库存"
+ja = "ホスト {host} の構成を同期"
+ko = "호스트 {host} 인벤토리 동기화"
+
+[[task]]
+kind   = "controlHostService"
+object = "host"
+params = ["host", "service"]
+en = "Manage {service} on {host}"
+zh = "管理主机 {host} 服务 {service}"
+ja = "{host} のサービス {service} を操作"
+ko = "{host}의 {service} 서비스 제어"
+
+[[task]]
+kind   = "configureHostStorage"
+object = "host"
+params = ["host"]
+en = "Scan or update storage on {host}"
+zh = "扫描或配置主机 {host} 存储设备"
+ja = "ホスト {host} のストレージを操作"
+ko = "호스트 {host} 스토리지 스캔/설정"
+
+[[task]]
+kind   = "createCluster"
+object = "cluster"
+params = ["cluster"]
+en = "Create cluster {cluster}"
+zh = "创建集群 {cluster}"
+ja = "クラスタ {cluster} を作成"
+ko = "클러스터 {cluster} 생성"
+
+[[task]]
+kind   = "updateCluster"
+object = "cluster"
+params = ["cluster"]
+en = "Update cluster {cluster}"
+zh = "更新集群 {cluster}"
+ja = "クラスタ {cluster} を更新"
+ko = "클러스터 {cluster} 업데이트"
+
+[[task]]
+kind   = "deleteCluster"
+object = "cluster"
+params = ["cluster"]
+en = "Delete cluster {cluster}"
+zh = "删除集群 {cluster}"
+ja = "クラスタ {cluster} を削除"
+ko = "클러스터 {cluster} 삭제"
+
+[[task]]
+kind   = "scanClusterStorage"
+object = "cluster"
+params = ["cluster"]
+en = "Scan storage of cluster {cluster}"
+zh = "重扫集群 {cluster} 共享存储"
+ja = "クラスタ {cluster} の記憶域を走査"
+ko = "클러스터 {cluster} 스토리지 스캔"
+
+[[task]]
+kind   = "runClusterScheduling"
+object = "cluster"
+params = ["cluster"]
+en = "Run scheduling on {cluster}"
+zh = "执行集群 {cluster} 资源调度"
+ja = "クラスタ {cluster} の配置を評価"
+ko = "클러스터 {cluster} 스케줄링 실행"
+
+[[task]]
+kind   = "createDatacenter"
+object = "datacenter"
+params = ["datacenter"]
+en = "Create datacenter {datacenter}"
+zh = "创建数据中心 {datacenter}"
+ja = "データセンタ {datacenter} を作成"
+ko = "데이터센터 {datacenter} 생성"
+
+[[task]]
+kind   = "deleteDatacenter"
+object = "datacenter"
+params = ["datacenter"]
+en = "Delete datacenter {datacenter}"
+zh = "删除数据中心 {datacenter}"
+ja = "データセンタ {datacenter} を削除"
+ko = "데이터센터 {datacenter} 삭제"
+
+[[task]]
+kind   = "createPortGroup"
+object = "network"
+params = ["port_group"]
+en = "Create port group {port_group}"
+zh = "创建端口组 {port_group}"
+ja = "ポートグループ {port_group} を作成"
+ko = "포트 그룹 {port_group} 생성"
+
+[[task]]
+kind   = "updatePortGroup"
+object = "network"
+params = ["port_group"]
+en = "Update port group {port_group}"
+zh = "更新端口组 {port_group}"
+ja = "ポートグループ {port_group} を更新"
+ko = "포트 그룹 {port_group} 수정"
+
+[[task]]
+kind   = "deletePortGroup"
+object = "network"
+params = ["port_group"]
+en = "Delete port group {port_group}"
+zh = "删除端口组 {port_group}"
+ja = "ポートグループ {port_group} を削除"
+ko = "포트 그룹 {port_group} 삭제"
+
+[[task]]
+kind   = "exportDiagnosticLogs"
+object = "system"
+params = []
+en = "Export diagnostic logs"
+zh = "导出系统诊断日志包"
+ja = "診断ログバンドルを出力"
+ko = "진단 로그 번들 내보내기"
+
+[[task]]
+kind   = "runSystemSelfCheck"
+object = "system"
+params = []
+en = "Run system self-check"
+zh = "执行系统健康自检"
+ja = "システム自己診断を実行"
+ko = "시스템 자가 진단 실행"
+
+[[task]]
+kind   = "backupCenterDatabase"
+object = "system"
+params = []
+en = "Back up management database"
+zh = "备份管理中心数据库"
+ja = "管理データベースをバックアップ"
+ko = "관리 데이터베이스 백업"
+
+[[task]]
+kind   = "verifyCenterDatabaseBackup"
+object = "system"
+params = []
+en = "Verify database backup"
+zh = "校验管理中心数据库备份"
+ja = "DB バックアップを検証"
+ko = "데이터베이스 백업 검증"
+
+[[task]]
+kind   = "testAlertChannel"
+object = "system"
+params = ["channel"]
+en = "Test alert channel {channel}"
+zh = "测试告警通知渠道 {channel}"
+ja = "通知チャネル {channel} をテスト"
+ko = "알림 채널 {channel} 테스트"
+
+[[task]]
+kind   = "updateSystemPolicy"
+object = "system"
+params = ["target"]
+en = "Update policy {target}"
+zh = "更新策略或规则 {target}"
+ja = "ポリシー {target} を更新"
+ko = "정책/규칙 {target} 업데이트"
