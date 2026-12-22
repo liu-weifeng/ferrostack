@@ -4,6 +4,7 @@
 > 范围：ferrovirt（集群配置、放置与调度引擎、规则、电源管理编排、迁移预检）、legatus（主机 CPU 信息采集、关机、唤醒代发）、lictor（QEMU `-cpu` 生成）、concilium（HA 重启放置、计划离线）、kestrel（指标）、xvirt-client（建集群向导、集群/主机配置页）
 > 关联需求：`REQ-CLU-031`（建集群时配置调度/电源/CPU 兼容模式）、`REQ-CLU-017`（CPU 兼容模式与迁移预检）、`REQ-CLU-023`（开机初始放置）、`REQ-CLU-024`（动态负载均衡）、`REQ-CLU-022`（亲和 / 反亲和规则）、`REQ-CLU-025`（节能电源管理）、`REQ-HOST-004`（维护模式）、`REQ-HOST-009`（带外电源管理）、`REQ-CLU-008`（HA 准入控制）、`REQ-CLU-015`（迁移带宽与并发）
 > 测试用例：[cluster-scheduling-test-cases.md](cluster-scheduling-test-cases.md)
+> CPU 兼容的缺口与改进草稿：[vm-cpu-compat-improvement.md](vm-cpu-compat-improvement.md)（含对 §16 第 1 项的修改建议，待确认，确认前以本稿为准）
 
 ---
 
