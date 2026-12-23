@@ -1,6 +1,6 @@
 # 虚拟机配置文件规范：配置文件到配置对象的映射
 
-- 版本：v0.2（2026-12-09）
+- 版本：v0.3（2026-12-23）。v0.3：配置文件里记下运行中热添加的 vCPU 和内存条（第 5.1、5.5、9.4、10.2 节）
 - 状态：初稿，待评审
 - 适用范围：主机上的虚拟机执行服务 lictor（Rust 版）。Python 版的现有行为是这份规范的出发点，差异见第 7 节。
 - 相关文档：`docs/lictor-rust-design.md`（lictor Rust 重构设计方案）
@@ -9,7 +9,7 @@
 
 每台虚拟机有一份配置文件，lictor 开机、热插拔、迁移时都要先把它读成内存里的一个配置对象，后面的环节只看这个对象。这份规范规定的就是这一步：配置文件里的每一项对应对象里的哪个字段、是什么类型、没写时取什么值、写错了怎么办。
 
-规范的正本是一张表，放在代码仓库里：`lictor/rust/crates/lictor-xml/mapping.tsv`，一行一个字段，共 298 行。本文第 5 节是这张表的可读版本，由表生成；两者不一致时以仓库里的表为准。
+规范的正本是一张表，放在代码仓库里：`lictor/rust/crates/lictor-xml/mapping.tsv`，一行一个字段，共 309 行。本文第 5 节是这张表的可读版本，由表生成；两者不一致时以仓库里的表为准。
 
 本版只覆盖"读"。把对象写回配置文件、从对象生成 QEMU 命令行，是后续两版要补的内容（第 8 节）。
 
@@ -17,7 +17,7 @@
 
 - 位置：`/datastore/<存储>/<虚拟机 UUID>/config.xml`。
 - 格式：libvirt 域 XML 的一个子集，根元素是 `<domain>`，另有几项平台扩展（第 6 节）。
-- 写入方：主机代理 legatus 根据管理面下发的配置生成整份文件（`vm_offline/xml_builder.rs`）；lictor 只在个别场景改写其中的局部。
+- 写入方：主机代理 legatus 根据管理面下发的配置生成整份文件（`vm_offline/xml_builder.rs`），编辑虚拟机、每次开机前、恢复快照时各写一次；lictor 只在个别场景改写其中的局部（热插拔、换光盘等）。
 - 读取方：lictor。
 
 对 XML 本身的要求：
@@ -39,7 +39,7 @@
 
 - 顶层字段：名称、内存、vCPU、引导、开关机策略等；
 - 三个可选的子对象：`cpu`、`clock`、`pm`；
-- 设备列表 `devices`：每项是 20 类设备之一，保持配置文件里的先后顺序（顺序会影响 QEMU 命令行），并带一个 `xml_index` 记下它是 `<devices>` 下的第几个子元素（从 0 数，不认识的元素也占号），用来把对象里的设备对回文件里的位置。
+- 设备列表 `devices`：每项是 21 类设备之一，保持配置文件里的先后顺序（顺序会影响 QEMU 命令行），并带一个 `xml_index` 记下它是 `<devices>` 下的第几个子元素（从 0 数，不认识的元素也占号），用来把对象里的设备对回文件里的位置。
 
 字段取值的约定：
 
@@ -81,7 +81,7 @@
 | `id` | `@id` | 字符串 | 无 | — |
 | `uuid` | `uuid/text()` | 字符串 | 无 | — |
 | `name` | `name/text()` | 字符串 | 无 | — |
-| `memory` | `memory/text()` | 整数 | 524288000 | 必须是整数 |
+| `memory` | `memory/text()` | 整数 | 524288000 | 必须是整数；运行中热添加的也算在内 |
 | `memory_unit` | `memory/@unit` | 字符串 | KiB | — |
 | `current_memory` | `currentMemory/text()` | 整数 | 无 | 必须是整数 |
 | `current_memory_unit` | `currentMemory/@unit` | 字符串 | KiB | — |
@@ -89,7 +89,12 @@
 | `max_memory_slots` | `maxMemory/@slots` | 整数 | 0 | — |
 | `vcpus` | `vcpu/text()` | 整数 | 1 | 必须是整数 |
 | `vcpu_placement` | `vcpu/@placement` | 字符串 | 无 | — |
-| `current_vcpus` | `vcpu/@current` | 整数 | 无 | — |
+| `current_vcpus` | `vcpu/@current` | 整数 | 无 | 运行中热添加的也算在内 |
+| `vcpu_list` | `vcpus/vcpu` | 对象列表 | 空 | 运行中热添加过 vCPU 才有 |
+| `vcpu_list.id` | `vcpus/vcpu/@id` | 整数 | 必填 | 没写是错误 |
+| `vcpu_list.enabled` | `vcpus/vcpu/@enabled` | 布尔 | 否 | yes 为真 |
+| `vcpu_list.hotpluggable` | `vcpus/vcpu/@hotpluggable` | 布尔 | 否 | yes 为真 |
+| `vcpu_list.order` | `vcpus/vcpu/@order` | 整数 | 无 | — |
 | `cpuset` | `vcpu/@cpuset` | CPU 集合 | 无 | 表达式见通用规则；结果升序 |
 | `resource_partition` | `resource/partition/text()` | 字符串 | 无 | — |
 | `cpu` | `cpu` | 对象 | 无 | 有 <cpu> 元素才有 |
@@ -133,6 +138,7 @@
 | `cpu.model` | `cpu/model/text()` | 字符串 | 无 | — |
 | `cpu.model_fallback` | `cpu/model/@fallback` | 字符串 | 无 | — |
 | `cpu.vendor` | `cpu/vendor/text()` | 字符串 | 无 | — |
+| `cpu.phys_bits` | `cpu/maxphysaddr/@bits` | 整数 | 无 | — |
 | `cpu.sockets` | `cpu/topology/@sockets` | 整数 | 无 | — |
 | `cpu.dies` | `cpu/topology/@dies` | 整数 | 无 | — |
 | `cpu.clusters` | `cpu/topology/@clusters` | 整数 | 无 | — |
@@ -194,7 +200,7 @@
 
 ### 5.5 设备
 
-`<devices>` 下认得的元素共 20 类。`<hostdev>` 的 `type` 既不是 `pci` 也不是 `usb` 的、以及其他元素名，都跳过。
+`<devices>` 下认得的元素共 21 类。`<hostdev>` 的 `type` 既不是 `pci` 也不是 `usb` 的、`<memory>` 的 `model` 不是 `dimm` 的、以及其他元素名，都跳过。
 
 #### 模拟器程序 `<emulator>`
 
@@ -539,6 +545,18 @@
 | `alias` | `alias/@name` | 字符串 | 无 | — |
 | `device_addr` | `address` | 地址 | 无 | type 不是 pci/drive/usb/virtio-serial 的当没写 |
 
+#### 热添加的内存条 `<memory model="dimm">`
+
+对象里的类别名：`memory`。只有运行中热添加过内存的虚拟机才有，写法与 libvirt 相同（第 9.4 节）。
+
+| 对象字段 | 配置文件里的位置 | 类型 | 缺省 | 规则 |
+|---|---|---|---|---|
+| `size` | `target/size/text()` | 整数 | 必填 | 单位 KiB，写了别的单位是错误 |
+| `node` | `target/node/text()` | 整数 | 无 | — |
+| `alias` | `alias/@name` | 字符串 | 必填 | 没写是错误 |
+| `slot` | `address[@type='dimm']/@slot` | 整数 | 必填 | 没写是错误 |
+| `base` | `address[@type='dimm']/@base` | 整数 | 必填 | 0x 开头的十六进制；没写是错误 |
+
 ## 6. 平台扩展
 
 下面几项不在 libvirt 的格式里，是本平台加的，只有 lictor 读：
@@ -568,6 +586,7 @@ Rust 版读出来的对象，字段名和取值与 Python 版（`lictor/support/
 | 直通网卡的宿主机地址缺项 | 运行时异常 | 取值错误 | 同第一行 |
 | 没有 `name` 的 `<initenv>` | 以空名收下 | 跳过 | 空名没有意义 |
 | `<metadata>`、`<seclabel>` | 元素树 | XML 片段字符串 | 对象不依赖 XML 库 |
+| 热添加的 vCPU 和内存条（`<vcpus>`、`<memory model='dimm'>`） | 不读 | 读取并照着重建 | 只有 Rust 版会写 |
 | 文档类型声明、超大或超深的文件 | 交给 XML 库处理 | 拒绝 | 读不可信输入时更稳妥 |
 
 两版都**不读**的内容（Python 版有字段但没有读取逻辑，Rust 版本版照旧）：`memoryBacking`、`memtune`、`numatune`、`cputune`、`sysinfo`、`os/smbios`、`idmap`、`launchSecurity`，磁盘的 `blockio`、`mirror`、`encryption`、`auth`。这些项如果以后要由配置文件驱动，需要先在映射表里加行。
@@ -606,9 +625,44 @@ Rust 版读出来的对象，字段名和取值与 Python 版（`lictor/support/
 
 这意味着映射表不只是文档：读和按字段名写用的是同一张表，表改了两边一起变。
 
+列表里有两项另有专门的操作：热添加的 vCPU 和内存条，见第 9.4 节。
+
 ### 9.3 与设计稿的出入
 
 设计稿写的是用现成的 XML 库。流水线的离线依赖缓存里没有 XML 库，所以解析器是手写的，读取和写回共用一个。只支持配置文件用得到的部分：元素、属性、文本、注释、CDATA、处理指令、五个预定义实体和数字字符引用；文档类型声明一律拒绝。
+
+### 9.4 运行中热添加的 vCPU 和内存
+
+管理面的库里只有总数。在客户机里，热添加的每个 vCPU、每条内存却是一个单独的设备，迁移目的端和内存快照恢复时要照样再加一遍，QEMU 才收得下状态。所以 lictor 热添加之后把它们逐个记进配置文件，写法与 libvirt 相同：
+
+```xml
+<memory unit="KiB">6291456</memory>            <!-- 总数：开机时 4 GiB，加上热添加的 2 GiB -->
+<currentMemory unit="KiB">6291456</currentMemory>
+<vcpu current="3">4</vcpu>                     <!-- 在线 3 个：开机时 2 个，热添加 1 个 -->
+<vcpus>
+  <vcpu id="0" enabled="yes" hotpluggable="no" order="1"/>
+  <vcpu id="1" enabled="yes" hotpluggable="no" order="2"/>
+  <vcpu id="2" enabled="yes" hotpluggable="yes" order="3"/>
+  <vcpu id="3" enabled="no" hotpluggable="yes"/>
+</vcpus>
+<devices>
+  <memory model="dimm">
+    <target>
+      <size unit="KiB">2097152</size>
+      <node>0</node>
+    </target>
+    <alias name="dimm0"/>
+    <address type="dimm" slot="0" base="0x180000000"/>
+  </memory>
+</devices>
+```
+
+- **个数以 `<vcpu current>` 为准。** 名单和它对不上时（例如某次热添加后没写成），当作没有热添加过。
+- **内存条加起来不能达到总数，而且要有 `<maxMemory>`。** 否则拒绝生成命令行。
+- **没有热添加过的不写。** 名单和内存条都没有时，文件和从前一样。
+- **关机再开机时并进总数。** 管理面每次开机前重新下发配置，新文件里只有总数。虚拟机运行期间重写配置时，legatus 从旧文件里把这两部分原样带过来；恢复内存快照时，从快照存下的配置里取。
+- **写不成只告警。** 热添加本身已经成功；下次热添加、迁移或拍内存快照之前会再核对一遍，补写进去。
+- **vCPU 上限或拓扑和正在运行的不一样时不写。** 说明配置在运行中改过、还没重新开机，照它启动收不下现在的状态：在线迁移和内存快照直接拒绝，并提示先关机再开机。
 
 ## 10. 生成 QEMU 命令行
 
@@ -643,8 +697,11 @@ Python 版把"读一下主机状态"散在生成过程各处，同一份配置�
 
 - 路径一律按 UUID 派生，不用名称；
 - 内存在没有热添加上限时向下对齐到 512 KiB 的整数倍；
+- 配置里的 vCPU 和内存是总数，命令行里要分开：`-smp`、`-m` 只写开机时就有的，热添加的 vCPU 和内存条各写成一个 `-device`，设备名、插槽和地址与热添加时相同。`-smp` 不能直接写总数：virtio 设备缺省的队列数按它定，写大了客户机看到的配置空间就变了；
+- SCSI 盘按地址写明 `channel`、`scsi-id`、`lun`（取自 `<address>` 的 `bus`、`target`、`unit`）。不写明时 QEMU 按出现的顺序编号，中间拔掉过一块盘，后面的编号就和运行中的对不上；
+- 0 号 USB 控制器叫 `usb`，其余叫 `usb<编号>`；
 - 有 vhost-user 盘时，客户机内存强制用共享内存后端，运行中热添加的内存条也一样。反过来，客户机内存只要有一块不是共享的（比如开机时没有这种盘，用的是默认的匿名内存），就不能在运行中添加 vhost-user 盘，要关机后添加；
-- 迁移目的端和带内存的快照恢复，客户机内存照源端（拍快照时）实际的布局生成，不按配置：大小、上限、插槽数、拆成几个节点、热添加过的内存条都一致，QEMU 才收得下状态。配置里的内存运行中改过或热添加过时，这两者不一样；
+- 迁移目的端和带内存的快照恢复，客户机内存要和源端（拍快照时）实际的布局一致：大小、上限、插槽数、拆成几个节点、热添加过的内存条，QEMU 才收得下状态。一般照配置生成就是一致的（第 9.4 节）；和实际对不上的（升级之前热添加过，或者热添加后没写成），源端另外带上实际的布局，以它为准；
 - `<boot dev="hd">` 在配置文件里找不到普通盘时，落到第一块没有启动序号的 vhost-user 盘上；
 - 网卡编号取自别名 `net<N>`，与热插的编号一致，不按在文件里的位置；
 - VNC 只监听本机，旧配置里的全地址监听一并收回，且一律开密码认证；
@@ -663,6 +720,7 @@ Python 版把"读一下主机状态"散在生成过程各处，同一份配置�
 | 通道套接字路径、启动序号 | 生成时改写配置对象 | 配置对象只读，结果只体现在输出里 |
 | TPM 套接字 | 挂在配置对象的设备上 | 启动参数里的一项 |
 | 迁移目的端的客户机内存 | 只按配置 | 可以照源端实际的布局 |
+| 运行中热添加的 vCPU 和内存条 | 并进总数 | 各是一个设备 |
 | USB 重定向设备 | 来源类型是 `tcp` 或 `unix` 时崩溃（去读这类设备没有的属性） | 正常生成 |
 | 数值写错 | 多数是不带位置的异常 | 说明是哪一项的错误 |
 
@@ -680,5 +738,7 @@ Python 版把"读一下主机状态"散在生成过程各处，同一份配置�
 读取（第 2～8 节）：已在流水线 PIPE-FS-LICTOR-CI 里编译并通过测试；与 Python 版的对拍已执行，全字段样例上除第 7 节列出的差异外逐字段一致。对拍过程中发现 Python 版的两个缺陷（见第 7 节），已登记为 OBS-01M9DFTR3H44KS0JXG778F3YM0 和 OBS-01M9DG47408VEREKVHTQBMT6SM。
 
 写回和命令行生成（第 9、10 节）：已在同一条流水线里编译并通过测试（JOB-01M9DSHT04W9YKM5NRZ8VPCM8A）；命令行对拍 64 条样例全部一致，其中 4 条是两版都拒绝生成。写命令行生成时读代码发现 Python 版的一个缺陷（10.4 节的 USB 重定向设备），已登记为 OBS-01M9DSN73ETKGKQWSBE3NH7KEX。
+
+热添加的 vCPU 和内存条（v0.3 增加的部分）：代码和测试已写，还没有编译和运行过。
 
 全部内容都尚未用真实环境里的配置文件验证，也没有用生成的命令行启动过真实的虚拟机。

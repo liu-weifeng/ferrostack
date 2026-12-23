@@ -702,7 +702,7 @@ VM 转 C 允许跨节点；一台 12G 的 B 级 VM 因 N0 内存吃紧被搬到 
 | `GET /api/vcenter/host/{uuid}/resource-plan` | plan + version + pending_reboot + 各项实际落地状态（plan vs 实况 diff，供「未生效」标记） |
 | `PUT /api/vcenter/host/{uuid}/resource-plan` | 带 `version` 乐观锁（409 = 需重载合并）；**异步任务**（kind=`applyResourcePlan`，走 TaskManager 约定），agent 幂等 reconcile，task.message 汇总逐项结果 |
 | `POST …/resource-plan?action=validate` | 服务端 dry-run：完整校验（§4.4）+ 生效性标注，不落地。编辑器「校验」按钮与提交前置检查共用 |
-| `PATCH /api/vcenter/vm/{vm}`（扩展） | `UpdateVmRequest` 增 `placement` 稀疏段（cpu_placement/cpu_pins/numa/mem_backend/mem_reserved_mb/source）；运行中仅 pins/weight/numa_node（走 §3.10.5 迁移流程）可热调，其余标「下次启动生效」；`source=manual` = 锁定（控制器不再动它），改回 `auto` 时控制器下拍重新准入 |
+| `PATCH /api/vcenter/vm/{vm}`（扩展） | `UpdateVmRequest` 增 `placement` 稀疏段（cpu_placement/cpu_pins/numa/mem_backend/mem_reserved_mb/source）；运行中仅 pins/weight/numa_node（走 §3.10.5 迁移流程）可热调，其余拒绝，需关机后改（2026-12-23 起不再存「下次启动生效」的改动）；`source=manual` = 锁定（控制器不再动它），改回 `auto` 时控制器下拍重新准入 |
 | `GET /api/vcenter/host/{uuid}/memory-tiering`（新聚合） | 各 内存分层 VM 的 分层状态信息 + 总控状态（当前压力、水位线、每 VM 当前档位）——面板一次拉全 |
 | `GET /api/vcenter/host/{uuid}/placement` | 控制器状态：每节点 oc / free_ded_cores / free_mem、进行中的迁移（VM、目标节点、已迁百分比）、最近 N 条 `placement_event` |
 | `POST /api/vcenter/host/{uuid}/placement?action=rebalance\|advise` | 手动触发一拍（advise 只出建议）；异步任务 |
@@ -830,7 +830,7 @@ db-core-01   [high]   [常驻▓▓▓▓▓▓▓▓▓▓]            常驻 1
 | 拖拽 | 手势 | 效果与约束 |
 |---|---|---|
 | 核 → 池 | 拖物理核（HT 成对）到图例池 chip；或框选多核后点池 chip | 草稿中重着色为斜纹待定态；缩池撞独占绑定时高亮阻塞 VM 并拒绝落点 |
-| VM → 核 | 从右栏 VM 行拖到 CPU 板 | 悬停时同 NUMA 节点的合法核亮起幽灵框；落下 = 该 VM 转独占 + 绑定这些核；浮动 VM 被拖上来时内存随之改绑该节点（标「下次启动」）；跨节点落点显示警告（破坏 NUMA 亲和） |
+| VM → 核 | 从右栏 VM 行拖到 CPU 板 | 悬停时同 NUMA 节点的合法核亮起幽灵框；落下 = 该 VM 转独占 + 绑定这些核；浮动 VM 被拖上来时内存随之改绑该节点；跨节点落点显示警告（破坏 NUMA 亲和） |
 | 内存段手柄 | 横向拖竖条 grip | 吸附步进：预留 256M、2M 大页 2M、1G 大页 1G；右栏输入框同步（拖拽给趋势、输入给精确值）；1G 段即时标 ⟳ |
 | 水位线刻度 | 拖压力计上的两个 tick | 下刷线恒 < 回血线（互相钳制） |
 

@@ -3,6 +3,7 @@
 初版：2026-07-18（来源 192.168.60.112:/root/code/xvirt）。  
 全面刷新：2026-11-20。2026-11-22 增补 §16.3 kestrel 接入方案（1.0 定 kestrel 为时序库），并按 kairos/main 核对更新 §16.0 与 §19 的监控、compute 角色、xvirt-client 打包条目。  
 2026-11-24 新增 §8.2 1.0 存储边界（VM 所属存储、目录布局、快照与迁移规则、代码差距）与 §9.1 网络代码核对。  
+2026-12-23 更新 §8.2.3、§10.2、§10.3：快照带虚拟机配置，运行中只能改马上生效的项目，每次开机前重写配置文件，设备地址由平台分配（代码已写，未编译未验证）。  
 2026-11-23 §16.3 补 Petrel 覆盖（`petrel` / `petrelpool` / `petrelosd` 类别、Petrel 盘经 petrel-vhost 计数取 IO、Petrel 数据存储容量映射到池、三条 Petrel 预置规则）与 center 的 kestrel 容量估算。  
 刷新来源换成 ferrostack 工作区（`/root/work/ferrostack`）下各子仓的代码、README/CLAUDE.md/设计文档，以及 `docs/` 下的跨组件设计稿。本次新增资源规划与 VM 放置（§12）、远程桌面 xdesk（§15）、推送式监控框架 **kestrel**（§16.2，拟替代 VictoriaMetrics + exporter）、用户态共享盘文件系统 **fulmar**（§8.1，拟替代 OCFS2）。
 
@@ -343,6 +344,18 @@ qemu-img / 上传 / 备份 ── FUSE 网关（仅管理用途，活盘禁写�
   - VM 运行（2026-11-24 起）：lictor 起 petrel-vhost 时带 `--control-socket /run/petrel/<卷>.ctl`；建快照时 VM 先暂停（含内存快照的 migrate 路径结束时 VM 也处于暂停），再经控制 socket 发 `snapshot <名>`，petrel-vhost 等在途 IO 清零、flush 写回缓存后打快照，同步回 `ok` / `err`；删快照时短暂暂停 VM 发 `rmsnap`。回滚仍要求 VM 关机。
   - 旧 lictor 起的 petrel-vhost 没有控制 socket，运行中快照会报错提示重启 VM。
 
+**快照带虚拟机配置（2026-12-23，已实现未验证）：**
+
+- **存什么。** 建快照时把 DB 里的整份虚拟机配置存进 `vm_snapshot.vm_config_json`。带内存的快照另存一份正在运行的 `config.xml`（热添加的 vCPU 和内存条逐个写在里面），内存文件的头部也写一份，和 libvirt 一样。恢复以 DB 里的为准，不读内存文件头。
+- **恢复什么。** 恢复快照 = 磁盘 + 配置，带内存的再加上内存。不恢复的：名称、描述、开机自启、所属存储。磁盘在哪个文件、卷、数据存储以现在的为准，快照之后可能做过存储迁移。升级前的快照没有存配置，仍只恢复磁盘和内存。
+- **快照之后添加的数据盘**从 VM 上取下，数据保留（`vm_disk.detached_vm_id`），恢复到含有它的快照时再挂上，删除 VM 时一起清理。取下的文件盘可以用“挂已有磁盘”挂回来；Petrel 卷只能靠恢复到含有它的快照。有快照含着取下的盘时，不能做存储迁移。
+- **直通设备。** 有 PCI / USB 直通设备或 SR-IOV 网卡的 VM 不能做内存快照。磁盘快照不限制；恢复时已经分给别的 VM 的、主机上用不了的设备不放回，写进任务结果。SR-IOV 网卡原来的 VF 被占用时，换同一块物理网卡上的空闲 VF。
+- **网卡。** 端口组已删除，或者 MAC 被别的 VM 用了，网卡放回去但链路断开，写进任务结果。
+- **恢复内存要求设备和 CPU 与当时一样。** 有一项做不到就拒绝并说明原因，这时磁盘还没有动。用户可以改为只恢复磁盘和配置（界面上勾选，接口参数 `withoutMemory=true`），VM 保持关机。
+- **失败时。** 动磁盘之前失败的，配置退回恢复前的样子。磁盘已经回滚、内存没有装入的，配置留在快照时的样子，和磁盘对得上，可以重试，也可以直接开机。主机失联、不知道做到哪一步的，也留在快照时的样子。
+
+代码：`service/{vm_config_snap,snapshot_plan,snapshot_revert}.rs`。
+
 #### 8.2.4 迁移
 
 **高级选项。** VM 迁移（在线、离线）增加"高级选项"：
@@ -487,6 +500,7 @@ agent 端不补默认值，默认值由控制面负责。落库失败但主机�
 
 ```text
 ferrovirt power?action=start
+  -> 按 DB 重写主机上的 config.xml（注册或同步进来、还没编辑过的 VM 除外：DB 里的配置不全）
   -> hyper-agent
   -> concilium（VM 已纳管）或直连 lictor
   -> lictor 解析 config.xml + placement.json，生成 QEMU argv（内存后端、vNUMA）
@@ -512,6 +526,14 @@ VM PATCH 是稀疏 patch，设备列表用 `add/remove/update` 三段。控制�
 - `placement_set`（改绑核 / NUMA 节点；换节点按"解 pin → 改 cpuset → 重 pin"，要迁页，不是零成本）
 
 限制主要来自 QEMU/guest ACPI 配合、SATA 热插支持、预留 PCI root port、max_vcpu/max_memory 等启动时条件。
+
+**配置以 DB 为准，运行中始终一致（2026-12-23，已实现未验证）：** 在线迁移和恢复内存快照都是照着配置把 VM 重新启动一遍再装入状态，配置和正在运行的不一样就装不回去。
+
+- **运行中（含暂停）只能改马上生效的。** 可以改：在线 vCPU 和当前内存（只增）、磁盘增删与扩容、磁盘和网卡限速、换光盘、网卡增删与链路状态、直通设备增删、分层模板与比例、放置（绑核、NUMA 节点、权重，vNUMA 的 VM 除外），以及名称、描述、系统类型、开机自启这类不进 QEMU 的项目。其余整单拒绝，错误里列出是哪几项（`service/vm_edit_hot.rs`），界面上对应的输入项禁用。换网卡的端口组、VLAN 目前没有在线做法，要移除这块网卡再添加一块。
+- **热添加的 vCPU 和内存条**在客户机里各是一个设备。DB 只记总数；lictor 把它们逐个写进 `config.xml`，写法与 libvirt 相同（[配置文件规范](docs/lictor-vm-config-spec.md) §9.4）。关机再开机时并进总数。
+- **每次开机前按 DB 重写 `config.xml`**，热添加、热移除、写文件失败留下的差异到这一步都会消除。
+- **PCI 地址和磁盘地址由 ferrovirt 分配并存库**（`service/vm_addr.rs`），热添加时带着地址下发，主机不自己选。pcie.0 不支持热插，运行中也加不了 root port；关机时添加设备和每次开机前会补足空闲的 root port。运行中一次要加的设备超过空闲的 root port 时整单拒绝，不建文件、不改 DB。
+- **移除设备以客户机放开为准。** 网卡、virtio 磁盘、直通设备都要客户机响应才能从 QEMU 里拔掉；等不到就报失败，设备留在 DB 和 `config.xml` 里，可以重试或关机后移除。SCSI 磁盘不需要客户机配合。
 
 ### 10.4 在线迁移
 
@@ -754,6 +776,7 @@ ferrovirt `vm_migrate.rs` 编排：`migrate_export`（源）→ `migrate_incomin
 ### 11.2 内存快照
 
 - `snapshot-helper` 替代 libvirt iohelper，把迁移流改写成按页固定偏移的稀疏覆写文件，文件大小上限约为 RAM 加元数据。
+- 恢复时配置怎么处理、直通设备的限制见 §8.2.3。
 - **内存分层快照**（`docs/memtier-snapshot-design.md`、`memtier-snapshot-restore-design.md`）：
   - 快照产物有两个文件：`.state` 保存仍在 DRAM 的常驻页和 `"memtier"` 段（gfn→slot），`.memtier.raw` 是后端的 reflink 副本，slot 偏移不变。
   - 恢复分 keep（默认，恢复后保持分层）和 merge（helper 合并导入）。
