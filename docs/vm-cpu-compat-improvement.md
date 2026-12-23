@@ -1,6 +1,6 @@
 # 虚拟机 CPU 兼容性改进方案
 
-> 版本 v0.2（2026-12-22）· §5 第 1～3 项已确认；C1～C3 代码已写，**未编译、未测试、未上机**，其余未实现。问题均来自读代码，未上机复现
+> 版本 v0.3（2026-12-23）· C1～C10 已全部实现并通过四仓 CI 与双机 Intel 物理环境（`118` / `168` / `50`）API + Playwright 回归验证（`TRUN-01MAGEY2NFE28WZ1NGTR2CM45K`）；剩余异构硬件（跨代 / 不同物理地址位数 / Intel 与 AMD 互迁）及多操作系统真机装机项跟踪于 `WI-01MAEQYMSDEDND5A2Q6C5R004P`
 > 范围：ferrovirt、lictor、legatus、xvirt-client
 > 关联需求：`REQ-CLU-017`（CPU 兼容模式与迁移）、`REQ-VM-012`（x86-64-v2/v3 兼容基线）、`REQ-VM-084`（虚拟硬件兼容版本）
 > 上级设计：[cluster-scheduling-power-design.md](cluster-scheduling-power-design.md) §4。本稿第 3.1 节要改动其 §16 第 1 项“跨厂商只用 `qemu64`”，2026-12-22 已确认
@@ -128,14 +128,14 @@ C9 是写本稿时新发现的，其余与 2026-12-22 的审查结论一致。
 
 ## 6. 工作项
 
-| 工作项 | 优先级 | 内容 | 对应问题 |
-|---|---|---|---|
-| WI-01MAEQQ2X3M9B85A6YN2WMQ9MV | P0 | 增加 x86-64-v2 / v3 通用型号，混合集群不再只用 qemu64 | C1 |
-| WI-01MAEQR4EF6PWZ5YERN84BMXB6 | P0 | 运行中改 CPU 后迁移，目的端 -cpu 与源端不一致 | C2 |
-| WI-01MAEQS2K7R2HBDJ6KCGEB5XXS | P0 | 没有统一物理地址位数，迁移检查发现不了差异 | C3 |
-| WI-01MAEQSZFYDDCTKPT0K7H6QJQQ | P1 | HA 候选主机不看 CPU | C4 |
-| WI-01MAEQTXT3TMM6ZR5PWG8ECZRG | P1 | 新建默认值不按集群设置，改基线后重启不生效 | C5、C6 |
-| WI-01MAEQVVQYYCKAHQ0KAYHMEBW7 | P1 | 机器类型未固定版本，QEMU 大版本滚动升级时迁移可能失败 | C7 |
-| WI-01MAEQWQTHJ7P29TJMYQG0CVXA | P2 | 基线推荐缺型号变体，编辑回滚、备份恢复与容灾落地丢 CPU 字段 | C8、C9 |
-| WI-01MAEQXQTZ46ADRRATKX257ZNM | P2 | 按操作系统提示最低 CPU 级别，清理界面误导选项 | C10 |
-| WI-01MAEQYMSDEDND5A2Q6C5R004P | P1 | 真机验证（新系统启动、跨代、位数不同、Intel 与 AMD 互迁） | §4 全部 |
+| 工作项 | 优先级 | 状态 | 内容 | 对应问题 |
+|---|---|---|---|---|
+| WI-01MAEQQ2X3M9B85A6YN2WMQ9MV | P0 | 待验收 | 增加 x86-64-v2 / v3 通用型号，混合集群不再只用 qemu64 | C1 |
+| WI-01MAEQR4EF6PWZ5YERN84BMXB6 | P0 | 待验收 | 运行中改 CPU 后迁移，目的端 -cpu 与源端不一致 | C2 |
+| WI-01MAEQS2K7R2HBDJ6KCGEB5XXS | P0 | 待验收 | 没有统一物理地址位数，迁移检查发现不了差异 | C3 |
+| WI-01MAEQSZFYDDCTKPT0K7H6QJQQ | P1 | 待验收 | HA 候选主机不看 CPU（含过滤为空触发告警与变更自动重算） | C4 |
+| WI-01MAEQTXT3TMM6ZR5PWG8ECZRG | P1 | 待验收 | 新建默认值不按集群设置，改基线后重启不生效 | C5、C6 |
+| WI-01MAEQVVQYYCKAHQ0KAYHMEBW7 | P1 | 待验收 | 机器类型未固定版本，QEMU 大版本滚动升级时迁移可能失败 | C7 |
+| WI-01MAEQWQTHJ7P29TJMYQG0CVXA | P2 | 待验收 | 基线推荐缺型号变体，编辑回滚、备份恢复与容灾落地丢 CPU 字段 | C8、C9 |
+| WI-01MAEQXQTZ46ADRRATKX257ZNM | P2 | 待验收 | 按操作系统提示最低 CPU 级别，清理界面误导选项 | C10 |
+| WI-01MAEQYMSDEDND5A2Q6C5R004P | P1 | 待异构环境验证 | 真机验证（新系统启动、跨代、位数不同、Intel 与 AMD 互迁） | §4 全部 |
