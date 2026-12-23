@@ -4,7 +4,7 @@
 > 范围：ferrovirt（集群配置、放置与调度引擎、规则、电源管理编排、迁移预检）、legatus（主机 CPU 信息采集、关机、唤醒代发）、lictor（QEMU `-cpu` 生成）、concilium（HA 重启放置、计划离线）、kestrel（指标）、xvirt-client（建集群向导、集群/主机配置页）
 > 关联需求：`REQ-CLU-031`（建集群时配置调度/电源/CPU 兼容模式）、`REQ-CLU-017`（CPU 兼容模式与迁移预检）、`REQ-CLU-023`（开机初始放置）、`REQ-CLU-024`（动态负载均衡）、`REQ-CLU-022`（亲和 / 反亲和规则）、`REQ-CLU-025`（节能电源管理）、`REQ-HOST-004`（维护模式）、`REQ-HOST-009`（带外电源管理）、`REQ-CLU-008`（HA 准入控制）、`REQ-CLU-015`（迁移带宽与并发）
 > 测试用例：[cluster-scheduling-test-cases.md](cluster-scheduling-test-cases.md)
-> CPU 兼容的缺口与改进草稿：[vm-cpu-compat-improvement.md](vm-cpu-compat-improvement.md)（含对 §16 第 1 项的修改建议，待确认，确认前以本稿为准）
+> CPU 兼容的缺口与改进草稿：[vm-cpu-compat-improvement.md](vm-cpu-compat-improvement.md)（§16 第 1 项已按其修改，2026-12-22 确认）
 
 ---
 
@@ -591,7 +591,7 @@ sequenceDiagram
 | S8 | 节能电源管理（评估、待机、开机、失败处理）；向导步骤 ⑤ 与配置页 | ferrovirt、concilium、xvirt-client |
 
 ## 16. 已定事项（v1.0）
-1. 跨厂商虚拟机使用 `qemu64`，厂商字符串固定为 `GenuineIntel`（理由见 4.4 与 §17 第 4 项）。
+1. 跨厂商虚拟机使用 `qemu64`，厂商字符串固定为 `GenuineIntel`（理由见 4.4 与 §17 第 4 项）。**2026-12-22 改定**：默认改用平台通用型号 `x86-64-v2`，可选 `x86-64-v3`，`qemu64` 只留给老系统；厂商字符串不变。本稿其余各处“跨厂商只用 `qemu64`”以 [vm-cpu-compat-improvement.md](vm-cpu-compat-improvement.md) 为准。
 2. 虚拟机 CPU 由“厂商 + 型号”选择，型号列表来自主机实测；只能在兼容主机上启动、放置和迁入；Intel 与 AMD 规则相同。
 3. 动态均衡不做“计算 + 存储”同时迁移，本地盘虚拟机不参与均衡。
 4. HA 重启默认不违反“必须”反亲和规则（集群级开关 `ha_allow_anti_affinity_violation` 默认关）。
