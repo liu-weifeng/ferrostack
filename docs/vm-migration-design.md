@@ -1,6 +1,6 @@
 # 虚拟机迁移架构与实施方案设计
 
-> 版本：v1.0（2026-12-13）  
+> 版本：v1.0（2026-12-13）；2026-12-24 补充已经不在虚拟机上的磁盘怎么迁（§2.3、§3、§5.3、§7.3）  
 > 范围：`lictor`（QMP 迁移/NBD 导出/`blockdev-mirror`）、`legatus`（本地与跨主机稀疏磁盘传输、VM 目录同步与清理）、`ferrovirt`（候选主机与存储校验、迁移编排状态机、传输主机优选、容量门禁与持久化日志）、`xvirt-client`（三模式迁移向导：计算 / 存储 / 整机，含标准与高级模式）、`xvirt-autotest`（API 与 Playwright UI 自动化验收）。  
 > 关联文档：[xvirt-architecture.md](../xvirt-architecture.md) §8.2 / §10.4 / §11.3、[storage-pool-design.md](storage-pool-design.md)、[cluster-scheduling-power-design.md](cluster-scheduling-power-design.md) §4、[datastore-capacity-protection-design.md](datastore-capacity-protection-design.md)、[drive-mirror-sparse-thick-design.md](drive-mirror-sparse-thick-design.md)、[vm-migration-test-cases.md](vm-migration-test-cases.md)。  
 > 关联需求：`REQ-CLU-012`（共享存储计算在线迁移）、`REQ-CLU-013`（无共享存储整机在线迁移）、`REQ-CLU-019`（离线迁移）、`REQ-CLU-020`（存储在线迁移）、`REQ-CLU-030`（标准与高级迁移布局：VM 目录与按盘选存储）、`REQ-CLU-017`（CPU 兼容性校验）、`REQ-STO-029`（带快照链的跨存储/跨主机迁移）、`REQ-STO-035`（存储池两档容量准入限制）。
@@ -73,6 +73,12 @@
    - **高级模式每块虚拟磁盘的目标池**：
      - **在线迁移**：支持任意健康挂载的 Fulmar 文件型生产存储池（本地 Fulmar、集群 Fulmar，以及存量 XFS 迁出场景）。对于 Petrel 裸卷池（`vhost-user-blk` 直通模式无 QEMU 块设备层），在线迁出/迁入 Petrel 裸卷池在一期返回清晰提示（需关机走离线迁移，或保持该 Petrel 盘原地不动仅迁移其他盘与 VM 目录）。
      - **离线迁移**：支持 Fulmar ↔ Fulmar、Fulmar ↔ Petrel 裸卷、Petrel ↔ Fulmar、Petrel 池间迁移（其中 Petrel 池作为目标时，磁盘以 RAW 裸卷落入目标 Petrel 池并更新 `petrel-disks.json`）。
+   - **已经不在虚拟机上的磁盘**：磁盘移除以后，快照盘还留在它原来的存储池里；恢复到较早的快照时取下的磁盘，数据也留着。它们不能单独选目标池，两种模式下都搬到迁移之后的 VM 目录所在池，并遵守下面的规则：
+     - 没有人在写它们，虚拟机开着也按离线的办法逐份拷贝，先于挂着的磁盘；
+     - 已经在目标 VM 目录所在池里的不动。只为搬它们做一次存储迁移是允许的，不算“没有需要迁移的内容”；
+     - 源主机读不到它所在的存储池，或者那个池已经不在平台上：留在原处，写进任务结果；
+     - VM 目录在 NFS 上（只有存量）放不了快照盘：目标主机还用得了原来的池就留在原处，用不了就拒绝；
+     - 计算迁移不搬存储，目标主机用不了它们所在的池时拒绝，提示改用整机迁移。
 4. **两档容量阈值准入（联动 `REQ-STO-035`）**：
    - 对每个目标池按待迁入该池的磁盘逻辑/实际大小汇总评估 `ds_capacity::check_allocation`：
      - 仅超过第一档（`warning`，默认 80%）：候选返回 `capacity_warning`，UI 醒目黄色风险提示但允许继续；
@@ -100,6 +106,7 @@
 # 2. 异池磁盘目录（位于其他文件型存储池上，与 VM 目录同名 <vm-uuid>）
 /datastore/<other_seg>/<vm-uuid>/
 ├── <disk-uuid-1>.raw          # 落在该存储池上的该 VM 虚拟磁盘
+├── <disk-uuid-1>.raw.snap.<快照 uuid>   # 它的快照盘；磁盘移除以后只剩快照盘
 └── <disk-uuid-2>.raw          # 同一 VM 在该池上的多块磁盘共用此目录
 ```
 
@@ -107,14 +114,14 @@
 
 1. **目录创建与复用**：
    - **高级存储迁移 / 整机迁移**将磁盘 `D` 迁入目标文件型存储池 `S_dst` 时，目标文件路径统一为：
-     `/datastore/<S_dst.seg>/<vm-uuid>/<basename(D)>`（保持文件名唯一；若与已有不同盘冲突则按 `<disk-uuid>.raw` 命名）。
+     `/datastore/<S_dst.seg>/<vm-uuid>/<basename(D)>`。和这台 VM 的其他磁盘重名时改用 `disk-<磁盘编号>.raw`，已经不在 VM 上的磁盘也算在内。目标路径不能是任何一块盘正在用的文件，否则拷贝失败回滚时会把那块盘删掉。Petrel 卷名按同样的办法避开。
    - 执行前检查 `/datastore/<S_dst.seg>/<vm-uuid>`：
      - 若**不存在**：自动创建该同名目录；
      - 若**已存在**（例如该池原本就是 VM 目录，或该池上已有属于同一 VM 的其他磁盘）：**直接复用该目录**，将新迁入的虚拟磁盘放入其中，绝不破坏目录内已有磁盘或配置文件。
    - **标准模式**将 VM 目录与全部磁盘迁往同一目标池 `S_dst` 时：全部配置文件、NVRAM、以及全部文件型虚拟磁盘统一归集到 `/datastore/<S_dst.seg>/<vm-uuid>/` 目录下。
 2. **路径一致性改写**：
    - 更换 VM 目录时：`config.xml` 中 `<os><nvram>` 路径同步改写为 `/datastore/<new_owner_seg>/<vm-uuid>/nvram.fd`；数据库同步更新 `vm_config.owner_datastore_uuid`、`vm_config.owner_datastore_seg`、`vm_config.nvram_path`。
-   - 搬迁任意虚拟磁盘时：`config.xml` 中对应 `<disk><source file=...>` 改写为新路径（若迁往/迁出 Petrel 则同步更新 `petrel-disks.json` 与 `<disk>`）；数据库同步更新 `vm_disk.file_path`、`vm_disk.datastore_id`（及 Petrel 的 `protocol`/`source_name`/`petrel_pool_*`）。
+   - 搬迁任意虚拟磁盘时：`config.xml` 中对应 `<disk><source file=...>` 改写为新路径（若迁往/迁出 Petrel 则同步更新 `petrel-disks.json` 与 `<disk>`；搬过去变成 raw 的 qcow2 盘，`<driver type>` 一起改）；数据库同步更新 `vm_disk.file_path`、`vm_disk.datastore_id`（及 Petrel 的 `protocol`/`source_name`/`petrel_pool_*`）。
 3. **源端安全清理规则**：
    - 仅在目标端切换完成且数据库事务提交成功（`DB_FLIPPED` / `CLEANING_SOURCE`）后，才清理源端：
      - 删除已迁出的源虚拟磁盘文件（Fulmar 盘必须调 `fulmar_ctl::file_delete` 释放盘对象；Petrel 盘调 `petrel-ublk delete`）；
@@ -273,7 +280,7 @@ sequenceDiagram
 
 新增 `legatus` 离线目录打包/解包原语（复用现有 `safe_datastore_file` 路径校验，不依赖 `lictor` 运行态）：
 - **`vm_dir_export_bundle`**：打包源 VM 目录中的核心元数据文件（`config.xml`、`nvram.fd`、`placement.json`、`memtier.json`、`petrel-disks.json`、`cdp.json`，每项 base64 + 大小校验），返回给 `ferrovirt`。
-- **`vm_dir_import_bundle`**：在目标主机创建 `/datastore/<dest_owner_seg>/<vm-uuid>/`（验证已挂载），按 `ferrovirt` 计算的新 `owner_datastore` 路径与新磁盘路径映射重写 `config.xml` 中的 `<nvram>` 与 `<disk><source>`，原子写入所有元数据文件（含 `nvram.fd` `0600` 权限），并返回创建的路径列表用于失败回滚。
+- **`vm_dir_import_bundle`**：在目标主机创建 `/datastore/<dest_owner_seg>/<vm-uuid>/`（验证已挂载），按 `ferrovirt` 计算的新 `owner_datastore` 路径与新磁盘路径映射重写 `config.xml` 中的 `<nvram>` 与 `<disk><source>`，`raw_disks` 里列出的磁盘把格式改成 raw，原子写入所有元数据文件（含 `nvram.fd` `0600` 权限），并返回创建的路径列表用于失败回滚。
 - **`vm_path_cleanup`**：迁移落库后精准删除已迁出的源磁盘（Fulmar 走 `fulmar_ctl::file_delete`，Petrel 走 `petrel-ublk delete`）、清理源 VM 目录旧元数据，并尝试删除已为空的源 `<vm-uuid>` 目录（非空绝不误删）。
 
 ---
@@ -467,6 +474,7 @@ sequenceDiagram
    - 顶部提供 **标准模式 / 高级模式** 切换开关：
      - **标准模式**：单选 1 个目标存储池（仅列出目标主机已挂载且挂载状态正常的 `production` Fulmar 池，附带容量条/剩余空间与第一/二档阈值提示），一键迁移 VM 目录 + 全部虚拟磁盘。
      - **高级模式**：上方选择 **VM 目录（所属存储）** 目标池（仅 `owner_capable` Fulmar 池，展示当前所属存储及是否跨主机必选）；下方表格逐行展示每块虚拟磁盘（设备名、容量、当前存储池、目标存储池下拉框），支持将 VM 目录与各磁盘分别迁到不同存储池（未选则保持原池；若整机迁移时该盘原在源主机本地池，则强制要求选择目标主机上的存储池）。
+     - 已经不在虚拟机上的磁盘（`migrate/options` 返回的 `removed_disks`）也列出来，写明在哪些快照里、这次搬到哪里或者为什么留在原处，没有存储池可选。
 4. **Step 4 — 确认摘要并提交**：
    - 完整展示迁移模式、在线/离线方式、源/目标主机、迁移网络、布局模式、VM 目录目标、逐盘目标存储，以及预估执行策略提示（本地直拷 / 跨主机稀疏传输 / NBD 在线镜像），确认后创建异步任务并在底部任务栏实时追踪进度。
 
