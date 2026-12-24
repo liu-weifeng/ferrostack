@@ -351,6 +351,8 @@ memory.max@machine.slice = MemTotal − OS 预留 − 虚拟化服务预留 − 
 - **跨节点 VM（显式 vNUMA，`numa_mode=vnuma`）**：`vm_config.numa` 声明 vnode 列表（每 vnode：vcpus、
   内存、host-node），拼 `-numa node,nodeid=i,cpus=…,memdev=mi`，guest 内看到与宿主
   对齐的拓扑。页面 VM 详情画 vNUMA→host node 的映射关系。
+  只改了虚拟机内存、没改 vNUMA 的，开机时各节点按原来的比例重新分（lictor `placement.rs` 的 `refit_vnuma`，
+  2026-12-24）；分不匀的归第一个节点。
 - **降级**：单 NUMA 主机（现有 lab 的 E5-26xx v3 单路）一切照常，页面只渲染一个节点组。
 
 ### 3.7 内存分层融合

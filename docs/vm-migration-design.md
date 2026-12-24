@@ -1,6 +1,6 @@
 # 虚拟机迁移架构与实施方案设计
 
-> 版本：v1.0（2026-12-13）；2026-12-24 补充已经不在虚拟机上的磁盘怎么迁（§2.3、§3、§5.3、§7.3），关机迁移中断以后怎么收尾（§5.4）  
+> 版本：v1.0（2026-12-13）；2026-12-24 补充已经不在虚拟机上的磁盘怎么迁（§2.3、§3、§5.3、§7.3），关机迁移中断以后怎么收尾（§5.4），在线存储迁移剩下的文件怎么清理（§5.4 末尾）  
 > 范围：`lictor`（QMP 迁移/NBD 导出/`blockdev-mirror`）、`legatus`（本地与跨主机稀疏磁盘传输、VM 目录同步与清理）、`ferrovirt`（候选主机与存储校验、迁移编排状态机、传输主机优选、容量门禁与持久化日志）、`xvirt-client`（三模式迁移向导：计算 / 存储 / 整机，含标准与高级模式）、`xvirt-autotest`（API 与 Playwright UI 自动化验收）。  
 > 关联文档：[xvirt-architecture.md](../xvirt-architecture.md) §8.2 / §10.4 / §11.3、[storage-pool-design.md](storage-pool-design.md)、[cluster-scheduling-power-design.md](cluster-scheduling-power-design.md) §4、[datastore-capacity-protection-design.md](datastore-capacity-protection-design.md)、[drive-mirror-sparse-thick-design.md](drive-mirror-sparse-thick-design.md)、[vm-migration-test-cases.md](vm-migration-test-cases.md)。  
 > 关联需求：`REQ-CLU-012`（共享存储计算在线迁移）、`REQ-CLU-013`（无共享存储整机在线迁移）、`REQ-CLU-019`（离线迁移）、`REQ-CLU-020`（存储在线迁移）、`REQ-CLU-030`（标准与高级迁移布局：VM 目录与按盘选存储）、`REQ-CLU-017`（CPU 兼容性校验）、`REQ-STO-029`（带快照链的跨存储/跨主机迁移）、`REQ-STO-035`（存储池两档容量准入限制）。
@@ -317,6 +317,14 @@ sequenceDiagram
 `POST /api/vcenter/vm/{vm}/migration-journal/resolve` 对关机迁移只是让平台马上收一次尾；`strategy` 给了 `commit_dest` 或 `keep_source`、和数据库对不上的拒绝，那一份可能不完整，或者已经删了一部分。
 
 **旧版本平台留下的日志**没有记下 Petrel 卷，也没有记下改写之前的文件，中断以后停在 `NEEDS_MANUAL`，虚拟机开不了机。升级以后平台照数据库把虚拟机目录里的配置理一遍，虚拟机就能开机；日志里写明了的文件照样清理，说不清的 Petrel 卷不删，平台日志里会列出来，下次迁移避开它们的名字。更早的关机整机迁移日志分不出是不是在线的，还要人工核查。
+
+**在线存储迁移**只切换了一部分磁盘，或者平台中途重启，也会在两边多出没用的文件，用同一套办法清理（ferrovirt `vm_online_leftover.rs`，2026-12-24 写成，没有上过真机）：
+
+- 两边各有哪些东西，拷贝开始之前就记进迁移日志。先确认虚拟机实际用的是哪些盘、改好数据库，再把日志转成 `LEFT_ON_TARGET`（一块都没切换）或 `LEFT_ON_SOURCE`（切换了一部分或全部），由上面的收尾接着删，不拦开机，也不拦下一次迁移。
+- 删之前除了照数据库核对，还要看运行中的虚拟机打开着哪些文件，打开着的一律留下；问不到就等。
+- 只切换了一部分时，虚拟机目录留在原处，目录里 `snapshots/*.json` 记的磁盘位置照数据库改回来。
+- 平台重启后补写数据库时，快照盘的后端、格式和类型跟着一起改。原来只改路径，换到另一种存储池以后恢复快照会用错方法。
+- 旧版本平台留下的日志没有记下两边的东西，只收口，不清理。
 
 平台和主机要一起升级：主机上的 `legatus` 不认识 `sys.tasks.stop` 时，平台没法确认拷贝停了，没用的一份留到主机升级以后再删。
 

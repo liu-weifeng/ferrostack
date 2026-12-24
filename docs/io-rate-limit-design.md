@@ -167,7 +167,7 @@ legatus（预留 action，和 cancel_operation 同级）
 
 ### 4.3 在线存储迁移的组
 
-要让一台虚拟机的几块盘一起分带宽，ferrovirt 在线存储迁移需要从“逐块盘同步”改成“几块盘同时开始镜像，全部追平后统一切换”。改动集中在 `snapshot_migrate.rs` 的 `stage_online_mirror_and_baselines`，切换逻辑不变。这一步是否在本版做，见第 12 节待定事项 1。
+要让一台虚拟机的几块盘一起分带宽，ferrovirt 在线存储迁移需要从“逐块盘同步”改成“几块盘同时开始镜像，全部追平后统一切换”。改动集中在 `vm_storage_mig_v2.rs` 的 `start_online_storage_mirrors`，切换逻辑不变。这一步是否在本版做，见第 12 节待定事项 1。
 
 ## 5. 执行点
 

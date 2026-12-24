@@ -108,7 +108,7 @@ falloc 时：
 
 ### 2.2 ferrovirt（透传一个字段）
 
-`snapshot_migrate.rs` 调 `storage_mirror_start` 时按目的数据存储类型带 `preallocation`：
+`vm_storage_mig_v2.rs`（原来在 `snapshot_migrate.rs`，2026-12-24 已删）调 `storage_mirror_start` 时按目的数据存储类型带 `preallocation`：
 目的盘要求厚制备（OCFS2 共享存储上的 raw 盘、或 VM 盘本来就是厚盘）→ `falloc`，否则省略。
 来源可用现有 datastore 的 `fs_type`（`support/datastore/local.py` 已区分 xfs/ocfs2）或盘的
 制备属性，不新增 REST 字段。

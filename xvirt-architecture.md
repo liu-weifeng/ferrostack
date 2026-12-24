@@ -114,7 +114,7 @@ center 纳管主机时连的是主机上的 ferrovirt（5570/5571），所以实
 
 - `controller/*`：account、aegis、alert、auth、cis、datastore、host、internal、network、sys、task、vm。`controller/vcenter/*` 是 vCenter 风格资源：cluster、datacenter、datastore、enrollment、host、metrics、mgmt、network、petrel、resource_metrics、resource_plan、resource_pool、snapshot、vm。
 - `service/task_manager.rs`：异步任务管理。写操作、扫描、电源、创建/编辑、快照、资源规划下发（`applyResourcePlan`）都走任务。
-- `service/vm_create.rs`、`vm_update.rs`、`snapshot.rs`、`vm_migrate.rs`、`snapshot_migrate.rs`：VM 创建、编辑、快照（含内存分层快照）、在线迁移、带快照树的跨存储迁移。
+- `service/vm_create.rs`、`vm_update.rs`、`snapshot.rs`、`vm_migrate.rs`、`vm_storage_mig_v2.rs`：VM 创建、编辑、快照（含内存分层快照）、在线迁移、带快照树的跨存储迁移。
 - `service/resource_plan.rs`：资源规划与放置（见 §12）。
 - `service/host_sync.rs`、`storage_net.rs`、`host_manager.rs`、`state_reconcile.rs`：主机扫描、存储/网络同步、主机纳管、周期状态对账。
 - `service/enrollment.rs`、`mgmt.rs`、`src/node_zmq.rs`：center 与节点之间的纳管和同步通道（C1 命令 :5570，C2 事件 :5571）。
@@ -391,7 +391,7 @@ qemu-img / 上传 / 备份 ── FUSE 网关（仅管理用途，活盘禁写�
 - 更改主机：`{dest_host, owner_datastore?}`，盘须全在 Petrel（跨主机同时搬盘即无共享存储迁移，REQ-CLU-013，不在 1.0）。
 - 更改存储（同主机）：`{disks, owner_datastore?, online}`，按盘只在文件型数据存储（fulmar / NFS / xfs）之间；Petrel ↔ 文件盘的带快照互迁仍走整机 `dest_datastore`（所有盘一起）。
 - 换所属存储时搬 `config.xml`、`nvram.fd`、`placement.json`、`memtier.json`、`petrel-disks.json`、`memtier-backing.raw`、`snapshots/`，快照表里的元数据 / 内存文件路径随之改写；源目录的 `config.xml` 归档为 `config.xml.migrated`，其余源文件保留待人工清理。
-- 代码：ferrovirt `service/migrate_plan.rs`（候选与校验）、`snapshot_migrate::migrate_storage_adv_task`、`vm_migrate`；前端管理端迁移向导已接真实接口。
+- 代码：ferrovirt `service/migrate_plan.rs`（候选与校验）、`vm_storage_mig_v2.rs`（存储迁移）、`vm_migrate`；前端管理端迁移向导已接真实接口。
 
 **HA 与克隆：**
 
@@ -807,7 +807,7 @@ ferrovirt `vm_migrate.rs` 编排：`migrate_export`（源）→ `migrate_incomin
 - `xvirt-blockdiff`：用 FIEMAP 比较两个 reflink 快照的物理块来定脏区，子命令 diff / merge / apply / extract / splat / show。`.xvdiff` 格式为 `"XVDIFF\x01\x00" | disk_size | nrange | (off,len)*`。
 - `xvirt-snapmig offline-tree`：先全量拷根，再按子节点 reflink + merge 重建整棵快照树。
 - `petrel-snapdiff`：petrel 侧产出同格式 `.xvdiff`，用于 OCFS2 ↔ petrel 互迁。
-- 已接入控制面：ferrovirt `service/snapshot_migrate.rs`（离线走 snapmig，在线走 lictor `storage_mirror_*`）、hyper-agent `snapshot_chain_migrate` 和 `petrel_chain.py`。代码注释称已实测，没找到独立测试报告。
+- 已接入控制面：ferrovirt `service/vm_storage_mig_v2.rs`（离线走 snapmig，在线走 lictor `storage_mirror_*`）、hyper-agent `snapshot_chain_migrate` 和 `petrel_chain.py`。代码注释称已实测，没找到独立测试报告。
 
 ### 11.4 drive-mirror 厚盘/薄盘
 

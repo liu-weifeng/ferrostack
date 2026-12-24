@@ -1,6 +1,6 @@
 # 虚拟机配置文件规范：配置文件到配置对象的映射
 
-- 版本：v0.3（2026-12-23）。v0.3：配置文件里记下运行中热添加的 vCPU 和内存条（第 5.1、5.5、9.4、10.2 节）
+- 版本：v0.4（2026-12-24）。v0.4：启动菜单的停留时间（第 5 节 `os_bootmenu_timeout`），开机时启动菜单传给 QEMU。v0.3：配置文件里记下运行中热添加的 vCPU 和内存条（第 5.1、5.5、9.4、10.2 节）
 - 状态：初稿，待评审
 - 适用范围：主机上的虚拟机执行服务 lictor（Rust 版）。Python 版的现有行为是这份规范的出发点，差异见第 7 节。
 - 相关文档：`docs/lictor-rust-design.md`（lictor Rust 重构设计方案）
@@ -9,7 +9,7 @@
 
 每台虚拟机有一份配置文件，lictor 开机、热插拔、迁移时都要先把它读成内存里的一个配置对象，后面的环节只看这个对象。这份规范规定的就是这一步：配置文件里的每一项对应对象里的哪个字段、是什么类型、没写时取什么值、写错了怎么办。
 
-规范的正本是一张表，放在代码仓库里：`lictor/rust/crates/lictor-xml/mapping.tsv`，一行一个字段，共 309 行。本文第 5 节是这张表的可读版本，由表生成；两者不一致时以仓库里的表为准。
+规范的正本是一张表，放在代码仓库里：`lictor/rust/crates/lictor-xml/mapping.tsv`，一行一个字段，共 310 行。本文第 5 节是这张表的可读版本，由表生成；两者不一致时以仓库里的表为准。
 
 本版只覆盖"读"。把对象写回配置文件、从对象生成 QEMU 命令行，是后续两版要补的内容（第 8 节）。
 
@@ -122,6 +122,7 @@
 | `os_init_env` | `os/initenv/@name + text()` | 名值列表 | 空 | 同名的后者覆盖前者；没有 name 的跳过 |
 | `os_boot_dev` | `os/boot/@dev` | 字符串列表 | 空 | 按出现顺序 |
 | `os_bootmenu` | `os/bootmenu/@enable` | 布尔 | 否 | yes 为真 |
+| `os_bootmenu_timeout` | `os/bootmenu/@timeout` | 整数 | 无 | 毫秒；超过 65535 的开机时按 65535 |
 | `perf_events` | `perf/event/@name` | 字符串列表 | 空 | 只收 enabled=yes 的 |
 | `metadata` | `metadata/*` | XML 片段列表 | 空 | 各子元素原样保留，不解释 |
 | `seclabels` | `seclabel` | XML 片段列表 | 空 | 原样保留，不解释 |

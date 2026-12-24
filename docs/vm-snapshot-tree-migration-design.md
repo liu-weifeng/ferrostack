@@ -342,7 +342,7 @@ aegis-img snapshot send    --spec sender.json --session-fd 3
 沿用 `GET /api/vcenter/vm/{vm}/migrate/options` 和 `POST /api/vcenter/vm/{vm}/migrate`。保留计算、存储、整机三种模式和按盘选池。候选接口和执行入口共用校验，返回各盘的源/目类型、目标可用方式、快照数量、预计传输量、暂停风险和拒绝原因。存在快照时默认完整保留，不提供自动删快照绕过限制的降级路径。
 
 - **关机**。将 `vm_full_migrate_offline.rs` 的单盘复制扩为按复制边调度。复用本地执行主机判断，跨主机使用第 7 节会话。
-- **同机在线**。把 `snapshot_migrate.rs` 中逐盘搬历史再取基准的顺序改为整机镜像就绪、统一双端取点、反向主干、正向侧枝、整机切盘。复用 `vm_storage_journal.rs` 的实际落点探测和提交重试。
+- **同机在线**。把逐盘搬历史再取基准的顺序（旧的 `snapshot_migrate.rs`，2026-12-24 已删）改为整机镜像就绪、统一双端取点、反向主干、正向侧枝、整机切盘。复用 `vm_storage_journal.rs` 的实际落点探测和提交重试。
 - **跨机在线**。在 `vm_full_migrate_online.rs` 的 `stage_nbd_and_mirror` 与 `stage_transfer_converge_and_finish` 之间插入基准和快照树流程。扩展恢复日志，持久化导出、作业、历史对象和每盘状态。正常收尾保留接管前的 NBD 关闭检查。
 - **能力发布**。将 `migrate_options.rs`、`migrate_eligibility.rs`、`vm_full_migrate_plan.rs` 的统一拦截改成逐项判断。只有源、目的、工具版本及恢复路径全部通过测试的组合才开放。旧代理、只支持全量的工具、不可镜像的直通卷均返回具体原因。
 
@@ -449,7 +449,7 @@ aegis-img snapshot send    --spec sender.json --session-fd 3
 | 基线 | 核查位置 | 相关内容 |
 |---|---|---|
 | ferrovirt `1ade509` | `src/service/migrate_eligibility.rs`、`migrate_options.rs`、`vm_full_migrate_plan.rs` | 候选、快照保护、Petrel 在线限制 |
-| ferrovirt | `src/service/snapshot_migrate.rs`、`snapshot_migrate_petrel.rs`、`snapshot_recovery.rs`、`vm_storage_journal.rs` | 快照父子关系、参与盘、离线互迁与部分切盘恢复 |
+| ferrovirt | `src/service/vm_storage_mig_v2.rs`、`snapshot_recovery.rs`、`vm_storage_journal.rs` | 快照父子关系、参与盘、离线互迁与部分切盘恢复 |
 | ferrovirt | `src/service/vm_full_migrate_offline.rs`、`vm_full_migrate_online.rs`、`vm_full_migrate_online_recover.rs` | 跨机传输入口、NBD 镜像与计算迁移、异常探测 |
 | lictor `71b0eca` | `rust/crates/lictor-vm/src/migrate/nbd.rs`、`storage_mig.rs`、`petrel.rs` | 块节点、导出、镜像和 Petrel 接入模式 |
 | qemu `3ec08fcac6` | `qapi/block-core.json`、`qapi/block-export.json`、`block/mirror.c` | actively-synced、同步写单向切换、完成与取消的区别 |
