@@ -127,6 +127,7 @@ center 纳管主机时连的是主机上的 ferrovirt（5570/5571），所以实
 - API 返回与路径变量统一使用 UUID，`name` 只用于展示。
 - 写操作走 TaskManager，任务状态经 WebSocket 推送，前端也有轮询兜底。
 - 实时状态靠 agent 事件经 ZMQ PUB/SUB 单向推送，topic 包括 `vm.state_changed`、`vm.placement_changed`、`vm.guest.state`、`alert.raised`、`alert.cleared`。
+- 纳管主机时，它上面已有的每台 VM 只导入一次（`service/host_vm_import.rs`，表 `host_vm_import`），以后以 center 的 DB 为准。主机自己的 DB 从纳管起就不再更新，周期同步再照它覆盖，会把 center 上改过的配置改回去、把删掉的 VM 变回来。
 - 事件丢失时由**周期状态对账**兜底：连上 host 时跑一次，之后按 `local_host.refresh_seconds`（默认 60s，下限 15s）主动查 VM 电源和 datastore 挂载状态并纠正 DB（`service/state_reconcile.rs`）。
 - 在线迁移由 ferrovirt 直接编排：`migrate_export → migrate_incoming → migrate_out → migrate_finish/abort`，不经 concilium。
 - 指标查询 `/api/vcenter/metrics`、`resource_metrics` 现在走 PromQL（白名单标签），切 kestrel 时要改。
@@ -347,14 +348,18 @@ qemu-img / 上传 / 备份 ── FUSE 网关（仅管理用途，活盘禁写�
 **快照带虚拟机配置（2026-12-23，已实现未验证）：**
 
 - **存什么。** 建快照时把 DB 里的整份虚拟机配置存进 `vm_snapshot.vm_config_json`。带内存的快照另存一份正在运行的 `config.xml`（热添加的 vCPU 和内存条逐个写在里面），内存文件的头部也写一份，和 libvirt 一样。恢复以 DB 里的为准，不读内存文件头。
-- **恢复什么。** 恢复快照 = 磁盘 + 配置，带内存的再加上内存。不恢复的：名称、描述、开机自启、所属存储。磁盘在哪个文件、卷、数据存储以现在的为准，快照之后可能做过存储迁移。升级前的快照没有存配置，仍只恢复磁盘和内存。
+- **磁盘记的是快照盘。** 配置里的磁盘路径写快照盘的路径：文件盘是 `<磁盘文件>.snap.<快照 uuid>`，Petrel 盘是 `<卷>@<快照 uuid>`。VM 自己用的磁盘路径一直不变，每个快照都一样，记下来分不出数据在哪。光驱和不参与快照的独立磁盘没有快照盘，记它们自己的路径。快照盘随存储迁移搬走时，DB 里存的配置在同一个事务里跟着改；内存文件头里的那份不改，只供查看。
+- **恢复什么。** 恢复快照 = 磁盘 + 配置，带内存的再加上内存。不恢复的：名称、描述、开机自启、所属存储。升级前的快照没有存配置，仍只恢复磁盘和内存。
+- **磁盘怎么恢复。** 从快照盘 reflink 出新磁盘，放到 VM 现在的磁盘路径；Petrel 盘由存储端回滚同一个卷。VM 的磁盘路径不会因为恢复而变成快照盘的路径。在快照里的磁盘不能移除，也不能换成别的文件，要先删除那些快照。
 - **快照之后添加的数据盘**从 VM 上取下，数据保留（`vm_disk.detached_vm_id`），恢复到含有它的快照时再挂上，删除 VM 时一起清理。取下的文件盘可以用“挂已有磁盘”挂回来；Petrel 卷只能靠恢复到含有它的快照。有快照含着取下的盘时，不能做存储迁移。
 - **直通设备。** 有 PCI / USB 直通设备或 SR-IOV 网卡的 VM 不能做内存快照。磁盘快照不限制；恢复时已经分给别的 VM 的、主机上用不了的设备不放回，写进任务结果。SR-IOV 网卡原来的 VF 被占用时，换同一块物理网卡上的空闲 VF。
 - **网卡。** 端口组已删除，或者 MAC 被别的 VM 用了，网卡放回去但链路断开，写进任务结果。
 - **恢复内存要求设备和 CPU 与当时一样。** 有一项做不到就拒绝并说明原因，这时磁盘还没有动。用户可以改为只恢复磁盘和配置（界面上勾选，接口参数 `withoutMemory=true`），VM 保持关机。
-- **失败时。** 动磁盘之前失败的，配置退回恢复前的样子。磁盘已经回滚、内存没有装入的，配置留在快照时的样子，和磁盘对得上，可以重试，也可以直接开机。主机失联、不知道做到哪一步的，也留在快照时的样子。
+- **恢复内存等同开机。** 恢复完 VM 就在跑，所以动磁盘和配置之前先过一遍开机检查，提示也和开机一样：模板、容灾锁、没有收尾的存储迁移、主机维护或待机。
+- **HA。** 恢复内存不经过 conciliumd 的开机流程，由 legatus 在前后各做一步。之前：核对集群里的记录，没有法定人数、别的节点占着、状态说不准的都拒绝；HA 正打算自己拉起这台 VM 的，先让它停手。之后：登记为在本机运行，主机故障时 HA 照常拉起。登记不成的，VM 仍在跑，任务结果里写明，关机再开机就恢复正常。
+- **失败时。** 动磁盘之前失败的，配置退回恢复前的样子。磁盘已经回滚、内存没有装入的，配置留在快照时的样子，和磁盘对得上，可以重试，也可以直接开机。主机失联、不知道做到哪一步的，先留在快照时的样子，任务转为“结果未知”，核实后再定：做成了补上收尾，磁盘没动过的退回去。
 
-代码：`service/{vm_config_snap,snapshot_plan,snapshot_revert}.rs`。
+代码：ferrovirt `service/{vm_config_snap,snapshot_plan,snapshot_revert,start_checks,task_unsettled}.rs`，legatus `modules/concilium/local_run.rs`。
 
 #### 8.2.4 迁移
 
@@ -455,7 +460,7 @@ qemu-img / 上传 / 备份 ── FUSE 网关（仅管理用途，活盘禁写�
 链路：
 
 1. **开 VF**：物理网卡页对 PF「设置 VF」→ `PUT /api/vcenter/host/{host}/nics/{nic}/sriov {num_vfs}`（异步任务 `setSriovVfs`）→ hyper-agent `set_sriov_vfs`（`support/sriov_util.py`）写 `sriov_numvfs`（改数量先归零），并在 `/etc/udev/rules.d/70-xvirt-sriov.rules` 按 PF 的 PCI 地址落规则，重启保持。PF 有 VF 分给 VM 时控制面拒绝；agent 也会检查有无 QEMU 正在直通该 PF 的 VF。
-2. **SR-IOV 交换机**：任务完成后重扫网卡，`host_sync::apply_scanned_nics` 调 `vm_sriov::sync_host`：开了 VF 的 PF 自动生成 `virtual_switch(kind='SRIOV', name='sriov-<PF>', backend=<PF>)`，VF 落 `sriov_vf`；关掉 VF 后删空闲 VF 行，没有已分配的就软删交换机。网卡列表里 PF / VF 角色统一存大写。
+2. **SR-IOV 交换机**：任务完成后重扫网卡，`host_sync::apply_scanned_nics` 调 `vm_sriov::sync_host`：开了 VF 的 PF 自动生成 `virtual_switch(kind='SRIOV', name='sriov-<PF>', backend=<PF>)`，VF 落 `sriov_vf`（在一台交换机下按 PCI 地址区分，不同主机上地址相同的 VF 各记各的）；关掉 VF 后删空闲 VF 行，没有已分配的就软删交换机。网卡列表里 PF / VF 角色统一存大写。
 3. **分 VF**：VM 网卡选 SR-IOV 交换机（前端下拉里的「SR-IOV 直通」项，请求为 `{type:"sriov", network:<交换机 uuid>}`；`network` 直接写 SR-IOV 交换机也行）。建 VM 时先把这类网卡改成 `type=hostdev`，所有校验过后、下发前再从该交换机分空闲 VF（`sriov_vf.status='ALLOCATED'`，记 `vm_uuid`）；网卡落库为 `type=hostdev, source_dev=<VF PCI>, source_network=<交换机名>`。建 VM 失败、删网卡、删 VM 时释放；漏掉的由重扫兜底回收（分配超过 1 小时且没有任何网卡引用）。VF 跟着 VM 走，开关机不变。交换机须在 VM 所在主机上。
 4. **启动 / 热插**：lictor `support/sriov.py` 经 PF 设 VF 的 MAC、VLAN、`spoofchk on`（`ip link set <pf> vf <n> ...`），把 VF 绑到 vfio-pci；QEMU 以 `-device vfio-pci,host=<VF>,id=net<N>` 直通，没有 netdev。热插同样先准备 VF 再 `device_add vfio-pci`，热拔走普通的 `device_del`。
 
@@ -500,7 +505,7 @@ agent 端不补默认值，默认值由控制面负责。落库失败但主机�
 
 ```text
 ferrovirt power?action=start
-  -> 按 DB 重写主机上的 config.xml（注册或同步进来、还没编辑过的 VM 除外：DB 里的配置不全）
+  -> 按 DB 重写主机上的 config.xml（导入的 VM 有例外，见 §10.3）
   -> hyper-agent
   -> concilium（VM 已纳管）或直连 lictor
   -> lictor 解析 config.xml + placement.json，生成 QEMU argv（内存后端、vNUMA）
@@ -531,7 +536,10 @@ VM PATCH 是稀疏 patch，设备列表用 `add/remove/update` 三段。控制�
 
 - **运行中（含暂停）只能改马上生效的。** 可以改：在线 vCPU 和当前内存（只增）、磁盘增删与扩容、磁盘和网卡限速、换光盘、网卡增删与链路状态、直通设备增删、分层模板与比例、放置（绑核、NUMA 节点、权重，vNUMA 的 VM 除外），以及名称、描述、系统类型、开机自启这类不进 QEMU 的项目。其余整单拒绝，错误里列出是哪几项（`service/vm_edit_hot.rs`），界面上对应的输入项禁用。换网卡的端口组、VLAN 目前没有在线做法，要移除这块网卡再添加一块。
 - **热添加的 vCPU 和内存条**在客户机里各是一个设备。DB 只记总数；lictor 把它们逐个写进 `config.xml`，写法与 libvirt 相同（[配置文件规范](docs/lictor-vm-config-spec.md) §9.4）。关机再开机时并进总数。
+- **热添加内存先看主机放不放得下**（`service/mem_admission.rs`）。HA 集群里的主机按新建 VM 的规则算：超分比例、故障切换预留、是否可调度。其他主机看上报的可用内存，要加的连同正在加的超过它就整单拒绝，提示还差多少，DB 不动；没有上报时按总量减去运行中 VM 已分配的估算。
 - **每次开机前按 DB 重写 `config.xml`**，热添加、热移除、写文件失败留下的差异到这一步都会消除。
+- **导入的 VM 先把配置补齐**（`service/vm_import.rs`）。VM 有两种方式导入：纳管主机时把它上面的 VM 带进来，注册存储上已有的 VM。导入时写进 DB 的只有一部分设置，随后由 legatus 读出主机上整份 `config.xml`（`get_vm_config`，字段和它生成 `config.xml` 时用的是同一套）补进去：设备地址、直通设备、控制器、TPM、大页、分层等。主机连不上的，下次同步再补。编辑、存储迁移、克隆、导出这些要照 DB 重写配置的操作先补齐再做，补不齐就拒绝，不拿不全的配置覆盖主机上的。UEFI 变量文件不在 VM 目录里的，关机后第一次重写配置时、或关机迁移动手之前搬进来；DB 的 `nvram_path` 始终记主机上 `config.xml` 写的位置，备份和克隆照它找文件。
+- **平台存不下的设置不会悄悄丢掉。** 补齐时比较“照 DB 重写”和原来的文件，少了的（如 `cputune`、VNC 口令）逐项列出来，注册前的预览、VM 详情和编辑对话框里都能看到（接口字段 `not_kept`）。这样的 VM 开机时不重写，照主机上原来的 `config.xml` 启动；用户改了它的配置才重写，这些设置随之去掉。只要开始重写，不管写没写成，以后开机都照 DB 下发；确定主机没写、DB 也退回去了的才照旧。
 - **PCI 地址和磁盘地址由 ferrovirt 分配并存库**（`service/vm_addr.rs`），热添加时带着地址下发，主机不自己选。pcie.0 不支持热插，运行中也加不了 root port；关机时添加设备和每次开机前会补足空闲的 root port。运行中一次要加的设备超过空闲的 root port 时整单拒绝，不建文件、不改 DB。
 - **移除设备以客户机放开为准。** 网卡、virtio 磁盘、直通设备都要客户机响应才能从 QEMU 里拔掉；等不到就报失败，设备留在 DB 和 `config.xml` 里，可以重试或关机后移除。SCSI 磁盘不需要客户机配合。
 
@@ -757,6 +765,8 @@ ferrovirt `vm_migrate.rs` 编排：`migrate_export`（源）→ `migrate_incomin
 - 在线 VM：lictor 执行 `stop → export → clear → cont`，同一窗口内 reflink 出静止副本。
 - 离线 VM：hyper-agent 通过 `qemu-storage-daemon` / `qemu-img` 导出位图。
 - change-point 持久化到 ferrovirt DB 的 `vm_snapshot` / `vm_snapshot_disk`。
+  - 移除磁盘时，它在各个 change-point 里的记录跟着删，主机上的位图和副本等磁盘确实移除后再清理；拔除失败，磁盘和这些记录一起放回来。其他磁盘的增量备份不受影响。
+  - 删掉一个 change-point，比它早的就不能再当增量的起点（返回 410，要求全量），因为中间少了一段位图。
 - aegis-sdk 提供 VDDK 风格 C API，支持控制面 NBD ticket 模式和本地模式（`Aegis_OpenLocal`）。
 - `aegis-cbt` CLI 可 parse / verify / blank / merge QEMUBMP。
 - 离线 CBT 复位用延迟模型：导出位图后生成 `<disk>.aegis-blank` 空白标记，VM 下次启动时由 lictor 导入空白位图完成复位，避免 freeze 阶段直接改源盘。

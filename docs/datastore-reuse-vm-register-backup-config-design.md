@@ -57,8 +57,8 @@
    - 保持 `legatus` 单层 `readdir + stat` 零变化；
    - `ferrovirt` 收到 `entries` 后，若 `path == ""` 则用单条 `SELECT ... FROM vm WHERE uuid IN (...)` 唯一索引查询（<1 ms）标注每个目录的 `is_registered_vm` / `registered_vm` / `vm_dir_candidate`；若在子目录内看到 `config.xml`，按顶层目录名做单行主键/唯一索引查询标注 `is_vm_config` / `is_registered_vm` / `can_register`。
 2. **配置预览与注册**：
-   - `GET /api/vcenter/datastore/{ds}/vm-config?path=<rel>`：经 `legatus` `inspect_vm_config` 读取并解析 `config.xml` 及侧车文件（`nvram.fd`/`placement.json`/`memtier.json`/`petrel-disks.json`），校验磁盘存在性与数据库是否已注册。
-   - `POST /api/vcenter/datastore/{ds}/register-vm`：强校验 `purpose == "production"`、目标主机已挂载该存储池、UUID 未在 `vm` 表中存在（存在则返回 **409 Conflict**），在单事务内写入 `vm`、`vm_config`、`vm_disk`、`vm_network_interface`、`vm_graphics`、`vm_video`、`vm_controller` 并保持原磁盘路径。
+   - `GET /api/vcenter/datastore/{ds}/vm-config?path=<rel>`：经 `legatus` `inspect_vm_config` 读取并解析 `config.xml` 及侧车文件（`nvram.fd`/`placement.json`/`memtier.json`/`petrel-disks.json`），校验磁盘存在性与数据库是否已注册。返回里的 `not_kept` 列出平台存不下的设置，对话框在确认前显示。
+   - `POST /api/vcenter/datastore/{ds}/register-vm`：强校验 `purpose == "production"`、目标主机已挂载该存储池、UUID 未在 `vm` 表中存在（存在则返回 **409 Conflict**），在单事务内写入 `vm`、`vm_config`、`vm_disk`、`vm_network_interface`、`vm_graphics`、`vm_video`、`vm_controller` 并保持原磁盘路径。入库后立即照主机上的 `config.xml` 补齐其余设置（`service/vm_import.rs`，见 `xvirt-architecture.md` §10.3），补不齐也算注册成功，任务结果里写明。`port_group` 可选，填这台主机上端口组的 uuid 或名字：注册后把网桥网卡都换过去，`config.xml` 一起改；找不到这个端口组时返回 400。
 
 ---
 

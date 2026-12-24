@@ -53,5 +53,7 @@
 ## 3. 权威校验归属与前后端一致性
 
 - **控制面权威校验**：统一收口在 `ferrovirt/src/service/vm_limits.rs`，覆盖创建（`vm_create.rs`）、编辑/热插拔（`vm_update_db.rs`）、vNUMA 放置（`resource_plan.rs`）和快照创建（`snapshot.rs`）。
+- **只管新建的虚拟机和这次改动的内容**（2026-12-23，代码已写，未编译未验证）：随主机纳管进来的、从存储上注册的虚拟机可能本来就超出上限，例如没写 `<topology>` 的 `config.xml` 是每个 vCPU 一个插槽。它们保持原样，照库重新生成配置时不再查上限；编辑时只查这次改的项目。克隆、从快照部署算新建，要在上限之内。
+- **拓扑始终和 vCPU 总数对得上**：`sockets × dies × cores × threads` 不等于最大 vCPU 数时 QEMU 不启动。给的拓扑对不上时，先当没有 die 再算一次，还不行就全部算作一个插槽的核。编辑时库里存的就是调整后的值，和 `config.xml` 一致。
 - **节点侧防御校验**：`lictor/lictor/support/qemu_command.py` 在生成 QEMU 命令行前兜底校验 `pc-i440fx` 禁止 `> 255 vCPU` 及 `q35` 禁止 IDE 总线。
 - **Web 控制台同步**：`xvirt-client/src/constants/vmLimits.js` 集中定义与后端完全一致的上限常量，统一替换 `NewVmWizard.jsx` 与 `EditVmDialog.jsx` 中的分散硬编码数值。
