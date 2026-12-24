@@ -351,7 +351,8 @@ VmActor ──▶ 有界事件总线 ──▶ 限频聚合器 ──▶ [lictor
     - `RESUME` / `WAKEUP` / `SUSPEND` → `vm.state_changed`；
     - `SHUTDOWN` / `RESET` / `POWERDOWN` / `WATCHDOG` / `GUEST_PANICKED` / `DEVICE_TRAY_MOVED` → `vm.event` + 对应严重级别 `alert.raised`；
     - `BLOCK_IO_ERROR` → 经限频聚合后发 `vm.event` + `alert.raised`；
-    - `MEMTIER_SWAPIN_ERROR` / `MEMTIER_BACKING_FULL` → 立即发 `vm.state_changed(paused, io-error)` + `critical` 告警。
+    - `MEMTIER_SWAPIN_ERROR` → 立即发 `vm.state_changed(paused, io-error)` + `critical` 告警。
+    - `MEMTIER_BACKING_FULL` → 只发 `warning` 告警（同一台 VM 每分钟最多一条）。QEMU 只是暂停换出，VM 照常运行，不能报成已暂停。
 - **核心 QMP 命令集覆盖**：完整覆盖现有全部 50+ QMP 命令，包括生命周期（`cont`/`stop`/`quit`/`system_powerdown`/`system_reset`/`query-status`）、设备热插拔（`device_add`/`device_del`/`blockdev-add`/`blockdev-del`/`netdev_add`/`netdev_del`/`object-add`/`object-del`/`chardev-add`/`chardev-remove`/`set_link`/`block_resize`/`block_set_io_throttle`/`blockdev-change-medium`/`blockdev-open-tray`/`blockdev-remove-medium`）、快照/迁移/块作业（`migrate`/`migrate_cancel`/`migrate-set-capabilities`/`query-migrate`/`drive-mirror`/`block-job-complete`/`block-job-cancel`/`query-block-jobs`/`getfd`）、查询与控制台（`query-cpus-fast`/`query-iothreads`/`query-hotpluggable-cpus`/`query-memory-devices`/`query-memory-size-summary`/`query-block`/`query-blockstats`/`query-named-block-nodes`/`query-pci`/`qom-list`/`qom-get`/`query-vnc`/`set_password`/`expire_password`/`screendump`）、自研扩展（`x-memtier-enable/disable/query/query-heat/set-policy`、CBT 位图导出导入、CDP 采集用的 `cdp-attach/detach/checkpoint/resume/query-cdp`）。
 
 ### 5.2 重启无损重连

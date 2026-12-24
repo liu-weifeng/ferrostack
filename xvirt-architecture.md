@@ -129,6 +129,7 @@ center 纳管主机时连的是主机上的 ferrovirt（5570/5571），所以实
 - 写操作走 TaskManager，任务状态经 WebSocket 推送，前端也有轮询兜底。
 - 实时状态靠 agent 事件经 ZMQ PUB/SUB 单向推送，topic 包括 `vm.state_changed`、`vm.placement_changed`、`vm.guest.state`、`alert.raised`、`alert.cleared`。
 - 纳管主机时，它上面已有的每台 VM 只导入一次（`service/host_vm_import.rs`，表 `host_vm_import`），以后以 center 的 DB 为准。主机自己的 DB 从纳管起就不再更新，周期同步再照它覆盖，会把 center 上改过的配置改回去、把删掉的 VM 变回来。
+- VM 的快照随它一起导入（2026-12-24，未编译未验证，`service/host_snapshot_import.rs`）：快照树、每块盘的快照盘、已移除但快照里还有的磁盘、快照里存的整份配置。两边 DB 的编号不同，磁盘、上一级快照、端口组、所属存储都换成 center 的。备份用的变更点不带。升级前已经导入过的 VM 不补。
 - 事件丢失时由**周期状态对账**兜底：连上 host 时跑一次，之后按 `local_host.refresh_seconds`（默认 60s，下限 15s）主动查 VM 电源和 datastore 挂载状态并纠正 DB（`service/state_reconcile.rs`）。
 - 在线迁移由 ferrovirt 直接编排：`migrate_export → migrate_incoming → migrate_out → migrate_finish/abort`，不经 concilium。
 - 指标查询 `/api/vcenter/metrics`、`resource_metrics` 现在走 PromQL（白名单标签），切 kestrel 时要改。
@@ -356,7 +357,7 @@ qemu-img / 上传 / 备份 ── FUSE 网关（仅管理用途，活盘禁写�
 - **恢复什么。** 恢复快照 = 磁盘 + 配置，带内存的再加上内存。不恢复的：名称、描述、开机自启、所属存储。升级前的快照没有存配置，仍只恢复磁盘和内存。
 - **磁盘怎么恢复。** 从快照盘 reflink 出新磁盘，放到 VM 现在的磁盘路径；Petrel 盘由存储端回滚同一个卷。VM 的磁盘路径不会因为恢复而变成快照盘的路径。在快照里的磁盘不能换成别的文件，要先删除那些快照。
 - **快照之后移除的磁盘。** 在快照里的磁盘可以移除：磁盘文件当场删掉，快照盘留着，DB 里的记录也留着（`vm_disk.removed_at`）。恢复到含有它的快照时，从快照盘重新做出磁盘文件、挂回 VM。最后一个含有它的快照删掉后，记录、快照盘和变空的目录一起清掉。Petrel 盘的快照在卷里面，移除后整个卷留着，也是到那时才删。
-- **快照之后添加的数据盘**从 VM 上取下，数据保留（`vm_disk.detached_vm_id`），恢复到含有它的快照时再挂上，删除 VM 时一起清理。取下的磁盘（文件盘和 Petrel 卷）在编辑虚拟机里用“挂回取下的磁盘”挂回来，也可以恢复到含有它的快照。取下的 Petrel 卷算占用，不能删除，也不能拿去建池。代码：ferrovirt `service/vm_disk_reclaim.rs`。
+- **快照之后添加的数据盘**从 VM 上取下，数据保留（`vm_disk.detached_vm_id`），恢复到含有它的快照时再挂上，删除 VM 时一起清理。取下的磁盘（文件盘和 Petrel 卷）在编辑虚拟机里用“挂回取下的磁盘”挂回来，也可以恢复到含有它的快照。取下的 Petrel 卷算占用，不能拿去建池；在 Petrel 页面确认以后可以删除（接口参数 `discard_detached=true`），快照里还有它的要先删快照。代码：ferrovirt `service/{vm_disk_reclaim,petrel_detached}.rs`。
 - **删除 VM** 时，它的目录里如果有别的 VM 正在用的磁盘，这些文件留下，其余照删（ferrovirt `service/vm_delete_files.rs`、legatus `modules/vm_offline/guest_delete_keep.rs`）。
 - **直通设备。** 有 PCI / USB 直通设备或 SR-IOV 网卡的 VM 不能做内存快照。磁盘快照不限制；恢复时已经分给别的 VM 的、主机上用不了的设备不放回，写进任务结果。SR-IOV 网卡原来的 VF 被占用时，换同一块物理网卡上的空闲 VF。
 - **网卡。** 端口组已删除，或者 MAC 被别的 VM 用了，网卡放回去但链路断开，写进任务结果。
@@ -934,6 +935,8 @@ guest 内 cdp-agent ──TCP──► cdp-sink（iolog 模式，同样产出 v2
 - 控制面没有接入；音频、剪贴板、多显示器、USB 重定向、WebRTC 等阶段二、三内容未开始。
 
 ## 16. 监控与告警
+
+**由事件产生的告警（2026-12-24，未编译未验证）。** 内存分层换入失败（严重，VM 已暂停、内存内容丢失）和后备空间满（警告，VM 照常运行）由 lictor 发 `vm.alert`，center 转成告警，VM 关机后自动关闭（ferrovirt `service/vm_memtier_alert.rs`）。主机移出平台后，它名下的告警由周期对账关闭。
 
 ### 16.0 现行方案
 
