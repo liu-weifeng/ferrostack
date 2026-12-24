@@ -211,6 +211,8 @@ sequenceDiagram
    - 当目标路径落在 Fulmar 数据存储上时，`lictor` `storage_mirror_start` 先确保目标目录 `/datastore/<dest_seg>/<vm-uuid>` 存在并调用 `fulmar::file_create(..., kind="disk", thick=...)` 预建原生 Fulmar 盘对象，再以 `blockdev-add`（`driver="fulmar"` + `driver="raw"`）与 `blockdev-mirror`（`target-is-zero: true`、`unmap: !thick`）启动镜像，同时在 `verify_active_switched` 中统一用 `cbt::normalize_block_node_filename` 归一化 `fulmar:`/`json:` 路径。切盘完成后 QEMU 继续走零 FUSE 的原生 Fulmar 块驱动，并同时落地 `drive-mirror-sparse-thick-design.md` 的厚/薄盘零区跳过优化。
 4. **在线存储迁移更换 VM 目录（`owner_move`）**：
    - 同步搬迁 `config.xml`、`nvram.fd`、`placement.json`、`memtier.json`、`petrel-disks.json`（及更新 `config.xml` 中 `<nvram>` 与已迁移磁盘 `<source>` 路径），更新 `lictor` 运行时 `config_path` / `vm_datastore` 指向新所属存储（避免后续在线操作继续回写旧 `config.xml`），并在 DB 事务提交后清理源 VM 目录旧文件与空目录。
+   - UEFI 变量文件 `nvram.fd` 由 QEMU 一直开着，光拷一份过去、删掉旧的，此后客户机改的启动项会丢。所以全部磁盘切完后，`update_vm_owner_path` 再用 `drive-mirror` 把它切到新目录（lictor `nvram_move.rs`）。没切成的（包括主机版本太旧），迁移照样算完成，旧文件留下不删，任务结果里说明下次开机用的是迁移时的那一份（ferrovirt `vm_owner_switch.rs`）。2026-12-24 写成，没有在真 QEMU 上试过。
+   - **拷贝时限按磁盘容量算**：每秒 20 MiB，最少 2 小时，最多接近 7 天（ferrovirt `copy_time.rs`），在线、关机迁移和 Petrel 卷换池都一样。时限只防卡死，到了由平台让主机停下；主机自己的上限是 7 天。原来固定 1～2 小时，几 TiB 的盘迁不完。
 5. **在线迁移的故障回滚与持久化日志（`vm_migration`）**，关机迁移见 §5.4：
    - `vm_migration.kind` 扩展支持 `"full"`，阶段依次为：`PREPARING` → `STAGING_DEST` → `NBD_MIRRORING` → `TRANSFERRING` → `FINISHING` → `DB_FLIPPING` → `CLEANING_SOURCE` → `COMPLETED`。
    - 任一阶段在 `FINISHING` 之前失败或被用户取消：先取消源端镜像并 `blockdev-del`，再停止目标 NBD、中止目标 QEMU、按 `StagedRecord` 精准清理目标端新建磁盘与空目录，源 VM 全程保持原样运行。

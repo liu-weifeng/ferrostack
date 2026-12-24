@@ -36,6 +36,8 @@
 | `TC-MIG-10` | `REQ-CLU-019` AC-1 | 离线跨后端迁移（Fulmar ↔ Petrel 裸卷） | 1. 关机 VM 从本地 Fulmar 高级迁移数据盘至 Petrel 裸卷池（VM 目录留 Fulmar）；<br>2. 再将该 Petrel 数据盘离线迁回 Fulmar 池。 | 双向迁移均成功，`petrel-disks.json`、`config.xml` 与 `vm_disk` 记录准确切换，开机数据一致，旧卷/旧盘无残留。 | `stage_92` `mig.offline_fulmar_petrel_roundtrip` |
 | `TC-MIG-14` | `REQ-CLU-019` | 关机存储迁移拷贝途中平台服务崩溃（文件 → Petrel、Petrel → 文件） | 1. 关机 VM 的数据盘写入几 GiB 随机数据；<br>2. 发起关机存储迁移，迁移日志到 `TRANSFERRING` 后强杀平台服务再拉起；<br>3. 等自动收尾，核对磁盘位置、VM 目录和 Petrel 卷，开机再关机，然后再迁一次；<br>4. 换成从 Petrel 搬回文件，重做一遍。 | 不停在 `NEEDS_MANUAL`；磁盘位置和迁移前一样，没有残留的文件和卷；能开机；再迁一次成功，数据一致。 | `stage_92` `mig.offline_crash_petrel` |
 | `TC-MIG-15` | `REQ-CLU-019` | 关机整机迁移（本地 → 本地，跨主机）拷贝途中平台服务崩溃 | 同上，迁到 `node2` 的本地池。 | 同上；没迁成时 `node2` 上没有虚拟机目录，再迁一次成功后 `node1` 上没有。 | `stage_92` `mig.offline_crash_full` |
+| `TC-MIG-16` | `REQ-CLU-019` | 在线更换 UEFI 虚拟机的所属存储，之后客户机改启动项 | 1. UEFI 虚拟机运行中，做一次更换所属存储的在线存储迁移；<br>2. 迁移后在客户机里用 `efibootmgr` 加一个启动项；<br>3. 关机再开机，查看启动项。 | 旧目录里没有 `nvram.fd`；`query-block` 里 `pflash1` 是新目录的文件；新加的启动项还在。 | 手工 |
+| `TC-MIG-17` | `REQ-CLU-019` | 大盘在线存储迁移超过 2 小时 | 数据盘写满到拷贝需要 2 小时以上（可以限速），做在线存储迁移。 | 不因超时失败，切盘成功，数据一致；中途取消能停下。 | 手工 |
 
 `TC-MIG-11`～`TC-MIG-13`（带分叉快照树的关机、在线迁移，内存快照跨主机恢复）没有写进这份规范，步骤见 `stage_92_vm_migration.py`。
 
