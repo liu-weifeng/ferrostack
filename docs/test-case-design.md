@@ -246,16 +246,18 @@
 
 | 编号 | 故障与时机 | 预期 | 级 | 方式 |
 |---|---|---|---|---|
-| TC-MIG-X-S1 | 离线迁移中杀 xvirt-snapmig / 断代理 | 已拷文件删除；DB 不变（注意：恢复流程对“中断的离线拷贝”不删目的文件，验证有无残留） | P0 | G |
+| TC-MIG-X-S1 | 离线迁移中杀主机上的 legatus / 断代理 | 已拷的文件和卷删除；DB 不变；残留等代理回来再删，这期间迁移日志不拦着虚拟机开机和再次迁移 | P0 | G |
 | TC-MIG-X-S2 | 在线迁移 mirror 中目标存储写满 | mirror 失败、job 取消；guest 继续在源盘上运行 | P0 | G |
 | TC-MIG-X-S3 | 在线迁移 mirror 中目标存储 IO 错误（dm-flakey） | 同上；源盘不受影响 | P0 | G |
 | TC-MIG-X-S4 | SWITCHING 时 lictor 被杀 / RPC 超时 | 按探测分类：全没切 → 失败；部分切 → 提交已切的；探测不到 → NEEDS_MANUAL，不盲目回滚 | P0 | G |
 | TC-MIG-X-S5 | DB_FLIPPING 时数据库不可用 | SWITCHED_DB_PENDING + 严重告警；数据库恢复后自动收尾 | P0 | G |
 | TC-MIG-X-S6 | 多盘部分切换成功 | 日志 COMPLETED 但任务失败，DB 与实际一致；VM 可正常运行（确认“任务失败但已部分迁移”在界面上的表达） | P1 | G |
 | TC-MIG-X-S7 | 存储迁移日志未完结时开机 / 重启 VM | 被拒绝（门禁），resolve 后可开机 | P1 | A |
-| TC-MIG-X-S8 | Petrel↔文件 多盘迁移中第 2 块盘失败 | 代码每盘立即落库、无回滚 → VM 一半在 Petrel 一半在文件：确认 VM 仍可启动、再次迁移可补齐 | P0 | G |
-| TC-MIG-X-S9 | Petrel 迁移中重启 ferrovirt | 代码恢复流程不认 `petrel` 类日志，会变成“payload 损坏”的 NEEDS_MANUAL 且 resolve 报错，VM 被永久阻塞——**疑似缺陷，优先复现** | P0 | G |
+| TC-MIG-X-S8 | Petrel↔文件 多盘迁移中第 2 块盘失败 | 全部撤回：两块盘都在原处，第 1 块已经拷过去的删掉；VM 能开机，可以再次迁移 | P0 | G |
+| TC-MIG-X-S9 | Petrel 迁移中重启 ferrovirt | 重启后自动收尾：没改数据库的撤回，改了的做完；不停在 NEEDS_MANUAL，VM 能开机，没有残留的卷，可以再次迁移（自动化：`mig.offline_crash_petrel`，跨主机是 `mig.offline_crash_full`） | P0 | A |
 | TC-MIG-X-S10 | Petrel 卷换层中杀 OSD / 断网 | 卷不丢；任务失败可重试（现状无回滚，源卷可能已删——验证） | P0 | G |
+| TC-MIG-X-S11 | 关机整机迁移中重启 ferrovirt，没用的一份所在的主机同时断网，之后恢复（还没改数据库时是目标主机，改了以后是源主机） | 虚拟机照样能开机；断网的主机恢复后，自动删掉它上面没用的一份 | P1 | G |
+| TC-MIG-X-S12 | 旧版本平台留下的 NEEDS_MANUAL（含 Petrel 盘的关机存储迁移），升级平台和主机 | 自动解除，VM 能开机，只挂一份磁盘；说不清的 Petrel 卷不删 | P1 | G |
 
 ### 3.9 恢复与人工处理（migration-journal / resolve）
 
@@ -287,7 +289,7 @@
 以下来自代码阅读，未经实机复现，已在上表标“重点验证”：
 
 1. Petrel 卷换层不检查 VM 电源状态，执行时会停 vhost 并删除源卷（TC-MIG-S-09）。
-2. `petrel` 类迁移日志在恢复流程里被当作计算迁移解析失败，VM 会被永久阻塞迁移（TC-MIG-X-S9）。
+2. `petrel` 类迁移日志在恢复流程里被当作计算迁移解析失败，VM 会被永久阻塞迁移（TC-MIG-X-S9）。2026-12-24 已修改代码，还没有上机验证，见 [vm-migration-design.md](vm-migration-design.md) §5.4。
 3. 计算迁移 + 更换所属存储时不搬 `snapshots/`、不改写快照路径，源目录随后被清理（TC-MIG-C-11）。
 4. 迁移计划在提交时冻结，排队的第二个迁移可能拿过时的源主机执行（TC-MIG-S-01）。
 5. 全局对账自动改 VM 主机记录时不看迁移日志，可能与在途迁移竞争（TC-MIG-S-08）。

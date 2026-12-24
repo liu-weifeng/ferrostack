@@ -1,6 +1,6 @@
 # 虚拟机迁移架构与实施方案设计
 
-> 版本：v1.0（2026-12-13）；2026-12-24 补充已经不在虚拟机上的磁盘怎么迁（§2.3、§3、§5.3、§7.3）  
+> 版本：v1.0（2026-12-13）；2026-12-24 补充已经不在虚拟机上的磁盘怎么迁（§2.3、§3、§5.3、§7.3），关机迁移中断以后怎么收尾（§5.4）  
 > 范围：`lictor`（QMP 迁移/NBD 导出/`blockdev-mirror`）、`legatus`（本地与跨主机稀疏磁盘传输、VM 目录同步与清理）、`ferrovirt`（候选主机与存储校验、迁移编排状态机、传输主机优选、容量门禁与持久化日志）、`xvirt-client`（三模式迁移向导：计算 / 存储 / 整机，含标准与高级模式）、`xvirt-autotest`（API 与 Playwright UI 自动化验收）。  
 > 关联文档：[xvirt-architecture.md](../xvirt-architecture.md) §8.2 / §10.4 / §11.3、[storage-pool-design.md](storage-pool-design.md)、[cluster-scheduling-power-design.md](cluster-scheduling-power-design.md) §4、[datastore-capacity-protection-design.md](datastore-capacity-protection-design.md)、[drive-mirror-sparse-thick-design.md](drive-mirror-sparse-thick-design.md)、[vm-migration-test-cases.md](vm-migration-test-cases.md)。  
 > 关联需求：`REQ-CLU-012`（共享存储计算在线迁移）、`REQ-CLU-013`（无共享存储整机在线迁移）、`REQ-CLU-019`（离线迁移）、`REQ-CLU-020`（存储在线迁移）、`REQ-CLU-030`（标准与高级迁移布局：VM 目录与按盘选存储）、`REQ-CLU-017`（CPU 兼容性校验）、`REQ-STO-029`（带快照链的跨存储/跨主机迁移）、`REQ-STO-035`（存储池两档容量准入限制）。
@@ -114,7 +114,7 @@
 
 1. **目录创建与复用**：
    - **高级存储迁移 / 整机迁移**将磁盘 `D` 迁入目标文件型存储池 `S_dst` 时，目标文件路径统一为：
-     `/datastore/<S_dst.seg>/<vm-uuid>/<basename(D)>`。和这台 VM 的其他磁盘重名时改用 `disk-<磁盘编号>.raw`，已经不在 VM 上的磁盘也算在内。目标路径不能是任何一块盘正在用的文件，否则拷贝失败回滚时会把那块盘删掉。Petrel 卷名按同样的办法避开。
+     `/datastore/<S_dst.seg>/<vm-uuid>/<basename(D)>`。和这台 VM 的其他磁盘重名时改用 `disk-<磁盘编号>.raw`，已经不在 VM 上的磁盘也算在内。目标路径不能是任何一块盘正在用的文件，否则拷贝失败回滚时会把那块盘删掉。目标位置上已经有东西的，和以前的迁移还没删完的，也一样避开。Petrel 卷名按同样的办法避开。
    - 执行前检查 `/datastore/<S_dst.seg>/<vm-uuid>`：
      - 若**不存在**：自动创建该同名目录；
      - 若**已存在**（例如该池原本就是 VM 目录，或该池上已有属于同一 VM 的其他磁盘）：**直接复用该目录**，将新迁入的虚拟磁盘放入其中，绝不破坏目录内已有磁盘或配置文件。
@@ -127,7 +127,7 @@
      - 删除已迁出的源虚拟磁盘文件（Fulmar 盘必须调 `fulmar_ctl::file_delete` 释放盘对象；Petrel 盘调 `petrel-ublk delete`）；
      - 若源磁盘原所在目录 `/datastore/<src_disk_seg>/<vm-uuid>` **不是**新的 VM 目录且检查已为空目录（无其他磁盘或配置残留），自动删除该空目录；
      - 若 VM 目录本身已更换且原所属存储与目标不同，先清理已迁出的源 VM 目录文件（`config.xml`、`nvram.fd`、`placement.json`、`memtier.json`、`petrel-disks.json` 等），确认目录内无残留磁盘后删除原 VM 目录；
-     - **严禁删除共享且未变更的目录或磁盘**；迁移失败或取消时，仅精准删除本次在目标端新建的临时文件、目标磁盘与本次新建的空目录（由 `StagedRecord` 精确记录）。
+     - **严禁删除共享且未变更的目录或磁盘**；迁移失败或取消时，仅精准删除本次在目标端新建的临时文件、目标磁盘与本次新建的空目录（在线迁移由 `StagedRecord` 精确记录；关机迁移见 §5.4）。
 
 ---
 
@@ -211,7 +211,7 @@ sequenceDiagram
    - 当目标路径落在 Fulmar 数据存储上时，`lictor` `storage_mirror_start` 先确保目标目录 `/datastore/<dest_seg>/<vm-uuid>` 存在并调用 `fulmar::file_create(..., kind="disk", thick=...)` 预建原生 Fulmar 盘对象，再以 `blockdev-add`（`driver="fulmar"` + `driver="raw"`）与 `blockdev-mirror`（`target-is-zero: true`、`unmap: !thick`）启动镜像，同时在 `verify_active_switched` 中统一用 `cbt::normalize_block_node_filename` 归一化 `fulmar:`/`json:` 路径。切盘完成后 QEMU 继续走零 FUSE 的原生 Fulmar 块驱动，并同时落地 `drive-mirror-sparse-thick-design.md` 的厚/薄盘零区跳过优化。
 4. **在线存储迁移更换 VM 目录（`owner_move`）**：
    - 同步搬迁 `config.xml`、`nvram.fd`、`placement.json`、`memtier.json`、`petrel-disks.json`（及更新 `config.xml` 中 `<nvram>` 与已迁移磁盘 `<source>` 路径），更新 `lictor` 运行时 `config_path` / `vm_datastore` 指向新所属存储（避免后续在线操作继续回写旧 `config.xml`），并在 DB 事务提交后清理源 VM 目录旧文件与空目录。
-5. **故障回滚与持久化日志（`vm_migration`）**：
+5. **在线迁移的故障回滚与持久化日志（`vm_migration`）**，关机迁移见 §5.4：
    - `vm_migration.kind` 扩展支持 `"full"`，阶段依次为：`PREPARING` → `STAGING_DEST` → `NBD_MIRRORING` → `TRANSFERRING` → `FINISHING` → `DB_FLIPPING` → `CLEANING_SOURCE` → `COMPLETED`。
    - 任一阶段在 `FINISHING` 之前失败或被用户取消：先取消源端镜像并 `blockdev-del`，再停止目标 NBD、中止目标 QEMU、按 `StagedRecord` 精准清理目标端新建磁盘与空目录，源 VM 全程保持原样运行。
 
@@ -281,7 +281,42 @@ sequenceDiagram
 新增 `legatus` 离线目录打包/解包原语（复用现有 `safe_datastore_file` 路径校验，不依赖 `lictor` 运行态）：
 - **`vm_dir_export_bundle`**：打包源 VM 目录中的核心元数据文件（`config.xml`、`nvram.fd`、`placement.json`、`memtier.json`、`petrel-disks.json`、`cdp.json`，每项 base64 + 大小校验），返回给 `ferrovirt`。
 - **`vm_dir_import_bundle`**：在目标主机创建 `/datastore/<dest_owner_seg>/<vm-uuid>/`（验证已挂载），按 `ferrovirt` 计算的新 `owner_datastore` 路径与新磁盘路径映射重写 `config.xml` 中的 `<nvram>` 与 `<disk><source>`，`raw_disks` 里列出的磁盘把格式改成 raw，原子写入所有元数据文件（含 `nvram.fd` `0600` 权限），并返回创建的路径列表用于失败回滚。
-- **`vm_path_cleanup`**：迁移落库后精准删除已迁出的源磁盘（Fulmar 走 `fulmar_ctl::file_delete`，Petrel 走 `petrel-ublk delete`）、清理源 VM 目录旧元数据，并尝试删除已为空的源 `<vm-uuid>` 目录（非空绝不误删）。
+- **`vm_path_cleanup`**：迁移落库后精准删除已迁出的源磁盘（Fulmar 走 `fulmar_ctl::file_delete`，Petrel 走 `petrel-ublk delete`）、清理源 VM 目录旧元数据，并尝试删除已为空的源 `<vm-uuid>` 目录（非空绝不误删）。已经不在的跳过，可以重复做。
+- **`vm_path_probe`**：只读，返回给出的磁盘文件和 Petrel 卷里已经存在的那些。
+
+### 5.4 关机迁移中断以后怎么收尾
+
+关机迁移时没有人写磁盘；改数据库（磁盘位置、虚拟机目录、所在主机）和把迁移日志的阶段改成 `CLEANING_SOURCE` 在同一个事务里。所以不管断在哪一步，**用哪一份磁盘以平台数据库为准**：
+
+- 没改，就是没迁成：虚拟机原封不动，新拷出来的一份没用了；
+- 改了，就是迁成了：虚拟机用新的一份，原来的一份没用了。
+
+平台不用到主机上去探测，也不用人来判断。正常做完、中途出错、取消、平台重启以后接着做，都走同一段收尾代码（ferrovirt `vm_offline_settle`），做到哪一步都可以再来一次。平台重启以后由定期对账接着做。
+
+| 日志阶段 | 做到哪了 | 怎么收尾 | 开机和再次迁移 |
+|---|---|---|---|
+| `PREPARING` | 还没动手 | 没有要收拾的 | 拦着，马上就结束 |
+| `TRANSFERRING` | 在拷贝，虚拟机目录没动过 | 停掉拷贝，删掉新的一份 | 一开始收尾就放开 |
+| `DB_FLIPPING` | 可能已经改写了虚拟机目录里的文件 | 停掉拷贝，把文件改回去，删掉新的一份 | 文件改回去以后放开 |
+| `CLEANING_SOURCE` | 数据库已经改了 | 做完改数据库之后的几步（高可用、CDP、备份变更点、重写配置），删掉原来的一份 | 这几步做完以后放开 |
+| `LEFT_ON_TARGET`、`LEFT_ON_SOURCE` | 虚拟机已经能用，只剩没用的一份还没删 | 接着删，主机没连上就等 | 不拦 |
+| `FAILED`、`COMPLETED` | 收完了 | | 不拦 |
+
+几条规则：
+
+1. **动手之前就把清单算好**。要写什么、最后要删什么，包括 Petrel 卷、快照盘和虚拟机目录里的文件，开始拷贝之前全部写进日志。拷到哪一步都按这份清单收拾，没拷到的删的时候跳过。
+2. **只删这次写出来的**。动手之前让目标主机看一遍计划写入的位置（`vm_path_probe`），已经有东西的换个名字；拷贝也不覆盖已有的磁盘文件和卷。
+3. **先停拷贝再删**。平台重启以后，主机上的拷贝还会接着做。先停掉这个任务在各台主机上的操作和接收（`sys.tasks.stop`、`snap_session_cleanup`），没停下就不删，下一轮再来。请第三台主机代拷的（§5.1 的 P3），那台主机也在动手之前记进日志。
+4. **删之前照数据库再核对一遍**，现在用着的留下。主机可能过了很久才连上，这期间虚拟机可能又迁移过，那个文件也可能又当已有磁盘挂了上来。两台主机的本地存储池可以同名，按存储池编号认，不能只看路径。
+5. **`petrel-disks.json` 没改回去不能开机**。开机时下发配置只会往里添，不会拿掉，留着没用的卷会多挂一块盘。
+6. **没删完的名字不再分给新磁盘**。虚拟机目录里的 `config.xml` 等文件名是固定的，没法避开：上次迁移留在某个存储池里的虚拟机目录还没删掉时，不能把虚拟机目录再搬到那个存储池，等主机连上、清理完就可以了。
+7. 原来的主机连不上时，换一台也挂着这些存储池的主机来删。主机已经从平台上移除、别的主机又够不着的，留在那里，记一条日志。
+
+`POST /api/vcenter/vm/{vm}/migration-journal/resolve` 对关机迁移只是让平台马上收一次尾；`strategy` 给了 `commit_dest` 或 `keep_source`、和数据库对不上的拒绝，那一份可能不完整，或者已经删了一部分。
+
+**旧版本平台留下的日志**没有记下 Petrel 卷，也没有记下改写之前的文件，中断以后停在 `NEEDS_MANUAL`，虚拟机开不了机。升级以后平台照数据库把虚拟机目录里的配置理一遍，虚拟机就能开机；日志里写明了的文件照样清理，说不清的 Petrel 卷不删，平台日志里会列出来，下次迁移避开它们的名字。更早的关机整机迁移日志分不出是不是在线的，还要人工核查。
+
+平台和主机要一起升级：主机上的 `legatus` 不认识 `sys.tasks.stop` 时，平台没法确认拷贝停了，没用的一份留到主机升级以后再删。
 
 ---
 

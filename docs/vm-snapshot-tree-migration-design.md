@@ -364,6 +364,8 @@ aegis-img snapshot send    --spec sender.json --session-fd 3
 
 ## 9. 状态、故障与恢复
 
+关机迁移的收尾已经实现，以平台数据库为准，不用探测现场，见 [vm-migration-design.md](vm-migration-design.md) §5.4。以下用于在线迁移。
+
 建议在现有 `vm_migration` 日志上增加子阶段与每盘、每边记录。以下为逻辑阶段，具体枚举需与恢复器一并实现。
 
 ```text

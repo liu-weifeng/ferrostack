@@ -3,7 +3,7 @@
 > 版本：v1.0（2026-12-13）  
 > 对应设计文档：[vm-migration-design.md](vm-migration-design.md)  
 > 覆盖范围：一期无快照三种迁移（计算迁移 / 存储迁移 / 整机迁移，在线 + 离线，标准 + 高级）、目录布局与清理、传输主机挂载拓扑优选、前置与异常门禁（离线主机、CPU 不兼容、挂载异常、容量二档拒绝、快照一期门禁、关机禁计算迁移）、以及前端三模式迁移向导 Playwright 自动化验收。  
-> 对应 Cairn 套件：`TS-FS-VM-MIGRATION`（自动化代码：`xvirt-autotest/autotest/cases/stage_92_vm_migration.py` 与 `xvirt-autotest/tools/ui_vm_migration_playwright.py`）。
+> 对应 Cairn 套件：`TS-FS-VM-MIGRATION`（自动化代码：`xvirt-autotest/autotest/cases/stage_92_vm_migration.py`、`stage_92_migration_crash.py` 与 `xvirt-autotest/tools/ui_vm_migration_playwright.py`）。
 
 ---
 
@@ -34,6 +34,10 @@
 | `TC-MIG-08` | `REQ-CLU-013` AC-1 / `REQ-CLU-030` AC-1/2 | 在线整机迁移·标准模式（方案一：NBD + `blockdev-mirror` + `migrate`，本地→本地） | 1. 在 `node1` 本地池启动双盘 VM（记录 PID 与持续写入校验数据）；<br>2. 发起 `mode="full", layout="standard", dest_host=node2, target_datastore=node2_local`；<br>3. 监控阶段推进：目标空盘与 `-incoming` → NBD 导出 → 源 `blockdev-mirror` → `migrate` 内存 → 优雅取消镜像与停 NBD → `migrate_finish` → 翻库与源端清理。 | 全程不停机完成跨主机本地→本地整机在线迁移；`node2` QEMU 接管运行且原生使用 Fulmar 块驱动；目标端 NBD 端口已关闭；`node1` QEMU 退出且旧盘/目录清理干净；重启 VM 数据与引导正常。 | `stage_92` `mig.full_online_standard_nbd` |
 | `TC-MIG-09` | `REQ-CLU-013` AC-1 / `REQ-CLU-030` AC-1/2 | 在线整机迁移·高级模式（方案一：异池分置 + 共享盘跳过优化） | 1. 在 `node1` 启动双盘 VM（VM 目录 + 盘 1 在 `node1` 本地池，盘 2 在共享 Fulmar 池）；<br>2. 发起 `mode="full", layout="advanced", dest_host=node2`：VM 目录迁往共享 Fulmar 池，盘 1 迁往 `node2` 本地池（在 `node2` 本地池建同名 `<vm-uuid>` 目录），盘 2 保持共享 Fulmar 池不动。 | 仅盘 1 走 NBD + `blockdev-mirror`，盘 2 自动跳过镜像（零磁盘拷贝，走 Fulmar 所有权交接）；VM 目录搬至共享池；`node2` 无中断运行且源 `node1` 本地残留清理干净。 | `stage_92` `mig.full_online_advanced_mixed` |
 | `TC-MIG-10` | `REQ-CLU-019` AC-1 | 离线跨后端迁移（Fulmar ↔ Petrel 裸卷） | 1. 关机 VM 从本地 Fulmar 高级迁移数据盘至 Petrel 裸卷池（VM 目录留 Fulmar）；<br>2. 再将该 Petrel 数据盘离线迁回 Fulmar 池。 | 双向迁移均成功，`petrel-disks.json`、`config.xml` 与 `vm_disk` 记录准确切换，开机数据一致，旧卷/旧盘无残留。 | `stage_92` `mig.offline_fulmar_petrel_roundtrip` |
+| `TC-MIG-14` | `REQ-CLU-019` | 关机存储迁移拷贝途中平台服务崩溃（文件 → Petrel、Petrel → 文件） | 1. 关机 VM 的数据盘写入几 GiB 随机数据；<br>2. 发起关机存储迁移，迁移日志到 `TRANSFERRING` 后强杀平台服务再拉起；<br>3. 等自动收尾，核对磁盘位置、VM 目录和 Petrel 卷，开机再关机，然后再迁一次；<br>4. 换成从 Petrel 搬回文件，重做一遍。 | 不停在 `NEEDS_MANUAL`；磁盘位置和迁移前一样，没有残留的文件和卷；能开机；再迁一次成功，数据一致。 | `stage_92` `mig.offline_crash_petrel` |
+| `TC-MIG-15` | `REQ-CLU-019` | 关机整机迁移（本地 → 本地，跨主机）拷贝途中平台服务崩溃 | 同上，迁到 `node2` 的本地池。 | 同上；没迁成时 `node2` 上没有虚拟机目录，再迁一次成功后 `node1` 上没有。 | `stage_92` `mig.offline_crash_full` |
+
+`TC-MIG-11`～`TC-MIG-13`（带分叉快照树的关机、在线迁移，内存快照跨主机恢复）没有写进这份规范，步骤见 `stage_92_vm_migration.py`。
 
 ---
 
